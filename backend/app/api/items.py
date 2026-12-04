@@ -392,7 +392,7 @@ async def bulk_create_items(
                     continue
                 content_type = upload_file.content_type or "application/octet-stream"
 
-                if not image_service.validate_image(content, content_type):
+                if not await asyncio.to_thread(image_service.validate_image, content, content_type):
                     results.append(
                         BulkUploadResult(
                             filename=filename,
@@ -406,7 +406,9 @@ async def bulk_create_items(
 
                 # Check for duplicates BEFORE storing
                 try:
-                    image_hash = image_service.compute_phash(content, filename)
+                    image_hash = await asyncio.to_thread(
+                        image_service.compute_phash, content, filename
+                    )
                     existing = await item_service.find_duplicate_by_hash(user_id, image_hash)
                     if existing:
                         results.append(

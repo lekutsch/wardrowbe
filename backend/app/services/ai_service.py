@@ -174,6 +174,20 @@ _REASONING_EFFORT_REJECTION_MARKERS = (
 )
 
 
+def _retry_after_seconds(response: httpx.Response) -> float | None:
+    """Seconds a rate-limited provider asked us to wait, if it said so."""
+    if response.status_code not in (402, 429, 503):
+        return None
+    value = response.headers.get("retry-after")
+    if not value:
+        return None
+    try:
+        seconds = float(value)
+    except ValueError:
+        return None  # HTTP-date form: rare from AI APIs, fall back to backoff
+    return seconds if seconds > 0 else None
+
+
 def _message_rejects_reasoning_effort(message: str) -> bool:
     # Servers disagree on how they name the field they are rejecting. OpenAI answers
     # "Unsupported parameter: 'reasoning_effort' ...", while Ollama releases predating the
@@ -460,6 +474,7 @@ class AIService:
             async with httpx.AsyncClient(timeout=self.timeout, follow_redirects=True) as client:
                 attempt = 0
                 while attempt < self.settings.ai_max_retries:
+                    retry_after: float | None = None
                     try:
                         request_body = {
                             "model": model,
@@ -559,6 +574,7 @@ class AIService:
                             use_reasoning_effort = False
                             continue
                         last_error = e
+                        retry_after = _retry_after_seconds(e.response)
                         logger.warning(f"HTTP error from {endpoint.name}: {e}")
                     except httpx.RequestError as e:
                         last_error = e
@@ -570,7 +586,10 @@ class AIService:
                         # so a rate-limited or restarting endpoint is hit three times
                         # in the same instant and the user's manual retry reproduces
                         # the identical failure.
-                        await asyncio.sleep(min(2**attempt, AI_RETRY_MAX_BACKOFF_S))
+                        # A rate-limited provider (429, or OpenRouter's 402 when the
+                        # in-flight spend budget is used up) says how long to wait.
+                        backoff = max(2**attempt, retry_after or 0)
+                        await asyncio.sleep(min(backoff, AI_RETRY_MAX_BACKOFF_S))
 
             every_endpoint_repeats = every_endpoint_repeats and repeats_identically(last_error)
 

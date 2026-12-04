@@ -1048,3 +1048,48 @@ class TestCodedFailures:
         with patch.object(AIService, "_preprocess_image", return_value="base64data"):
             with pytest.raises(AIUnusableResponseError, match="nothing usable"):
                 await service.detect_garments("/fake/image.jpg")
+
+
+class TestRetryAfter:
+    """A rate-limited provider's Retry-After stretches the wait before the next try."""
+
+    @pytest.mark.parametrize(
+        ("status_code", "header", "expected"),
+        [
+            (429, "7", 7.0),
+            (402, "3.5", 3.5),
+            (503, "2", 2.0),
+            (429, None, None),
+            (429, "Wed, 21 Oct 2026 07:28:00 GMT", None),
+            (429, "0", None),
+            (500, "7", None),
+        ],
+    )
+    def test_reads_retry_after_only_from_rate_limit_responses(self, status_code, header, expected):
+        from app.services.ai_service import _retry_after_seconds
+
+        headers = {"retry-after": header} if header is not None else {}
+        response = httpx.Response(status_code, headers=headers)
+        assert _retry_after_seconds(response) == expected
+
+    async def test_waits_as_long_as_the_provider_asks(self):
+        from app.services import ai_service as module
+
+        request = httpx.Request("POST", "http://test/chat/completions")
+        rate_limited = httpx.Response(429, headers={"retry-after": "9"}, request=request)
+        success = httpx.Response(
+            200,
+            json={"choices": [{"message": {"content": "ok"}, "finish_reason": "stop"}]},
+            request=request,
+        )
+        service = module.AIService(
+            endpoints=[{"name": "t", "url": "http://test", "vision_model": "m", "text_model": "m"}]
+        )
+        with (
+            patch("httpx.AsyncClient.post", side_effect=[rate_limited, success]),
+            patch.object(module.asyncio, "sleep", new=AsyncMock()) as sleep,
+        ):
+            content, error, _ = await service._call_with_fallback([], "tags")
+
+        assert content == "ok" and error is None
+        sleep.assert_awaited_once_with(9)
