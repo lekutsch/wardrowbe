@@ -1,0 +1,41 @@
+{
+  "title": "不足レポート",
+  "description": "シーンごとに作れるコーデの数と、いちばんコーデが増えるアイテムを表示します。",
+  "defaultHint": "デフォルトのシーン(週5日)で計算しています。「シーン」から自分のシーンを選べます。",
+  "status": {
+    "missing": "不足",
+    "thin": "少なめ",
+    "covered": "十分"
+  },
+  "outfits": "{count, plural, =0 {コーデなし} other {コーデ#件}}",
+  "daysPerWeek": "週{count}日",
+  "counts": "トップス{top} · ボトムス{bottom} · ワンピース/オールインワン{onePiece} · シューズ{shoes}",
+  "slots": {
+    "top": "トップス",
+    "bottom": "ボトムス",
+    "one_piece": "ワンピースかオールインワン",
+    "shoes": "シューズ"
+  },
+  "nextPiece": "次に買うなら: {piece}(コーデが{count}件増えます)",
+  "nextPieceStart": "次に買うなら: {piece}",
+  "missingTypes": "持っていない、または1点しかない定番アイテム",
+  "favoriteColors": "ほとんど持っていない好きな色",
+  "footnote": "コーデはトップスとボトムス、またはワンピースかオールインワンに、シューズを合わせたもので、シーンのドレスコードに合うものだけを数えます。重ね着と小物は数えません。登録済みでアーカイブされていないアイテムのみが対象です。",
+  "banner": {
+    "missing": "{occasion}のコーデがまだありません。",
+    "thin": "{occasion}のコーデが少なめです({outfits}件)。"
+  },
+  "setup": {
+    "open": "シーン",
+    "title": "あなたのシーン",
+    "body": "それぞれのシーンに週何日着ていきますか?",
+    "days": "{count, plural, =0 {–} other {#日}}",
+    "fewer": "{occasion}の日数を減らす",
+    "more": "{occasion}の日数を増やす",
+    "total": "合計 週{count}日",
+    "none": "未選択: デフォルトのシーンを週5日で計算します。",
+    "save": "保存",
+    "saved": "シーンを保存しました",
+    "error": "シーンを保存できませんでした。"
+  }
+}

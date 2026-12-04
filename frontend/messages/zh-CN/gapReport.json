@@ -1,0 +1,41 @@
+{
+  "title": "缺口报告",
+  "description": "每个场合你能搭配出多少套穿搭,以及哪一件单品能带来最多新搭配。",
+  "defaultHint": "按你的默认场合、每周 5 天计算。可以在“场合”中自行选择。",
+  "status": {
+    "missing": "缺少",
+    "thin": "偏少",
+    "covered": "充足"
+  },
+  "outfits": "{count, plural, =0 {没有穿搭} other {# 套穿搭}}",
+  "daysPerWeek": "每周 {count} 天",
+  "counts": "上衣 {top} · 下装 {bottom} · 连衣裙/连体裤 {onePiece} · 鞋 {shoes}",
+  "slots": {
+    "top": "一件上衣",
+    "bottom": "一件下装",
+    "one_piece": "一条连衣裙或连体裤",
+    "shoes": "一双鞋"
+  },
+  "nextPiece": "下一件:{piece},可多 {count} 套穿搭",
+  "nextPieceStart": "下一件:{piece}",
+  "missingTypes": "没有或只有一件的基础单品",
+  "favoriteColors": "几乎没有的喜爱颜色",
+  "footnote": "一套穿搭是上衣加下装,或连衣裙或连体裤,再加一双鞋,且符合该场合的着装要求。外套层次和配饰不计算在内。只计算已完成识别且未归档的衣物。",
+  "banner": {
+    "missing": "{occasion} 还没有完整的穿搭。",
+    "thin": "{occasion} 的穿搭偏少({outfits} 套)。"
+  },
+  "setup": {
+    "open": "场合",
+    "title": "你的场合",
+    "body": "每周有几天需要为各个场合穿搭?",
+    "days": "{count, plural, =0 {–} other {# 天}}",
+    "fewer": "减少 {occasion} 的天数",
+    "more": "增加 {occasion} 的天数",
+    "total": "每周共 {count} 天",
+    "none": "未选择:按默认场合、每周 5 天计算。",
+    "save": "保存",
+    "saved": "场合已保存",
+    "error": "无法保存你的场合。"
+  }
+}
