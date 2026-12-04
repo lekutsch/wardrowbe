@@ -1,71 +1,171 @@
 #!/usr/bin/env bash
-# One-shot installer for a private Wardrowbe server reachable only over Tailscale.
-# Run as root on a fresh Ubuntu 24.04 server with two environment variables set:
-#   TS_AUTHKEY          a Tailscale auth key (https://login.tailscale.com/admin/settings/keys)
-#   OPENROUTER_API_KEY  an OpenRouter API key (https://openrouter.ai/settings/keys)
+# One-shot installer for a private family Wardrowbe server.
+#
+# Run as root on a fresh Ubuntu 24.04 server with these environment variables:
+#   DOMAIN              your domain on Cloudflare, e.g. example.com
+#                       (the app is served at app.DOMAIN, sign-in at login.DOMAIN)
+#   CF_TUNNEL_TOKEN     the Cloudflare Tunnel token
+#   OPENROUTER_API_KEY  an OpenRouter API key
+#   TS_AUTHKEY          a Tailscale auth key, for maintenance access only
+#   ADMIN_EMAIL         your email address, for your own admin account
+#   ADMIN_NAME          your first name
 # Optional:
-#   AI_MODEL            OpenRouter model id for both photo tagging and outfits
+#   R2_ENDPOINT, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET
+#                       Cloudflare R2 bucket for nightly encrypted backups
+#                       (R2_ENDPOINT like https://<account id>.r2.cloudflarestorage.com)
+#   AI_MODEL            OpenRouter model id for photo tagging and outfits
 #   REPO_URL / REPO_REF which repository and branch to install from
 set -euo pipefail
 
-: "${TS_AUTHKEY:?Set TS_AUTHKEY}"
+: "${DOMAIN:?Set DOMAIN}"
+: "${CF_TUNNEL_TOKEN:?Set CF_TUNNEL_TOKEN}"
 : "${OPENROUTER_API_KEY:?Set OPENROUTER_API_KEY}"
+: "${TS_AUTHKEY:?Set TS_AUTHKEY}"
+: "${ADMIN_EMAIL:?Set ADMIN_EMAIL}"
+: "${ADMIN_NAME:?Set ADMIN_NAME}"
 AI_MODEL="${AI_MODEL:-google/gemini-3.6-flash}"
 REPO_URL="${REPO_URL:-https://github.com/lekutsch/wardrowbe.git}"
 REPO_REF="${REPO_REF:-main}"
 APP_DIR=/opt/wardrowbe
-TS_HOSTNAME="${TS_HOSTNAME:-wardrobe}"
+APP_URL="https://app.${DOMAIN}"
+LOGIN_URL="https://login.${DOMAIN}"
+COMPOSE=(docker compose -f docker-compose.prod.yml -f deploy/private/docker-compose.private.yml)
 
 log() { echo "[wardrowbe-install] $*"; }
+
+log "Adding swap space"
+if ! swapon --show | grep -q /swapfile; then
+  fallocate -l 4G /swapfile
+  chmod 600 /swapfile
+  mkswap /swapfile
+  swapon /swapfile
+  echo '/swapfile none swap sw 0 0' >> /etc/fstab
+  sysctl -w vm.swappiness=10
+  echo 'vm.swappiness=10' > /etc/sysctl.d/99-wardrowbe-swap.conf
+fi
 
 log "Installing Docker"
 if ! command -v docker >/dev/null; then
   curl -fsSL https://get.docker.com | sh
 fi
 
-log "Installing Tailscale"
+log "Installing Tailscale (maintenance access for you only)"
 if ! command -v tailscale >/dev/null; then
   curl -fsSL https://tailscale.com/install.sh | sh
 fi
-tailscale up --authkey="$TS_AUTHKEY" --hostname="$TS_HOSTNAME" --ssh
-
-TS_DNS_NAME="$(tailscale status --json | python3 -c 'import json,sys; print(json.load(sys.stdin)["Self"]["DNSName"].rstrip("."))')"
-APP_URL="https://${TS_DNS_NAME}"
-log "Tailscale address: $APP_URL"
+tailscale up --authkey="$TS_AUTHKEY" --hostname=wardrobe --ssh
 
 log "Downloading Wardrowbe"
 if [ ! -d "$APP_DIR/.git" ]; then
   git clone --branch "$REPO_REF" "$REPO_URL" "$APP_DIR"
 fi
 cd "$APP_DIR"
+umask 077
 
 if [ ! -f .env ]; then
   log "Writing .env with fresh secrets"
-  umask 077
   cat > .env <<ENV
 POSTGRES_USER=wardrobe
 POSTGRES_PASSWORD=$(openssl rand -hex 24)
 POSTGRES_DB=wardrobe
 SECRET_KEY=$(openssl rand -hex 32)
 NEXTAUTH_SECRET=$(openssl rand -hex 32)
-FORWARD_AUTH_SECRET=$(openssl rand -hex 32)
 APP_URL=${APP_URL}
 NEXTAUTH_URL=${APP_URL}
-# Tailscale Serve -> Caddy -> nginx
+# Cloudflare -> cloudflared -> nginx
 TRUSTED_PROXY_COUNT=2
 
 AI_BASE_URL=https://openrouter.ai/api/v1
 AI_API_KEY=${OPENROUTER_API_KEY}
 AI_VISION_MODEL=${AI_MODEL}
 AI_TEXT_MODEL=${AI_MODEL}
+
+CF_TUNNEL_TOKEN=${CF_TUNNEL_TOKEN}
+POCKET_ID_URL=${LOGIN_URL}
+POCKET_ID_ENCRYPTION_KEY=$(openssl rand -hex 32)
+ENV
+fi
+
+if ! grep -q '^OIDC_CLIENT_ID=' .env; then
+  log "Starting the sign-in service"
+  API_KEY="$(openssl rand -hex 32)"
+  POCKET_ID_STATIC_API_KEY="$API_KEY" "${COMPOSE[@]}" up -d pocket-id
+  for _ in $(seq 1 60); do
+    curl -sf http://127.0.0.1:1411/healthz >/dev/null && break
+    sleep 2
+  done
+
+  log "Registering Wardrowbe with the sign-in service"
+  RESPONSE="$(curl -sf -X POST http://127.0.0.1:1411/api/oidc/clients \
+    -H "X-API-KEY: ${API_KEY}" -H 'Content-Type: application/json' \
+    -d "{\"name\":\"Wardrowbe\",\"callbackURLs\":[\"${APP_URL}/api/auth/callback/oidc\"],\"isPublic\":false,\"pkceEnabled\":true,\"skipConsent\":true,\"launchURL\":\"${APP_URL}\"}")"
+  CLIENT_ID="$(printf '%s' "$RESPONSE" | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')"
+  CLIENT_SECRET="$(printf '%s' "$RESPONSE" | python3 -c 'import json,sys; print(json.load(sys.stdin)["createdSecret"]["secret"])')"
+
+  log "Creating your admin account"
+  # Creating it here also closes Pocket ID's open /setup page before the
+  # tunnel makes it reachable, so nobody else can claim the admin account.
+  ADMIN_JSON="$(ADMIN_EMAIL="$ADMIN_EMAIL" ADMIN_NAME="$ADMIN_NAME" python3 -c 'import json,os; print(json.dumps({"username":"admin","email":os.environ["ADMIN_EMAIL"],"firstName":os.environ["ADMIN_NAME"],"lastName":"","isAdmin":True}))')"
+  ADMIN_ID="$(curl -sf -X POST http://127.0.0.1:1411/api/users \
+    -H "X-API-KEY: ${API_KEY}" -H 'Content-Type: application/json' -d "$ADMIN_JSON" \
+    | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')"
+  LOGIN_TOKEN="$(curl -sf -X POST "http://127.0.0.1:1411/api/users/${ADMIN_ID}/one-time-access-token" \
+    -H "X-API-KEY: ${API_KEY}" -H 'Content-Type: application/json' -d '{"ttl":"24h"}' \
+    | python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])')"
+  echo "${LOGIN_URL}/lc/${LOGIN_TOKEN}" > /root/first-login-link.txt
+
+  cat >> .env <<ENV
+
+OIDC_ISSUER_URL=${LOGIN_URL}
+OIDC_CLIENT_ID=${CLIENT_ID}
+OIDC_CLIENT_SECRET=${CLIENT_SECRET}
 ENV
 fi
 
 log "Starting the app"
-docker compose -f docker-compose.prod.yml -f deploy/private/docker-compose.private.yml pull
-docker compose -f docker-compose.prod.yml -f deploy/private/docker-compose.private.yml up -d
+# Recreates pocket-id without the installation API key.
+"${COMPOSE[@]}" pull
+"${COMPOSE[@]}" up -d --force-recreate pocket-id
+"${COMPOSE[@]}" up -d
 
-log "Publishing it on your tailnet only"
-tailscale serve --bg 8081
+log "Closing all incoming ports"
+# Cloudflare Tunnel and Tailscale both connect outwards, so nothing needs to
+# be reachable from the internet. The app's own ports only listen on localhost.
+if command -v ufw >/dev/null; then
+  ufw --force reset >/dev/null
+  ufw default deny incoming
+  ufw default allow outgoing
+  ufw allow in on tailscale0
+  ufw allow 41641/udp   # Tailscale direct connections
+  ufw --force enable
+fi
 
-log "Done. Open $APP_URL on a device signed in to your Tailscale."
+if [ -n "${R2_ENDPOINT:-}" ] && [ ! -f /etc/wardrowbe-backup.env ]; then
+  log "Setting up nightly encrypted backups to Cloudflare R2"
+  apt-get install -y -q restic >/dev/null
+  BACKUP_PASSWORD="$(openssl rand -hex 24)"
+  cat > /etc/wardrowbe-backup.env <<ENV
+RESTIC_REPOSITORY=s3:${R2_ENDPOINT%/}/${R2_BUCKET:?Set R2_BUCKET}
+RESTIC_PASSWORD=${BACKUP_PASSWORD}
+AWS_ACCESS_KEY_ID=${R2_ACCESS_KEY_ID:?Set R2_ACCESS_KEY_ID}
+AWS_SECRET_ACCESS_KEY=${R2_SECRET_ACCESS_KEY:?Set R2_SECRET_ACCESS_KEY}
+AWS_DEFAULT_REGION=auto
+ENV
+  chmod 600 /etc/wardrowbe-backup.env
+  install -m 755 deploy/private/backup.sh /usr/local/bin/wardrowbe-backup
+  echo '30 3 * * * root /usr/local/bin/wardrowbe-backup >> /var/log/wardrowbe-backup.log 2>&1' > /etc/cron.d/wardrowbe-backup
+  sleep 20  # let the database finish starting
+  /usr/local/bin/wardrowbe-backup >> /var/log/wardrowbe-backup.log 2>&1 \
+    && log "First backup done." || log "First backup failed: see /var/log/wardrowbe-backup.log"
+fi
+
+log "Done."
+if [ -f /etc/wardrowbe-backup.env ]; then
+  log "BACKUP PASSWORD (save it in your note now, backups can't be restored without it):"
+  log "   $(grep '^RESTIC_PASSWORD=' /etc/wardrowbe-backup.env | cut -d= -f2)"
+fi
+if [ -f /root/first-login-link.txt ]; then
+  log "1) Open this link within 24 hours and add Face ID / Touch ID (a passkey):"
+  log "   $(cat /root/first-login-link.txt)"
+fi
+log "2) Then open the app: ${APP_URL}"

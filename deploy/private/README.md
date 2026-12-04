@@ -1,89 +1,128 @@
-# Private setup: your own server, reachable only through Tailscale
+# Your private wardrobe app: setup guide
 
-This sets up Wardrowbe on a small rented server that is **invisible from the public internet**. Only devices signed in to your Tailscale network can open it, and your Tailscale sign-in *is* your Wardrowbe sign-in, so there is no separate password to leak.
+At the end of this guide:
 
-How it fits together:
+- The app runs on your own small server, at an address like **https://app.your-domain.com**.
+- Only people you invite can sign in, using **Face ID or Touch ID**. Nobody has a password, so there's no password to leak.
+- Your family just opens the app and looks at their phone. They don't install or set up anything else.
+- The server has **no open ports**. It connects outwards to Cloudflare, and Cloudflare passes visitors through.
 
 ```
-iPhone / Mac (Tailscale on)  →  Tailscale Serve (HTTPS)  →  identity proxy  →  Wardrowbe
-                                  on the server, tailnet only    (Caddy)          (prod compose)
+Phone / laptop  →  Cloudflare (HTTPS)  →  tunnel  →  your server: Wardrowbe + sign-in service (Pocket ID)
+You only, for maintenance:  Mac  →  Tailscale  →  your server
 ```
 
-The server's firewall allows **no incoming connections at all**. Tailscale connects outwards, so it still works.
-
-You need about 30 minutes. Do the parts in order.
+Budget: about €8 a month (server about €5.24, domain about €1, AI about €1). Backups are free. Plan about 45 minutes. Keep a **note** open (for example in the Notes app) to collect the values marked 📝.
 
 ---
 
-## Part 1: Tailscale (free)
+## Part 1: OpenRouter (the AI)
 
-1. Go to **tailscale.com** and click **Get started**. Sign in with **Apple, Google or Microsoft**. Don't use GitHub, because the app needs your login to be an email address.
-2. Install the **Tailscale** app on your **Mac** (Mac App Store) and on your **iPhone** (App Store). Sign in with the same account on both and switch it on.
-3. In the Tailscale admin page (**login.tailscale.com/admin**), open **DNS**:
-   - Check that **MagicDNS** is enabled.
-   - Scroll to **HTTPS Certificates** and click **Enable HTTPS**.
-4. Open **Settings → Keys**, then click **Generate auth key…**:
-   - Leave *Reusable* off, *Ephemeral* off and *Tags* off.
-   - Click **Generate key**, then copy the key (it starts with `tskey-auth-`). Keep it in a note for Part 3. It is shown only once, and it expires after 90 days if unused.
+1. On **openrouter.ai**, open **Credits** and add **$5**.
+2. Open **Keys** and click **Create Key**. Name it `wardrobe` and set a **credit limit** of $5 as a safety net.
+3. 📝 Copy the key (it starts with `sk-or-`) into your note.
 
-## Part 2: OpenRouter key
+## Part 2: Tailscale (maintenance access, just for you)
 
-1. On **openrouter.ai**, open **Credits** and add about **$5**.
-2. Open **Keys** and click **Create Key**. Name it `wardrobe`, and set a **credit limit** (for example $5) as a safety net.
-3. Copy the key (it starts with `sk-or-`) into the same note.
+Your family never needs this. It lets you (and me, through you) reach the server for updates, while the server stays closed to the internet.
 
-## Part 3: The server (Hetzner)
+1. On **tailscale.com**, click **Get started** and sign in with Apple or Google.
+2. Install the **Tailscale** app on your **Mac** and sign in.
+3. In the admin page (**login.tailscale.com/admin**), open **Settings → Keys** and click **Generate auth key…**. Leave every option off and click **Generate key**.
+4. 📝 Copy the key (it starts with `tskey-auth-`).
 
-1. Sign up at **hetzner.com/cloud**, then create a **Project** named `wardrobe`.
-2. Open **Firewalls**, click **Create Firewall** and name it `no-inbound`.
-   - **Delete every inbound rule** (including the default SSH and ICMP rules), so the Inbound list is empty.
-   - Leave Outbound as it is, then click **Create Firewall**.
-3. Open **Servers** and click **Add Server**:
-   - **Location:** the one closest to you.
+## Part 3: Domain and Cloudflare Tunnel
+
+1. Create a free account at **cloudflare.com**.
+2. **Buy a domain:** in the dashboard, open **Domain Registration → Register Domains**, search for a name (for example `michaels-wardrobe.com`) and buy it. Cloudflare sells domains at cost, about €10 a year.
+   📝 Write down the domain, without `https://` and without `www`.
+3. **Create the tunnel:** open **Zero Trust** in the left menu. If it asks you to choose a plan, pick **Free**. Then go to **Networks → Tunnels → Create a tunnel**.
+   - Choose **Cloudflared**, name it `wardrobe` and save.
+   - The next page shows install commands. The token in them is shortened on screen, so click the **copy icon** next to the bottom box ("cloudflared tunnel run --token …"). That copies the full command. Paste it into your note and keep **only the part from `eyJ` to the end**. 📝
+   - **Leave this tab open and don't click Cancel.** The tunnel is already saved. **Continue** only becomes clickable once your server is connected, which happens during the install in Part 5.
+
+## Part 3b: Backup storage (Cloudflare R2, free up to 10 GB)
+
+Every night the server makes an **encrypted** backup of your photos, the database and the sign-in data, and stores it at Cloudflare R2, away from the server. If the server breaks, everything can be restored. Cloudflare only sees encrypted data. 10 GB is free, which is enough for thousands of photos.
+
+1. In the Cloudflare dashboard, open **Storage & databases → R2**. The first time, Cloudflare asks you to activate R2 (checkout). It stays free within 10 GB.
+2. Click **Create bucket**, name it `wardrobe-backup`, leave everything else as it is and click **Create bucket**.
+3. Back on the R2 overview, next to **API Tokens** click **Manage**, then **Create Account API token**:
+   - **Permissions:** Object Read & Write
+   - **Specify bucket(s):** Apply to specific buckets only → `wardrobe-backup`
+   - Click **Create API Token**.
+4. 📝 Copy the **Access Key ID**, the **Secret Access Key** and the endpoint for S3 clients (`https://….r2.cloudflarestorage.com`). The secret is shown only once.
+
+## Part 4: The server (Contabo)
+
+1. On **contabo.com**, open **VPS** and choose **Cloud VPS 4** (8 GB RAM, about €5.24 a month).
+   - **Region:** European Union (Germany).
    - **Image:** Ubuntu 24.04.
-   - **Type:** Shared vCPU, **CX23** (x86, 4 GB) or **CAX11** (Arm, 4 GB). Either works. If both are sold out, choose any plan with 4 GB.
-   - **Networking:** keep **Public IPv4** switched on. The server needs it to download the app.
-   - **SSH keys:** skip. You won't need to log in to the server.
-   - **Firewalls:** select `no-inbound`.
-   - **Backups:** switch on (about +20%). This gives you daily copies of your wardrobe.
-   - **Cloud config:** paste the whole of [`cloud-init.yaml`](cloud-init.yaml), then replace `PASTE_TAILSCALE_AUTH_KEY_HERE` and `PASTE_OPENROUTER_KEY_HERE` with your two keys. Keep the quotes.
-   - **Name:** `wardrobe`.
-4. Click **Create & Buy now**.
+   - **Password:** choose a long root password. 📝
+   - **Auto Backup:** not needed, because the server backs itself up to R2 (Part 3b).
+2. Complete the order. You'll get an email with the server's **IP address**. 📝
 
-The server installs everything by itself. This takes about **10 minutes**.
+## Part 5: Install (one line)
 
-## Part 4: Open it
+1. Copy the line below into your note and replace the ten `PASTE_…` values. Keep the quotes.
+   ```
+   curl -fsSL https://raw.githubusercontent.com/lekutsch/wardrowbe/main/deploy/private/install.sh -o install.sh && DOMAIN='PASTE_DOMAIN' CF_TUNNEL_TOKEN='PASTE_TUNNEL_TOKEN' OPENROUTER_API_KEY='PASTE_OPENROUTER_KEY' TS_AUTHKEY='PASTE_TAILSCALE_KEY' ADMIN_EMAIL='PASTE_YOUR_EMAIL' ADMIN_NAME='PASTE_YOUR_FIRST_NAME' R2_ENDPOINT='PASTE_R2_ENDPOINT' R2_BUCKET='wardrobe-backup' R2_ACCESS_KEY_ID='PASTE_R2_ACCESS_KEY_ID' R2_SECRET_ACCESS_KEY='PASTE_R2_SECRET' nohup bash install.sh > install.log 2>&1 & sleep 2; tail -f install.log
+   ```
+2. On your Mac, open **Terminal** and type `ssh root@` followed by your IP address, for example `ssh root@123.45.67.89`. Type `yes` when asked, then your root password. Nothing appears while you type the password, which is normal.
+3. Paste your completed line and press Enter. The install takes about 10 minutes.
+4. **Add the two addresses in Cloudflare.** Back on the Cloudflare tab, the tunnel now shows as connected, so click **Continue**. (If you closed the tab: Zero Trust → **Networks → Tunnels** → `wardrobe` → edit.) Add both routes:
 
-1. In the Tailscale app on your Mac, a machine called **wardrobe** appears once it's ready.
-2. Open **https://wardrobe.YOUR-TAILNET.ts.net** in Safari. Your exact address is shown under **DNS → Tailnet name** in the Tailscale admin page, or next to the machine on the **Machines** page.
-3. You're signed in automatically as your Tailscale account. The first page load can take a minute while the app starts.
+   | Subdomain | Domain | Service type | URL |
+   |---|---|---|---|
+   | `app` | your domain | HTTP | `nginx:80` |
+   | `login` | your domain | HTTP | `pocket-id:1411` |
 
-**On your iPhone:** turn Tailscale on, open the same address in Safari, tap **Share**, then tap **Add to Home Screen**.
+5. At the end, the install prints **a login link**. Open it on your **iPhone** within 24 hours and add a passkey when asked. That links Face ID to your admin account.
+6. The install also prints a **BACKUP PASSWORD**. 📝 Save it in your note and in a safe place (for example your password manager). Without it, backups can't be restored.
+7. Open **https://app.your-domain.com**, tap **Sign in**, then confirm with Face ID. Done ✅
+
+On your iPhone: open the address in Safari, tap **Share**, then **Add to Home Screen**.
 
 ---
+
+## Inviting family
+
+1. Open **https://login.your-domain.com** and sign in with Face ID.
+2. Go to **Administration → Users**. Click the arrow next to **Add User** and choose **Create Signup Token**. One use and a 7-day expiry is a good choice.
+3. Send the link it shows to the person, along with this note:
+
+> **Your wardrobe app**
+> 1. Open this link on your iPhone and enter your name and email.
+> 2. When asked, allow Face ID ("Save passkey").
+> 3. Open **https://app.your-domain.com**, tap **Sign in**, then use Face ID.
+> 4. Tip: tap **Share → Add to Home Screen**, and from then on it opens like an app.
+
+Everyone gets their own separate wardrobe. AI costs go to your OpenRouter key, so the credit limit caps them.
+
+**Removing someone:** in **Administration → Users**, disable or delete their user.
 
 ## If something goes wrong
 
-- **No "wardrobe" machine after 15 minutes.** The auth key was probably mistyped or expired. Delete the server in Hetzner, generate a new key and create it again. You're billed by the hour, so a failed try costs cents.
-- **The page doesn't load.** Check that Tailscale is switched on for the device you're using.
-- **Looking at the install log.** In Hetzner, open the server, click **Console** (the `>_` icon) and log in as `root` with the password Hetzner emailed you. Then type `cat /var/log/wardrowbe-install.log`.
-
-## Adding family later
-
-In the Tailscale admin page, open **Machines**, click **…** next to `wardrobe`, choose **Share…** and send the invite. They install Tailscale, accept, and open the same address. They get their own Wardrowbe account and can't reach anything else on your network. The free Tailscale plan covers up to 6 people.
+- **The install log stops with an error:** send me a screenshot.
+- **"Bad gateway" or an error page from Cloudflare:** check the two address rows in Part 5, step 4. The URLs must be exactly `nginx:80` and `pocket-id:1411`.
+- **The login link expired:** in Terminal, connect with `ssh root@wardrobe` (Tailscale must be on), and I'll give you the command for a new link.
+- **Reaching the server later:** the normal `ssh root@IP` is closed after the install. Use `ssh root@wardrobe` with Tailscale switched on.
 
 ## What runs where
 
 | Piece | File |
 |---|---|
 | App stack (database, API, workers, web, nginx) | `docker-compose.prod.yml` (unchanged from upstream) |
-| Identity proxy that maps the Tailscale user to the Wardrowbe sign-in | `deploy/private/Caddyfile`, `deploy/private/docker-compose.private.yml` |
+| Sign-in service (Pocket ID, passkeys, invite-only) and Cloudflare Tunnel | `deploy/private/docker-compose.private.yml` |
 | One-shot installer | `deploy/private/install.sh` |
-| Hetzner "Cloud config" | `deploy/private/cloud-init.yaml` |
 
-The installer writes `/opt/wardrowbe/.env` with freshly generated secrets, points the AI at OpenRouter (`google/gemini-3.6-flash` for photos and outfits by default), starts the stack, and runs `tailscale serve --bg 8081` so it's published on the tailnet only. To change the AI model later, edit `AI_VISION_MODEL` and `AI_TEXT_MODEL` in that file and restart the stack.
+The installer:
+- adds swap;
+- installs Docker and Tailscale (with Tailscale SSH);
+- writes `/opt/wardrowbe/.env` with freshly generated secrets;
+- starts Pocket ID with a temporary API key, registers Wardrowbe as an OIDC client (PKCE, no consent screen) and creates your admin account with a 24-hour login link;
+- restarts Pocket ID without the API key and starts everything;
+- closes every incoming port with `ufw` (except Tailscale);
+- if R2 details are given, installs `deploy/private/backup.sh` as a nightly job (03:30). The job uses restic and uploads an encrypted copy of a `pg_dump`, the Pocket ID data, `.env` and the photo volume to R2. It keeps 7 daily, 4 weekly and 6 monthly backups.
 
-Security notes:
-- Tailscale Serve removes any `Tailscale-User-*` headers a client tries to send, and the Caddy proxy removes any client `Remote-*` and `X-Forward-Auth-Secret` headers before setting its own. Caddy and nginx listen only on the server's localhost.
-- Development login (`DEBUG=true`) is never enabled. A request without a Tailscale identity is refused.
-- The native mobile app signs in only through OIDC. That's handled separately when the iOS app is built.
+Pocket ID runs with `ALLOW_USER_SIGNUPS=withToken`, so nobody can create an account without an invite link. The admin account is created before the tunnel goes live, so Pocket ID's first-run `/setup` page is never reachable from the internet. To change the AI model later, edit `AI_VISION_MODEL` and `AI_TEXT_MODEL` in `/opt/wardrowbe/.env` and run `docker compose -f docker-compose.prod.yml -f deploy/private/docker-compose.private.yml up -d`.

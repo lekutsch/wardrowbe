@@ -1,22 +1,47 @@
-# Private, Tailscale-only setup. Use together with the prod compose file:
+# Private family setup. Use together with the prod compose file:
 #
 #   docker compose -f docker-compose.prod.yml -f deploy/private/docker-compose.private.yml up -d
 #
-# Adds a small Caddy proxy that maps the Tailscale identity to Wardrowbe's
-# forward-auth sign-in. See deploy/private/README.md.
+# Adds:
+# - pocket-id: an invite-only sign-in service with passkeys (Face ID / Touch ID)
+#   that Wardrowbe uses as its OIDC provider.
+# - cloudflared: a Cloudflare Tunnel. It connects outwards to Cloudflare, so the
+#   server needs no open ports; Cloudflare forwards the two public hostnames
+#   (app and login) to nginx and pocket-id. See deploy/private/README.md.
 services:
-  tailscale-auth:
-    image: caddy:2-alpine
-    container_name: wardrobe_tailscale_auth
+  pocket-id:
+    image: ghcr.io/pocket-id/pocket-id:v2
+    container_name: wardrobe_pocket_id
     restart: unless-stopped
-    ports:
-      # localhost only: Tailscale Serve on the host is the only way in
-      - "127.0.0.1:8081:8081"
     environment:
-      FORWARD_AUTH_SECRET: ${FORWARD_AUTH_SECRET:?Set FORWARD_AUTH_SECRET in .env}
+      APP_URL: ${POCKET_ID_URL:?Set POCKET_ID_URL in .env}
+      ENCRYPTION_KEY: ${POCKET_ID_ENCRYPTION_KEY:?Set POCKET_ID_ENCRYPTION_KEY in .env}
+      # Only set during installation, to register Wardrowbe as a client.
+      STATIC_API_KEY: ${POCKET_ID_STATIC_API_KEY:-}
+      # Invite links only: nobody can create an account without one.
+      ALLOW_USER_SIGNUPS: withToken
+      TRUSTED_PLATFORM: CF-Connecting-IP
+      ANALYTICS_DISABLED: "true"
     volumes:
-      - ./deploy/private/Caddyfile:/etc/caddy/Caddyfile:ro
-    depends_on:
-      - nginx
+      - pocket_id_data:/app/data
+    ports:
+      # localhost only, for the installer
+      - "127.0.0.1:1411:1411"
     networks:
       - wardrobe_net
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: wardrobe_cloudflared
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CF_TUNNEL_TOKEN:?Set CF_TUNNEL_TOKEN in .env}
+    depends_on:
+      - nginx
+      - pocket-id
+    networks:
+      - wardrobe_net
+
+volumes:
+  pocket_id_data:
