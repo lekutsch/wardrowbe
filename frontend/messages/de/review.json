@@ -1,0 +1,52 @@
+{
+  "title": "Kleiderschrank-Check",
+  "subtitle": "Geh deine am wenigsten getragenen Teile einzeln durch. Behalten, später entscheiden oder aussortieren.",
+  "back": "Kleiderschrank",
+  "archiveLink": "Archiv",
+  "left": "{count, plural, one {# Teil zu prüfen} other {# Teile zu prüfen}}",
+  "added": "Hinzugefügt am {date}",
+  "lastWorn": "zuletzt getragen am {date}",
+  "neverWorn": "nie getragen",
+  "wears": "{count, plural, one {Einmal getragen} other {# Mal getragen}}",
+  "keep": "Behalten",
+  "unsure": "Unsicher",
+  "letGo": "Aussortieren",
+  "hint": "Bei „Unsicher“ kommt das Teil in 90 Tagen wieder. „Aussortieren“ verschiebt es ins Archiv, von wo du es zurückholen kannst.",
+  "undo": "Rückgängig",
+  "error": "Das hat nicht geklappt. Bitte versuch es noch einmal.",
+  "loadError": "Der Kleiderschrank-Check konnte nicht geladen werden.",
+  "retry": "Erneut versuchen",
+  "toast": {
+    "keep": "{name} wird behalten",
+    "unsure": "{name} kommt in 90 Tagen wieder",
+    "let_go": "{name} ist jetzt im Archiv"
+  },
+  "reason": {
+    "title": "Warum aussortieren?",
+    "body": "Sag warum, oder überspring es. Das Teil kommt ins Archiv, seine Trage-Historie bleibt erhalten.",
+    "skip": "Überspringen"
+  },
+  "reasons": {
+    "donated": "Gespendet",
+    "sold": "Verkauft",
+    "doesnt_fit": "Passt nicht",
+    "worn_out": "Abgetragen",
+    "other": "Sonstiges"
+  },
+  "done": {
+    "title": "Alles erledigt",
+    "body": "Gerade gibt es nichts mehr zu prüfen.",
+    "keep": "Behalten",
+    "unsure": "Unsicher",
+    "let_go": "Aussortiert",
+    "backToWardrobe": "Zurück zum Kleiderschrank"
+  },
+  "archive": {
+    "title": "Archiv",
+    "subtitle": "Aussortierte Teile. Sie tauchen nicht in Outfit-Vorschlägen und Statistiken auf, ihre Trage-Historie bleibt erhalten.",
+    "empty": "Das Archiv ist leer.",
+    "restore": "Zurückholen",
+    "restored": "{name} ist wieder in deinem Kleiderschrank",
+    "noReason": "Kein Grund angegeben"
+  }
+}

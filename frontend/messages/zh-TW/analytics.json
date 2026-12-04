@@ -37,7 +37,8 @@
     "neverWorn": {
       "description": "該試試了？",
       "noData": "所有單品都穿過了！",
-      "title": "從未穿過"
+      "title": "從未穿過",
+      "review": "整理衣櫥"
     },
     "title": "洞察"
   },

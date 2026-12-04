@@ -1,0 +1,52 @@
+{
+  "title": "衣櫥整理",
+  "subtitle": "逐件檢視你最少穿的衣物。保留、暫緩,或者放手。",
+  "back": "衣櫥",
+  "archiveLink": "封存",
+  "left": "還有 {count} 件待整理",
+  "added": "新增於 {date}",
+  "lastWorn": "上次穿著 {date}",
+  "neverWorn": "從未穿過",
+  "wears": "穿過 {count} 次",
+  "keep": "保留",
+  "unsure": "不確定",
+  "letGo": "放手",
+  "hint": "選擇「不確定」後,這件衣物會在 90 天後再次出現。選擇「放手」會將其移入封存,之後可以還原。",
+  "undo": "復原",
+  "error": "操作失敗,請再試一次。",
+  "loadError": "無法載入衣櫥整理。",
+  "retry": "再試一次",
+  "toast": {
+    "keep": "已保留 {name}",
+    "unsure": "{name} 將在 90 天後再次出現",
+    "let_go": "{name} 已移入封存"
+  },
+  "reason": {
+    "title": "為什麼放手?",
+    "body": "說明原因,或略過。衣物會移入封存,穿著紀錄會保留。",
+    "skip": "略過"
+  },
+  "reasons": {
+    "donated": "已捐贈",
+    "sold": "已售出",
+    "doesnt_fit": "不合身",
+    "worn_out": "已穿舊",
+    "other": "其他"
+  },
+  "done": {
+    "title": "全部完成",
+    "body": "目前沒有需要整理的衣物。",
+    "keep": "保留",
+    "unsure": "不確定",
+    "let_go": "放手",
+    "backToWardrobe": "返回衣櫥"
+  },
+  "archive": {
+    "title": "封存",
+    "subtitle": "你放手的衣物。它們不會出現在穿搭建議和統計中,穿著紀錄會保留。",
+    "empty": "封存是空的。",
+    "restore": "還原",
+    "restored": "{name} 已回到你的衣櫥",
+    "noReason": "未填寫原因"
+  }
+}

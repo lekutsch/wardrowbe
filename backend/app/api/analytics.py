@@ -151,7 +151,8 @@ async def get_analytics(
     # === Wardrobe Stats ===
     # Total items and status breakdown
     items_query = select(
-        func.count(ClothingItem.id).label("total"),
+        # Archived pieces (let go in the wardrobe review) don't count toward the total.
+        func.sum(case((ClothingItem.is_archived.is_(False), 1), else_=0)).label("total"),
         func.sum(case((ClothingItem.status == ItemStatus.ready, 1), else_=0)).label("ready"),
         func.sum(case((ClothingItem.status == ItemStatus.processing, 1), else_=0)).label(
             "processing"
