@@ -41,7 +41,7 @@ You need about 30 minutes. Do the parts in order.
 3. Open **Servers** and click **Add Server**:
    - **Location:** the one closest to you.
    - **Image:** Ubuntu 24.04.
-   - **Type:** Shared vCPU, **CX23** (x86, 4 GB) or **CAX11** (Arm, 4 GB). Either works. If both are sold out, choose any plan with 4 GB.
+   - **Type:** **CX23** or **CAX11** (4 GB, about €6) if offered. Availability differs by location, so try another location if they are greyed out. Otherwise choose **CPX12** (2 GB, €9.49); the installer adds swap so 2 GB is enough for personal use.
    - **Networking:** keep **Public IPv4** switched on. The server needs it to download the app.
    - **SSH keys:** skip. You won't need to log in to the server.
    - **Firewalls:** select `no-inbound`.

@@ -18,6 +18,19 @@ TS_HOSTNAME="${TS_HOSTNAME:-wardrobe}"
 
 log() { echo "[wardrowbe-install] $*"; }
 
+log "Adding swap space"
+# Lets the stack run on a 2 GB server: background removal briefly needs more
+# memory than that, and swap absorbs the peak instead of the process being killed.
+if ! swapon --show | grep -q /swapfile; then
+  fallocate -l 4G /swapfile
+  chmod 600 /swapfile
+  mkswap /swapfile
+  swapon /swapfile
+  echo '/swapfile none swap sw 0 0' >> /etc/fstab
+  sysctl -w vm.swappiness=10
+  echo 'vm.swappiness=10' > /etc/sysctl.d/99-wardrowbe-swap.conf
+fi
+
 log "Installing Docker"
 if ! command -v docker >/dev/null; then
   curl -fsSL https://get.docker.com | sh
