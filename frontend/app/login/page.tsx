@@ -333,7 +333,7 @@ export default function LoginPage() {
       <div className="w-full max-w-md space-y-8">
         <div className="text-center">
           <div className="flex justify-center mb-4">
-            <img src="/logo.svg" alt="Kleidy Minogue" className="h-16 w-16" />
+            <img src="/logo.png" alt="Kleidy Minogue" className="h-16 w-16 rounded-2xl" />
           </div>
           <h1 className="text-3xl font-bold tracking-tight">{t('title')}</h1>
           <p className="mt-2 text-muted-foreground">
