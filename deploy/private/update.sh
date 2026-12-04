@@ -37,6 +37,9 @@ echo "[update] Restarting"
 echo "[update] Updating the database"
 "${COMPOSE[@]}" exec -T backend alembic upgrade head
 "${COMPOSE[@]}" restart worker image-worker
+# nginx looks up the backend and frontend addresses only when it starts, so after they
+# were recreated it must restart too, or the app answers "Bad gateway".
+"${COMPOSE[@]}" restart nginx
 docker image prune -f >/dev/null
 # Keep test.<your domain> working if the tunnel container was recreated.
 if docker inspect staging_nginx >/dev/null 2>&1; then
