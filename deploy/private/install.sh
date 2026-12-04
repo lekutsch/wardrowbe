@@ -34,6 +34,10 @@ COMPOSE=(docker compose -f docker-compose.prod.yml -f deploy/private/docker-comp
 
 log() { echo "[wardrowbe-install] $*"; }
 
+# Never stop for questions: Ubuntu's needrestart otherwise waits for an answer
+# about restarting services after apt-get, which hangs an unattended install.
+export DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a NEEDRESTART_SUSPEND=1
+
 if [ "$(uname -s)" != "Linux" ] || [ "$(id -u)" != "0" ]; then
   echo "This installer runs on the server, not on your own computer."
   echo "Connect first with: ssh root@YOUR-SERVER-IP, then paste the line again."
