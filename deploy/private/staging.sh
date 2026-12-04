@@ -15,7 +15,9 @@ set -euo pipefail
 
 LIVE=/opt/wardrowbe
 DIR=/opt/kleidy-staging
-STAGING=(docker compose -p kleidy-staging -f docker-compose.prod.yml -f deploy/private/docker-compose.staging.yml)
+# The staging override always comes from the live checkout, so any branch can be
+# tested, even one made before the test copy existed.
+STAGING=(docker compose -p kleidy-staging -f docker-compose.prod.yml -f "$LIVE/deploy/private/docker-compose.staging.yml")
 LIVE_COMPOSE=(docker compose -f docker-compose.prod.yml -f deploy/private/docker-compose.private.yml)
 VOLUMES=/var/lib/docker/volumes
 
@@ -116,7 +118,10 @@ case "${1:-}" in
     "${STAGING[@]}" create
     "${STAGING[@]}" up -d postgres redis
     for _ in $(seq 1 30); do docker exec staging_postgres pg_isready -U wardrobe >/dev/null 2>&1 && break; sleep 2; done
-    if [ "$FIRST_RUN" = yes ]; then copy_live_data; fi
+    if [ "$FIRST_RUN" = yes ] || [ ! -f .data-copied ]; then
+      copy_live_data
+      touch .data-copied
+    fi
     migrate_and_start
     log "Ready: ${TEST_URL}"
     ;;
@@ -136,6 +141,7 @@ case "${1:-}" in
     ;;
   delete)
     cd "$DIR" && "${STAGING[@]}" down -v
+    rm -f .data-copied
     docker network rm kleidy_test_link >/dev/null 2>&1 || true
     log "Deleted the test copy and its data. The live system is unchanged."
     ;;
