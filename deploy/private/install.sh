@@ -145,21 +145,10 @@ log "Starting the app"
 "${COMPOSE[@]}" up -d --force-recreate pocket-id
 "${COMPOSE[@]}" up -d
 
-log "Closing all incoming ports"
-# Cloudflare Tunnel and Tailscale both connect outwards, so nothing needs to
-# be reachable from the internet. The app's own ports only listen on localhost.
-if command -v ufw >/dev/null; then
-  ufw --force reset >/dev/null
-  ufw default deny incoming
-  ufw default allow outgoing
-  ufw allow in on tailscale0
-  ufw allow 41641/udp   # Tailscale direct connections
-  ufw --force enable
-fi
-
 if [ -n "${R2_ENDPOINT:-}" ] && [ ! -f /etc/wardrowbe-backup.env ]; then
   log "Setting up nightly encrypted backups to Cloudflare R2"
-  apt-get install -y -q restic >/dev/null
+  apt-get update -q >/dev/null || true
+  apt-get install -y -q -o DPkg::Lock::Timeout=600 restic >/dev/null
   BACKUP_PASSWORD="$(openssl rand -hex 24)"
   cat > /etc/wardrowbe-backup.env <<ENV
 RESTIC_REPOSITORY=s3:${R2_ENDPOINT%/}/${R2_BUCKET:?Set R2_BUCKET}
@@ -174,6 +163,20 @@ ENV
   sleep 20  # let the database finish starting
   /usr/local/bin/wardrowbe-backup >> /var/log/wardrowbe-backup.log 2>&1 \
     && log "First backup done." || log "First backup failed: see /var/log/wardrowbe-backup.log"
+fi
+
+log "Closing all incoming ports"
+log "(If you are connected with ssh root@IP, that connection may drop now. The"
+log " install finishes anyway. Reconnect with: ssh root@wardrobe, with Tailscale on.)"
+# Cloudflare Tunnel and Tailscale both connect outwards, so nothing needs to
+# be reachable from the internet. The app's own ports only listen on localhost.
+if command -v ufw >/dev/null; then
+  ufw --force reset >/dev/null
+  ufw default deny incoming
+  ufw default allow outgoing
+  ufw allow in on tailscale0
+  ufw allow 41641/udp   # Tailscale direct connections
+  ufw --force enable
 fi
 
 log "Done."
