@@ -149,6 +149,13 @@ log "Starting the app"
 "${COMPOSE[@]}" up -d --force-recreate pocket-id
 "${COMPOSE[@]}" up -d
 
+log "Setting up the database"
+for _ in $(seq 1 30); do
+  "${COMPOSE[@]}" exec -T backend alembic upgrade head && break
+  sleep 5
+done
+"${COMPOSE[@]}" restart worker image-worker
+
 if [ -n "${R2_ENDPOINT:-}" ] && [ ! -f /etc/wardrowbe-backup.env ]; then
   log "Setting up nightly encrypted backups to Cloudflare R2"
   apt-get update -q >/dev/null || true

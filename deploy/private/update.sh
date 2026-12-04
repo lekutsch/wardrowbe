@@ -18,5 +18,8 @@ echo "[update] Building"
 
 echo "[update] Restarting"
 "${COMPOSE[@]}" up -d
+echo "[update] Updating the database"
+"${COMPOSE[@]}" exec -T backend alembic upgrade head
+"${COMPOSE[@]}" restart worker image-worker
 docker image prune -f >/dev/null
 echo "[update] Done"
