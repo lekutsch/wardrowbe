@@ -11,8 +11,15 @@ export const dynamic = 'force-dynamic';
 const inter = Inter({ subsets: ['latin', 'latin-ext'], variable: '--font-inter', display: 'swap' });
 
 export const metadata: Metadata = {
-  title: 'Wardrowbe',
+  title: 'Kleidy Minogue',
   description: 'AI-powered wardrobe management and outfit recommendations',
+  applicationName: 'Kleidy Minogue',
+  // Lets "Add to Home Screen" on iPhone open it full screen like an app.
+  appleWebApp: {
+    capable: true,
+    title: 'Kleidy Minogue',
+    statusBarStyle: 'default',
+  },
   icons: {
     icon: [
       { url: '/favicon.ico', sizes: 'any' },

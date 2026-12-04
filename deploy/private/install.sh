@@ -24,6 +24,7 @@ set -euo pipefail
 : "${ADMIN_EMAIL:?Set ADMIN_EMAIL}"
 : "${ADMIN_NAME:?Set ADMIN_NAME}"
 AI_MODEL="${AI_MODEL:-google/gemini-3.6-flash}"
+APP_NAME="${APP_NAME:-Kleidy Minogue}"
 REPO_URL="${REPO_URL:-https://github.com/lekutsch/wardrowbe.git}"
 REPO_REF="${REPO_REF:-main}"
 APP_DIR=/opt/wardrowbe
@@ -32,6 +33,12 @@ LOGIN_URL="https://login.${DOMAIN}"
 COMPOSE=(docker compose -f docker-compose.prod.yml -f deploy/private/docker-compose.private.yml)
 
 log() { echo "[wardrowbe-install] $*"; }
+
+if [ "$(uname -s)" != "Linux" ] || [ "$(id -u)" != "0" ]; then
+  echo "This installer runs on the server, not on your own computer."
+  echo "Connect first with: ssh root@YOUR-SERVER-IP, then paste the line again."
+  exit 1
+fi
 
 log "Adding swap space"
 if ! swapon --show | grep -q /swapfile; then
@@ -98,7 +105,7 @@ if ! grep -q '^OIDC_CLIENT_ID=' .env; then
   log "Registering Wardrowbe with the sign-in service"
   RESPONSE="$(curl -sf -X POST http://127.0.0.1:1411/api/oidc/clients \
     -H "X-API-KEY: ${API_KEY}" -H 'Content-Type: application/json' \
-    -d "{\"name\":\"Wardrowbe\",\"callbackURLs\":[\"${APP_URL}/api/auth/callback/oidc\"],\"isPublic\":false,\"pkceEnabled\":true,\"skipConsent\":true,\"launchURL\":\"${APP_URL}\"}")"
+    -d "{\"name\":\"${APP_NAME}\",\"callbackURLs\":[\"${APP_URL}/api/auth/callback/oidc\"],\"isPublic\":false,\"pkceEnabled\":true,\"skipConsent\":true,\"launchURL\":\"${APP_URL}\"}")"
   CLIENT_ID="$(printf '%s' "$RESPONSE" | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')"
   CLIENT_SECRET="$(printf '%s' "$RESPONSE" | python3 -c 'import json,sys; print(json.load(sys.stdin)["createdSecret"]["secret"])')"
 
@@ -120,11 +127,21 @@ OIDC_ISSUER_URL=${LOGIN_URL}
 OIDC_CLIENT_ID=${CLIENT_ID}
 OIDC_CLIENT_SECRET=${CLIENT_SECRET}
 ENV
+
+  log "Naming the sign-in page"
+  curl -sf http://127.0.0.1:1411/api/application-configuration/all -H "X-API-KEY: ${API_KEY}" \
+    | APP_NAME="${APP_NAME}" python3 -c 'import json,os,sys; c={i["key"]:i["value"] for i in json.load(sys.stdin)}; c["appName"]=os.environ["APP_NAME"]; print(json.dumps(c))' \
+    | curl -sf -X PUT http://127.0.0.1:1411/api/application-configuration \
+        -H "X-API-KEY: ${API_KEY}" -H 'Content-Type: application/json' -d @- >/dev/null \
+    || log "Could not set the sign-in page name (not critical)"
 fi
+
+log "Building the app (takes 10-15 minutes the first time)"
+"${COMPOSE[@]}" build
 
 log "Starting the app"
 # Recreates pocket-id without the installation API key.
-"${COMPOSE[@]}" pull
+"${COMPOSE[@]}" pull --ignore-buildable
 "${COMPOSE[@]}" up -d --force-recreate pocket-id
 "${COMPOSE[@]}" up -d
 

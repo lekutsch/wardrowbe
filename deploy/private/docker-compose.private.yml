@@ -9,6 +9,21 @@
 #   server needs no open ports; Cloudflare forwards the two public hostnames
 #   (app and login) to nginx and pocket-id. See deploy/private/README.md.
 services:
+  # Built from this repository on the server, so your own changes (such as
+  # the Kleidy Minogue name) end up in the app. See deploy/private/update.sh.
+  backend:
+    image: kleidy/backend:local
+    build: ./backend
+  worker:
+    image: kleidy/backend:local
+    build: ./backend
+  image-worker:
+    image: kleidy/backend:local
+    build: ./backend
+  frontend:
+    image: kleidy/frontend:local
+    build: ./frontend
+
   pocket-id:
     image: ghcr.io/pocket-id/pocket-id:v2
     container_name: wardrobe_pocket_id
