@@ -124,4 +124,18 @@ describe('re-analyse and replace', () => {
     renderDialog({ status: 'processing' } as Partial<Item>)
     expect(replaceButton()).toBeDisabled()
   })
+
+  it('has a labelled restart button in the item details that asks before replacing', async () => {
+    renderDialog()
+    fireEvent.click(screen.getByRole('button', { name: itemDetail.actions.restartAnalysis }))
+    fireEvent.click(screen.getByRole('button', { name: itemDetail.replaceAnalysis.confirm }))
+
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith('/items/i1/analyze?replace=true'))
+  })
+
+  it('has a labelled edit button in the item details', () => {
+    renderDialog()
+    fireEvent.click(screen.getByRole('button', { name: itemDetail.actions.edit }))
+    expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument()
+  })
 })

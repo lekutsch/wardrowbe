@@ -89,7 +89,7 @@ import {
 import { ColorEyedropper } from '@/components/color-eyedropper';
 import { ACCEPTED_IMAGE_INPUT } from '@/lib/image-types';
 import { GeneratePairingsDialog } from '@/components/generate-pairings-dialog';
-import { ItemTagsEditor } from '@/components/item-tags-editor';
+import { ItemTagsEditor, SecondaryColorsPicker } from '@/components/item-tags-editor';
 import { ReplaceAnalysisDialog } from '@/components/replace-analysis-dialog';
 import {
   diffTags,
@@ -246,6 +246,15 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
   }, [item?.id]);
 
   if (!item) return null;
+
+  // Re-read the item on entering edit mode: tagging can finish while the dialog is open (same
+  // id, so the effect above doesn't re-run).
+  const startEditing = () => {
+    setEditForm(editFormFromItem(item));
+    setTagDraft(draftFromTags(item.tags, primaryColorOfItem(item)));
+    setEditBase(item);
+    setIsEditing(true);
+  };
 
   const handleSave = async () => {
     const base = editBase ?? item;
@@ -409,6 +418,13 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
   // Use signed URL from backend for better quality in detail view
   const imageUrl = item.image_url || item.image_path;
   const colorInfo = clothingColors.find((c) => c.value === item.primary_color);
+  // The colours after the primary one, as the item's colour list holds them.
+  const secondaryColors = (item.colors ?? [])
+    .filter((value) => value !== item.primary_color)
+    .map(
+      (value) =>
+        clothingColors.find((c) => c.value === value) ?? { value, name: colorLabel(value), hex: undefined },
+    );
   const typeInfo = clothingTypes.find((type) => type.value === item.type);
   const unrecognizedType = item.type === 'unknown' ? item.ai_unrecognized_type : null;
   const subtypeSuggestions = CLOTHING_SUBTYPES[editForm.type] ?? [];
@@ -441,6 +457,16 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                 cannot be reached at all. */}
             <div className="flex-1 min-w-0 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:flex-none">
               <div className="flex w-max ml-auto items-center gap-1">
+                <Button
+                  variant={isEditing ? 'default' : 'ghost'}
+                  size="icon"
+                  onClick={() => (isEditing ? setIsEditing(false) : startEditing())}
+                  title={t('actions.editItem')}
+                  aria-label={t('actions.editItem')}
+                  aria-pressed={isEditing}
+                >
+                  <Pencil className="h-5 w-5" />
+                </Button>
                 <Button
                   variant="ghost"
                   size="icon"
@@ -603,25 +629,6 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                     e.target.value = '';
                   }}
                 />
-                <Button
-                  variant={isEditing ? 'default' : 'ghost'}
-                  size="icon"
-                  onClick={() => {
-                    // Re-read the item on entering edit mode: tagging can finish while the
-                    // dialog is open (same id, so the effect above doesn't re-run).
-                    if (!isEditing) {
-                      setEditForm(editFormFromItem(item));
-                      setTagDraft(draftFromTags(item.tags, primaryColorOfItem(item)));
-                      setEditBase(item);
-                    }
-                    setIsEditing(!isEditing);
-                  }}
-                  title={t('actions.editItem')}
-                  aria-label={t('actions.editItem')}
-                  aria-pressed={isEditing}
-                >
-                  <Pencil className="h-5 w-5" />
-                </Button>
               </div>
             </div>
             <Button
@@ -865,6 +872,11 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                       />
                     </div>
                   </div>
+                  <SecondaryColorsPicker
+                    colors={tagDraft.extraColors}
+                    primaryColor={editForm.primary_color || undefined}
+                    onChange={(extraColors) => setTagDraft({ ...tagDraft, extraColors })}
+                  />
                   <div className="space-y-2">
                     <Label>{t('notes')}</Label>
                     <Textarea
@@ -888,11 +900,7 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                       {t('view.washIntervalHint')}
                     </p>
                   </div>
-                  <ItemTagsEditor
-                    draft={tagDraft}
-                    onChange={setTagDraft}
-                    primaryColor={editForm.primary_color || undefined}
-                  />
+                  <ItemTagsEditor draft={tagDraft} onChange={setTagDraft} />
                   <div className="flex gap-2 pt-2">
                     <Button
                       variant="outline"
@@ -916,6 +924,26 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
               ) : (
                 // View mode
                 <div className="space-y-4">
+                  {/* The same actions are icons in the header, but on a phone that row scrolls
+                      sideways and these two end up out of sight, so they are spelled out here. */}
+                  <div className="flex flex-wrap gap-2">
+                    <Button variant="outline" size="sm" className="flex-1" onClick={startEditing}>
+                      <Pencil className="h-4 w-4 mr-2" />
+                      {t('actions.edit')}
+                    </Button>
+                    {aiUiEnabled && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="flex-1"
+                        onClick={() => setShowReplaceConfirm(true)}
+                        disabled={isAnalyzing}
+                      >
+                        <RefreshCw className={`h-4 w-4 mr-2 ${isAnalyzing ? 'animate-spin' : ''}`} />
+                        {isAnalyzing ? t('titles.analysisInProgress') : t('actions.restartAnalysis')}
+                      </Button>
+                    )}
+                  </div>
                   {/* Basic info */}
                   <div className="space-y-2">
                     <div className="flex items-center gap-2 text-sm">
@@ -944,6 +972,22 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                           style={{ backgroundColor: colorInfo.hex }}
                         />
                         <span>{colorInfo.name}</span>
+                        {secondaryColors.length > 0 && (
+                          <span className="flex flex-wrap items-center gap-1.5 text-muted-foreground">
+                            <span aria-hidden>+</span>
+                            {secondaryColors.map((c) => (
+                              <span key={c.value} className="flex items-center gap-1">
+                                {c.hex && (
+                                  <span
+                                    className="w-3 h-3 rounded-full border"
+                                    style={{ backgroundColor: c.hex }}
+                                  />
+                                )}
+                                {c.name}
+                              </span>
+                            ))}
+                          </span>
+                        )}
                       </div>
                     )}
                     {item.wear_count > 0 && (

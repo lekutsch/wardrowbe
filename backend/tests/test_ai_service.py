@@ -247,6 +247,20 @@ class TestTagParsing:
         assert tags.primary_color == "gold"
         assert tags.colors == ["gold", "silver"]
 
+    def test_primary_color_leads_the_secondary_colors(self):
+        service = AIService()
+        tags = service._parse_tags_from_response(
+            '{"type": "shirt", "primary_color": "navy", "colors": ["white", "red", "navy"]}'
+        )
+        assert tags.colors == ["navy", "white", "red"]
+
+    def test_primary_color_missing_from_the_list_is_added_first(self):
+        service = AIService()
+        tags = service._parse_tags_from_response(
+            '{"type": "shirt", "primary_color": "navy", "colors": ["white"]}'
+        )
+        assert tags.colors == ["navy", "white"]
+
     def test_parse_invalid_json(self):
         """Test parsing completely invalid response."""
         service = AIService()

@@ -117,14 +117,68 @@ function ChipGroup({ label, values, selected, labelFor, onChange }: ChipGroupPro
   );
 }
 
-interface ItemTagsEditorProps {
-  draft: TagDraft;
-  onChange: (draft: TagDraft) => void;
-  // The item's primary colour as set in the edit form, which the extra colours must not repeat.
+interface SecondaryColorsPickerProps {
+  // The colours after the primary one, most prominent first.
+  colors: readonly string[];
+  onChange: (colors: string[]) => void;
+  // The item's primary colour as set in the edit form, which a secondary colour must not repeat.
   primaryColor?: string;
 }
 
-export function ItemTagsEditor({ draft, onChange, primaryColor }: ItemTagsEditorProps) {
+// Any number of secondary colours, picked by tapping swatches. A colour tapped on goes to the end
+// of the list, so the order is the order the person picked them in.
+export function SecondaryColorsPicker({ colors, onChange, primaryColor }: SecondaryColorsPickerProps) {
+  const t = useTranslations('wardrobe.itemDetail.tagsEditor');
+  const clothingColors = useClothingColors();
+  const selected = colors.filter((c) => c !== primaryColor);
+  // A colour on the item that the list no longer offers can still be switched off.
+  const options = [
+    ...clothingColors.filter((c) => c.value !== primaryColor),
+    ...selected
+      .filter((value) => !clothingColors.some((c) => c.value === value))
+      .map((value) => ({ value, name: value, hex: undefined as string | undefined })),
+  ];
+
+  return (
+    <div className="space-y-2" role="group" aria-label={t('secondaryColors')}>
+      <Label>{t('secondaryColors')}</Label>
+      <p className="text-xs text-muted-foreground">{t('secondaryColorsHint')}</p>
+      <div className="flex flex-wrap gap-1.5">
+        {options.map((color) => {
+          const on = selected.includes(color.value);
+          return (
+            <Button
+              key={color.value}
+              type="button"
+              size="sm"
+              variant={on ? 'default' : 'outline'}
+              aria-pressed={on}
+              onClick={() =>
+                onChange(on ? selected.filter((c) => c !== color.value) : [...selected, color.value])
+              }
+            >
+              {color.hex && (
+                <span
+                  className="w-3 h-3 rounded-full border mr-1.5 flex-shrink-0"
+                  style={{ backgroundColor: color.hex }}
+                  aria-hidden
+                />
+              )}
+              {color.name}
+            </Button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+interface ItemTagsEditorProps {
+  draft: TagDraft;
+  onChange: (draft: TagDraft) => void;
+}
+
+export function ItemTagsEditor({ draft, onChange }: ItemTagsEditorProps) {
   const t = useTranslations('wardrobe.itemDetail.tagsEditor');
   const patternLabel = usePatternLabel();
   const materialLabel = useMaterialLabel();
@@ -132,25 +186,9 @@ export function ItemTagsEditor({ draft, onChange, primaryColor }: ItemTagsEditor
   const fitLabel = useFitLabel();
   const styleLabel = useStyleLabel();
   const seasonLabel = useSeasonLabel();
-  const clothingColors = useClothingColors();
 
   const labelled = (values: readonly string[], labelFor: (value: string) => string): Option[] =>
     values.map((value) => ({ value, label: labelFor(value) }));
-
-  const [secondary = null, tertiary = null] = draft.extraColors;
-  const colorOptions = (taken: (string | null | undefined)[]): Option[] =>
-    clothingColors
-      .filter((color) => !taken.includes(color.value))
-      .map((color) => ({ value: color.value, label: color.name, hex: color.hex }));
-  const colorName = (value: string) => clothingColors.find((c) => c.value === value)?.name ?? value;
-
-  // Picking "None" for the secondary colour moves the tertiary colour up, so there is never a gap.
-  const setExtraColor = (index: number, value: string | null) => {
-    const next = [...draft.extraColors];
-    if (value) next[index] = value;
-    else next.splice(index, 1);
-    onChange({ ...draft, extraColors: next });
-  };
 
   return (
     <div className="space-y-4 border-t pt-4">
@@ -207,24 +245,6 @@ export function ItemTagsEditor({ draft, onChange, primaryColor }: ItemTagsEditor
         onChange={(season) => onChange({ ...draft, season })}
       />
 
-      <TagSelect
-        label={t('secondaryColor')}
-        noneLabel={t('none')}
-        value={secondary}
-        options={colorOptions([primaryColor, tertiary])}
-        describe={colorName}
-        onChange={(value) => setExtraColor(0, value)}
-      />
-      {secondary && (
-        <TagSelect
-          label={t('tertiaryColor')}
-          noneLabel={t('none')}
-          value={tertiary}
-          options={colorOptions([primaryColor, secondary])}
-          describe={colorName}
-          onChange={(value) => setExtraColor(1, value)}
-        />
-      )}
     </div>
   );
 }

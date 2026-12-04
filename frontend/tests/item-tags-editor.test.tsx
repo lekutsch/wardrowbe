@@ -4,7 +4,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
 import { useState, type ReactNode } from 'react'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import { ItemTagsEditor } from '@/components/item-tags-editor'
+import { ItemTagsEditor, SecondaryColorsPicker } from '@/components/item-tags-editor'
 import { PATTERN_VALUES } from '@/lib/generated/garment-vocabulary'
 import { draftFromTags, type TagDraft } from '@/lib/tag-edits'
 import type { ItemTags } from '@/lib/types'
@@ -45,14 +45,13 @@ const tags: ItemTags = {
   season: ['spring'],
 }
 
-function renderEditor(initial: ItemTags = tags, primaryColor: string | undefined = 'navy') {
+function renderEditor(initial: ItemTags = tags) {
   const seen: TagDraft[] = []
   function Harness() {
     const [draft, setDraft] = useState(draftFromTags(initial))
     return (
       <ItemTagsEditor
         draft={draft}
-        primaryColor={primaryColor}
         onChange={(next) => {
           seen.push(next)
           setDraft(next)
@@ -76,7 +75,6 @@ describe('ItemTagsEditor', () => {
     expect(screen.getByLabelText('Material')).toHaveTextContent('Cotton')
     expect(screen.getByLabelText('Formality')).toHaveTextContent('Casual')
     expect(screen.getByLabelText('Fit')).toHaveTextContent('Slim')
-    expect(screen.getByLabelText('Secondary color')).toHaveTextContent('White')
   })
 
   it('changes a single-value tag', () => {
@@ -125,45 +123,63 @@ describe('ItemTagsEditor', () => {
     expect(last().season).toEqual([])
   })
 
-  it('does not offer the primary colour as a secondary colour', () => {
+  it('does not show colours in the AI tags block', () => {
     renderEditor()
-    fireEvent.keyDown(screen.getByLabelText('Secondary color'), { key: 'Enter' })
-    const options = screen.getAllByRole('option').map((o) => o.textContent)
-    expect(options).not.toContain('Navy')
-    expect(options).toContain('White')
+    expect(screen.queryByRole('group', { name: 'Secondary colors' })).not.toBeInTheDocument()
+  })
+})
+
+function renderPicker(initial: string[], primaryColor: string | undefined = 'navy') {
+  const seen: string[][] = []
+  function Harness() {
+    const [colors, setColors] = useState(initial)
+    return (
+      <SecondaryColorsPicker
+        colors={colors}
+        primaryColor={primaryColor}
+        onChange={(next) => {
+          seen.push(next)
+          setColors(next)
+        }}
+      />
+    )
+  }
+  render(<Harness />, { wrapper: Wrapper })
+  return { last: () => seen[seen.length - 1] }
+}
+
+describe('SecondaryColorsPicker', () => {
+  const group = () => screen.getByRole('group', { name: 'Secondary colors' })
+
+  it('marks the current secondary colours', () => {
+    renderPicker(['white', 'red'])
+    expect(within(group()).getByRole('button', { name: 'White' })).toHaveAttribute('aria-pressed', 'true')
+    expect(within(group()).getByRole('button', { name: 'Red' })).toHaveAttribute('aria-pressed', 'true')
+    expect(within(group()).getByRole('button', { name: 'Gray' })).toHaveAttribute('aria-pressed', 'false')
   })
 
-  it('asks for a tertiary colour only once there is a secondary one', () => {
-    const { last } = renderEditor({ ...tags, colors: ['navy'] })
-    expect(screen.queryByLabelText('Tertiary color')).not.toBeInTheDocument()
-
-    pick('Secondary color', 'Red')
-    expect(last().extraColors).toEqual(['red'])
-    expect(screen.getByLabelText('Tertiary color')).toBeInTheDocument()
-
-    pick('Tertiary color', 'Gray')
-    expect(last().extraColors).toEqual(['red', 'gray'])
+  it('does not offer the primary colour', () => {
+    renderPicker([])
+    expect(within(group()).queryByRole('button', { name: 'Navy' })).not.toBeInTheDocument()
   })
 
-  it('does not offer the secondary colour again as the tertiary one', () => {
-    renderEditor({ ...tags, colors: ['navy', 'red'] })
-    fireEvent.keyDown(screen.getByLabelText('Tertiary color'), { key: 'Enter' })
-    const options = screen.getAllByRole('option').map((o) => o.textContent)
-    expect(options).not.toContain('Red')
-    expect(options).not.toContain('Navy')
+  it('takes any number of colours, in the order they are picked', () => {
+    const { last } = renderPicker([])
+    for (const name of ['Red', 'Gray', 'Gold', 'White']) {
+      fireEvent.click(within(group()).getByRole('button', { name }))
+    }
+    expect(last()).toEqual(['red', 'gray', 'gold', 'white'])
   })
 
-  it('moves the tertiary colour up when the secondary one is removed', () => {
-    const { last } = renderEditor({ ...tags, colors: ['navy', 'red', 'gray'] })
-    pick('Secondary color', 'None')
-    expect(last().extraColors).toEqual(['gray'])
-    expect(screen.getByLabelText('Secondary color')).toHaveTextContent('Gray')
-    expect(screen.queryByLabelText('Tertiary color')).toHaveTextContent('None')
+  it('switches a colour off again', () => {
+    const { last } = renderPicker(['white', 'red', 'gray'])
+    fireEvent.click(within(group()).getByRole('button', { name: 'Red' }))
+    expect(last()).toEqual(['white', 'gray'])
   })
 
-  it('keeps colours beyond the third when the first two change', () => {
-    const { last } = renderEditor({ ...tags, colors: ['navy', 'red', 'gray', 'gold'] })
-    pick('Secondary color', 'Green')
-    expect(last().extraColors).toEqual(['green', 'gray', 'gold'])
+  it('can switch off a colour the list does not offer', () => {
+    const { last } = renderPicker(['white', 'mauve'])
+    fireEvent.click(within(group()).getByRole('button', { name: 'mauve' }))
+    expect(last()).toEqual(['white'])
   })
 })

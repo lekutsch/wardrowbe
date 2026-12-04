@@ -52,6 +52,17 @@ class TaggedBy(enum.StrEnum):
     manual = "manual"
 
 
+def describe_colors(primary: str | None, colors: list[str] | None) -> str | None:
+    """The item's colours for an AI prompt: the primary one, then the secondary ones."""
+    primary = primary or (colors or [None])[0]
+    secondary = [c for c in (colors or []) if c and c != primary]
+    if not primary:
+        return None
+    if not secondary:
+        return primary
+    return f"{primary} with {', '.join(secondary)} (primary color {primary})"
+
+
 class ClothingItem(Base):
     __tablename__ = "clothing_items"
 

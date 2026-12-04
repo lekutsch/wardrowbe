@@ -148,12 +148,25 @@ describe('editing an item with the tag editor', () => {
   it('adds a secondary colour after the primary one', async () => {
     renderDialog()
     startEditing()
-    fireEvent.keyDown(screen.getByLabelText(labels.tagsEditor.secondaryColor), { key: 'Enter' })
-    fireEvent.click(screen.getByRole('option', { name: 'White' }))
+    const picker = screen.getByRole('group', { name: labels.tagsEditor.secondaryColors })
+    fireEvent.click(within(picker).getByRole('button', { name: 'White' }))
 
     const { body } = await save()
 
     expect(body.tags).toEqual({ colors: ['navy', 'white'] })
+  })
+
+  it('adds several secondary colours', async () => {
+    renderDialog()
+    startEditing()
+    const picker = screen.getByRole('group', { name: labels.tagsEditor.secondaryColors })
+    for (const name of ['White', 'Red', 'Gold']) {
+      fireEvent.click(within(picker).getByRole('button', { name }))
+    }
+
+    const { body } = await save()
+
+    expect(body.tags).toEqual({ colors: ['navy', 'white', 'red', 'gold'] })
   })
 
   it('sends no colours on a rename when the primary is only in the colour list', async () => {

@@ -7,7 +7,7 @@ from sqlalchemy import and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.models.item import ClothingItem, ItemStatus
+from app.models.item import ClothingItem, ItemStatus, describe_colors
 from app.models.outfit import FamilyOutfitRating, Outfit, OutfitItem, OutfitSource, OutfitStatus
 from app.models.user import User
 from app.services.ai_service import AIResponseTruncatedError, AIService, require_internal_ai
@@ -78,10 +78,9 @@ class PairingService:
             parts.append(item_type)
 
         # Colors
-        if item.colors and len(item.colors) > 1:
-            parts.append(f"colors: {', '.join(item.colors)}")
-        elif item.primary_color:
-            parts.append(item.primary_color)
+        colors = describe_colors(item.primary_color, item.colors)
+        if colors:
+            parts.append(colors)
 
         # Pattern
         if item.pattern and item.pattern != "solid":

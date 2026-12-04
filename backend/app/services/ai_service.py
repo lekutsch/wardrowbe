@@ -427,6 +427,13 @@ class AIService:
         if isinstance(raw_primary_color, str):
             tags.primary_color = normalize_color(raw_primary_color)
         tags.colors = validate_colors(data.get("colors"))
+        # The list is the primary colour followed by the secondary ones, so the primary leads it
+        # even when the model left it out of the list or put it later.
+        if tags.primary_color:
+            tags.colors = [
+                tags.primary_color,
+                *(c for c in tags.colors if c != tags.primary_color),
+            ]
         tags.pattern = validate_value(data.get("pattern"), VALID_PATTERNS)
         tags.material = validate_value(data.get("material"), VALID_MATERIALS)
         tags.formality = validate_value(data.get("formality"), VALID_FORMALITY)
