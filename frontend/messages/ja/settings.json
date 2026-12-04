@@ -68,6 +68,39 @@
     "title": "ボディ測定",
     "unitSystem": "単位系"
   },
+  "colorSeason": {
+    "description": "あなたのパーソナルカラー（シーズン）タイプです。コーデ提案は似合う色を優先し、それ以外の色は少し控えめにしますが、除外はしません。",
+    "families": {
+      "autumn": "オータム",
+      "spring": "スプリング",
+      "summer": "サマー",
+      "winter": "ウィンター"
+    },
+    "flattering": "似合う色",
+    "hint": "顔まわりの色が最も重視されます。似合いにくい色もパンツや靴などで使われることがあります。",
+    "label": "パーソナルカラー",
+    "lessFlattering": "控えめに使う色",
+    "none": "未設定",
+    "title": "パーソナルカラー",
+    "types": {
+      "autumn": "オータム（一般）",
+      "bright-spring": "ブライトスプリング",
+      "bright-winter": "ブライトウィンター",
+      "deep-autumn": "ディープオータム",
+      "deep-winter": "ディープウィンター",
+      "light-spring": "ライトスプリング",
+      "light-summer": "ライトサマー",
+      "soft-autumn": "ソフトオータム",
+      "soft-summer": "ソフトサマー",
+      "spring": "スプリング（一般）",
+      "summer": "サマー（一般）",
+      "true-autumn": "ウォームオータム",
+      "true-spring": "ウォームスプリング",
+      "true-summer": "クールサマー",
+      "true-winter": "クールウィンター",
+      "winter": "ウィンター（一般）"
+    }
+  },
   "colors": {
     "colorsToAvoid": "避けたい色",
     "description": "おすすめで好きな色と避けたい色を選択してください",

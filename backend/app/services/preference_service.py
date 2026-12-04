@@ -6,6 +6,7 @@ from sqlalchemy.orm.attributes import flag_modified
 
 from app.models.preference import UserPreference
 from app.schemas.preference import PreferenceUpdate, StyleProfile
+from app.utils.color_seasons import STORAGE_KEY as COLOR_SEASON_KEY
 from app.utils.preference_defaults import (
     DEFAULT_LAYERING_PREFERENCE,
     DEFAULT_OCCASION,
@@ -68,7 +69,15 @@ class PreferenceService:
         update_data = self._strip_color_overlaps(update_data, preferences)
 
         for field, value in update_data.items():
-            if field == "style_profile" and value is not None:
+            if field == "color_season":
+                stored = dict(preferences.occasion_preferences or {})
+                if value:
+                    stored[COLOR_SEASON_KEY] = value
+                else:
+                    stored.pop(COLOR_SEASON_KEY, None)
+                preferences.occasion_preferences = stored
+                flag_modified(preferences, "occasion_preferences")
+            elif field == "style_profile" and value is not None:
                 current_profile = dict(preferences.style_profile or {})
                 update_value = value.model_dump() if hasattr(value, "model_dump") else value
                 current_profile.update(update_value)

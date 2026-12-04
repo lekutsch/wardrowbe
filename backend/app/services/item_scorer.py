@@ -8,6 +8,7 @@ from app.models.item import ClothingItem
 from app.models.preference import UserPreference
 from app.services.weather_service import WeatherData
 from app.utils.clothing import ITEM_ROLE
+from app.utils.color_seasons import color_season_adjustment, color_season_of
 from app.utils.garment_vocabulary import FORMALITY, OCCASION_FORMALITY
 from app.utils.preference_defaults import DEFAULT_PREFER_UNDERUSED_ITEMS
 from app.utils.scales import (
@@ -365,6 +366,9 @@ def _preference_score(
             score += 0.1
         if colors & avoid_colors:
             score -= 0.3
+
+        # The colour type (Farbtyp) nudges gently and never excludes an item.
+        score += color_season_adjustment(item, color_season_of(preferences))
 
     if learned:
         learned_favs = {c.lower() for c in learned.get("learned_favorite_colors", [])}

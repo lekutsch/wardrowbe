@@ -68,6 +68,39 @@
     "title": "Body Measurements",
     "unitSystem": "Unit System"
   },
+  "colorSeason": {
+    "description": "Your seasonal colour analysis type. Outfit suggestions lean towards colours that flatter you and go a little easier on the others, without ruling anything out.",
+    "families": {
+      "autumn": "Autumn",
+      "spring": "Spring",
+      "summer": "Summer",
+      "winter": "Winter"
+    },
+    "flattering": "Flattering",
+    "hint": "Colours near the face count most. Less flattering colours still appear, for example in trousers or shoes.",
+    "label": "Colour type",
+    "lessFlattering": "Use more sparingly",
+    "none": "Not set",
+    "title": "Colour type",
+    "types": {
+      "autumn": "Autumn (general)",
+      "bright-spring": "Bright (Clear) Spring",
+      "bright-winter": "Bright (Clear) Winter",
+      "deep-autumn": "Deep (Dark) Autumn",
+      "deep-winter": "Deep (Dark) Winter",
+      "light-spring": "Light Spring",
+      "light-summer": "Light Summer",
+      "soft-autumn": "Soft Autumn",
+      "soft-summer": "Soft Summer",
+      "spring": "Spring (general)",
+      "summer": "Summer (general)",
+      "true-autumn": "True (Warm) Autumn",
+      "true-spring": "True (Warm) Spring",
+      "true-summer": "True (Cool) Summer",
+      "true-winter": "True (Cool) Winter",
+      "winter": "Winter (general)"
+    }
+  },
   "colors": {
     "colorsToAvoid": "Colors to Avoid",
     "description": "Select colors you love and colors to avoid in recommendations",

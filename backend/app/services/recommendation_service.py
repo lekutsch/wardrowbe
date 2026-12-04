@@ -49,6 +49,7 @@ from app.utils.clothing import (
     missing_regions,
     remove_legwear,
 )
+from app.utils.color_seasons import color_season_of, color_season_prompt_line
 from app.utils.errors import Coded, CodedValueError
 from app.utils.garment_vocabulary import render_outfit_prompt
 from app.utils.preference_defaults import (
@@ -474,6 +475,9 @@ class RecommendationService:
                 lines.append(f"- Favorite colors: {', '.join(preferences.color_favorites)}")
             if preferences.color_avoid:
                 lines.append(f"- Colors to avoid: {', '.join(preferences.color_avoid)}")
+            season_line = color_season_prompt_line(color_season_of(preferences))
+            if season_line:
+                lines.append(season_line)
             if preferences.style_profile:
                 profile = preferences.style_profile
                 strong = sorted(

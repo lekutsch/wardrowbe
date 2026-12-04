@@ -10,6 +10,7 @@ from app.models import User, UserPreference
 DEFAULT_PREFERENCES_RESPONSE = {
     "color_favorites": [],
     "color_avoid": [],
+    "color_season": None,
     "style_profile": {"casual": 50, "formal": 50, "sporty": 50, "minimalist": 50, "bold": 50},
     "default_occasion": "casual",
     "temperature_unit": "celsius",
@@ -80,6 +81,33 @@ class TestPreferencesEndpoints:
         data = response.json()
         assert data["color_favorites"] == ["tan", "navy"]
         assert data["color_avoid"] == ["gray"]
+
+    @pytest.mark.asyncio
+    async def test_color_season_is_saved_kept_and_cleared(
+        self, client: AsyncClient, test_user, auth_headers
+    ):
+        url = "/api/v1/users/me/preferences"
+        response = await client.patch(
+            url, json={"color_season": "True Autumn"}, headers=auth_headers
+        )
+        assert response.status_code == 200
+        assert response.json()["color_season"] == "true-autumn"
+
+        # Saving something else leaves the colour type alone.
+        response = await client.patch(url, json={"color_avoid": ["pink"]}, headers=auth_headers)
+        assert response.json()["color_season"] == "true-autumn"
+
+        response = await client.patch(url, json={"color_season": None}, headers=auth_headers)
+        assert response.json()["color_season"] is None
+
+    @pytest.mark.asyncio
+    async def test_unknown_color_season_rejected(
+        self, client: AsyncClient, test_user, auth_headers
+    ):
+        response = await client.patch(
+            "/api/v1/users/me/preferences", json={"color_season": "monsoon"}, headers=auth_headers
+        )
+        assert response.status_code == 422
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize(

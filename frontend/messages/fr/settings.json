@@ -68,6 +68,39 @@
     "title": "Mensurations",
     "unitSystem": "Système d'unités"
   },
+  "colorSeason": {
+    "description": "Ton type de colorimétrie saisonnière. Les suggestions de tenues privilégient les couleurs qui te mettent en valeur et sont un peu plus réservées sur les autres, sans rien exclure.",
+    "families": {
+      "autumn": "Automne",
+      "spring": "Printemps",
+      "summer": "Été",
+      "winter": "Hiver"
+    },
+    "flattering": "Te met en valeur",
+    "hint": "Les couleurs proches du visage comptent le plus. Les couleurs moins flatteuses restent possibles, par exemple pour le pantalon ou les chaussures.",
+    "label": "Type de couleur",
+    "lessFlattering": "À utiliser avec modération",
+    "none": "Non défini",
+    "title": "Type de couleur",
+    "types": {
+      "autumn": "Automne (général)",
+      "bright-spring": "Printemps lumineux",
+      "bright-winter": "Hiver lumineux",
+      "deep-autumn": "Automne profond",
+      "deep-winter": "Hiver profond",
+      "light-spring": "Printemps clair",
+      "light-summer": "Été clair",
+      "soft-autumn": "Automne doux",
+      "soft-summer": "Été doux",
+      "spring": "Printemps (général)",
+      "summer": "Été (général)",
+      "true-autumn": "Automne chaud",
+      "true-spring": "Printemps chaud",
+      "true-summer": "Été froid",
+      "true-winter": "Hiver froid",
+      "winter": "Hiver (général)"
+    }
+  },
   "colors": {
     "colorsToAvoid": "Couleurs à éviter",
     "description": "Sélectionnez les couleurs que vous aimez et celles à éviter dans les recommandations",

@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { OCCASION_VALUES } from '@/lib/generated/garment-vocabulary';
 import { CLOTHING_COLORS, CLOTHING_SUBTYPES, CLOTHING_TYPES, OUTFIT_STATUSES } from '@/lib/types';
 import { SUPPORTED_LOCALES } from '@/lib/i18n/locales';
+import { COLOR_SEASON_FAMILIES, COLOR_SEASON_VALUES } from '@/lib/color-seasons';
 
 // scripts/i18n-keys.mjs resolves t('literal') call sites, but several components build the key at
 // runtime, e.g. t(`status.${status}`) or t(ct.value). Those are invisible to static analysis and
@@ -61,6 +62,8 @@ const DYNAMIC_KEYS: Array<[string, readonly string[]]> = [
   ['wardrobe.sort', WARDROBE_SORTS],
   ['settings.body.fields', BODY_FIELDS],
   ['settings.body.sizePlaceholders', SIZE_FIELDS],
+  ['settings.colorSeason.families', COLOR_SEASON_FAMILIES],
+  ['settings.colorSeason.types', COLOR_SEASON_VALUES],
 ];
 
 describe('runtime-built translation keys', () => {

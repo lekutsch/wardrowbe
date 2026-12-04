@@ -13,6 +13,7 @@ from app.models.preference import UserPreference
 from app.models.user import User
 from app.schemas.item import ItemFilterFields
 from app.services.item_service import ItemService
+from app.utils.color_seasons import color_season_of, color_season_prompt_line
 from app.utils.errors import CodedValueError
 from app.utils.garment_vocabulary import ITEM_ROLE
 from app.utils.locale import language_name
@@ -164,6 +165,9 @@ def _profile_lines(user: User, preference: UserPreference | None) -> list[str]:
             lines.append(f"- Favorite colors: {', '.join(preference.color_favorites)}")
         if preference.color_avoid:
             lines.append(f"- Colors to avoid: {', '.join(preference.color_avoid)}")
+        season_line = color_season_prompt_line(color_season_of(preference))
+        if season_line:
+            lines.append(season_line)
         styles = [
             style
             for style, weight in (preference.style_profile or {}).items()

@@ -68,6 +68,39 @@
     "title": "Körpermaße",
     "unitSystem": "Maßeinheit"
   },
+  "colorSeason": {
+    "description": "Dein Farbtyp aus der Farbanalyse. Outfit-Vorschläge bevorzugen Farben, die dir schmeicheln, und werten die anderen etwas ab, ohne sie auszuschließen.",
+    "families": {
+      "autumn": "Herbst",
+      "spring": "Frühling",
+      "summer": "Sommer",
+      "winter": "Winter"
+    },
+    "flattering": "Schmeichelt dir",
+    "hint": "Farben nahe am Gesicht zählen am meisten. Weniger vorteilhafte Farben kommen weiter vor, etwa bei Hosen oder Schuhen.",
+    "label": "Farbtyp",
+    "lessFlattering": "Eher sparsam einsetzen",
+    "none": "Nicht festgelegt",
+    "title": "Farbtyp",
+    "types": {
+      "autumn": "Herbst (allgemein)",
+      "bright-spring": "Klarer Frühling",
+      "bright-winter": "Klarer Winter",
+      "deep-autumn": "Dunkler Herbst",
+      "deep-winter": "Dunkler Winter",
+      "light-spring": "Heller Frühling",
+      "light-summer": "Heller Sommer",
+      "soft-autumn": "Sanfter Herbst",
+      "soft-summer": "Sanfter Sommer",
+      "spring": "Frühling (allgemein)",
+      "summer": "Sommer (allgemein)",
+      "true-autumn": "Warmer Herbst",
+      "true-spring": "Warmer Frühling",
+      "true-summer": "Kühler Sommer",
+      "true-winter": "Kühler Winter",
+      "winter": "Winter (allgemein)"
+    }
+  },
   "colors": {
     "colorsToAvoid": "Farben, die du vermeiden möchtest",
     "description": "Wähle Farben, die du liebst, und Farben, die in Empfehlungen vermieden werden sollen",

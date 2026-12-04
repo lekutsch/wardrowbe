@@ -1,9 +1,11 @@
+from typing import Annotated
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import AfterValidator, BaseModel, Field
 
 from app.schemas.color import ColorList
 from app.schemas.outfit import Occasion
+from app.utils.color_seasons import validate_color_season
 from app.utils.preference_defaults import (
     DEFAULT_LAYERING_PREFERENCE,
     DEFAULT_OCCASION,
@@ -26,6 +28,9 @@ from app.utils.scales import (
     STYLE_SCORE_MAX,
     STYLE_SCORE_MIN,
 )
+
+# Seasonal colour analysis type, e.g. "true-autumn"; null means none is set.
+ColorSeasonName = Annotated[str | None, AfterValidator(validate_color_season)]
 
 
 class AIEndpoint(BaseModel):
@@ -73,6 +78,10 @@ class PreferenceBase(BaseModel):
     # Color preferences
     color_favorites: list[str] = Field(default_factory=list, description="Favorite colors")
     color_avoid: list[str] = Field(default_factory=list, description="Colors to avoid")
+    color_season: str | None = Field(
+        default=None,
+        description="Seasonal colour analysis type that gently steers outfit colours",
+    )
 
     # Style preferences
     style_profile: StyleProfile = Field(default_factory=StyleProfile)
@@ -141,6 +150,8 @@ class PreferenceCreate(PreferenceBase):
 class PreferenceUpdate(BaseModel):
     color_favorites: ColorList | None = None
     color_avoid: ColorList | None = None
+    # Sending null clears the colour type; leaving the field out keeps it.
+    color_season: ColorSeasonName = None
     style_profile: StyleProfile | None = None
     default_occasion: Occasion | None = None
     temperature_unit: str | None = Field(default=None, pattern="^(celsius|fahrenheit)$")

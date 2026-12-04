@@ -68,6 +68,39 @@
     "title": "Misure del corpo",
     "unitSystem": "Sistema di unità"
   },
+  "colorSeason": {
+    "description": "Il tuo tipo di armocromia stagionale. I suggerimenti di outfit preferiscono i colori che ti valorizzano e penalizzano un po' gli altri, senza escludere nulla.",
+    "families": {
+      "autumn": "Autunno",
+      "spring": "Primavera",
+      "summer": "Estate",
+      "winter": "Inverno"
+    },
+    "flattering": "Ti valorizzano",
+    "hint": "I colori vicini al viso contano di più. I colori meno adatti compaiono comunque, ad esempio nei pantaloni o nelle scarpe.",
+    "label": "Tipo di colore",
+    "lessFlattering": "Da usare con moderazione",
+    "none": "Non impostato",
+    "title": "Tipo di colore",
+    "types": {
+      "autumn": "Autunno (generale)",
+      "bright-spring": "Primavera brillante",
+      "bright-winter": "Inverno brillante",
+      "deep-autumn": "Autunno profondo",
+      "deep-winter": "Inverno profondo",
+      "light-spring": "Primavera chiara",
+      "light-summer": "Estate chiara",
+      "soft-autumn": "Autunno tenue",
+      "soft-summer": "Estate tenue",
+      "spring": "Primavera (generale)",
+      "summer": "Estate (generale)",
+      "true-autumn": "Autunno caldo",
+      "true-spring": "Primavera calda",
+      "true-summer": "Estate fredda",
+      "true-winter": "Inverno freddo",
+      "winter": "Inverno (generale)"
+    }
+  },
   "colors": {
     "colorsToAvoid": "Colori da evitare",
     "description": "Seleziona i colori che ami e quelli da evitare nei suggerimenti",

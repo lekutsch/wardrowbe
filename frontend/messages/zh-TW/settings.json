@@ -68,6 +68,39 @@
     "title": "身體測量",
     "unitSystem": "單位制"
   },
+  "colorSeason": {
+    "description": "你的四季色彩類型。穿搭建議會優先選擇適合你的顏色，對其他顏色稍微減分，但不會排除。",
+    "families": {
+      "autumn": "秋季型",
+      "spring": "春季型",
+      "summer": "夏季型",
+      "winter": "冬季型"
+    },
+    "flattering": "適合你的顏色",
+    "hint": "靠近臉部的顏色最重要。不太適合的顏色仍可能出現，例如在褲子或鞋子上。",
+    "label": "色彩類型",
+    "lessFlattering": "建議少量使用",
+    "none": "未設定",
+    "title": "色彩類型",
+    "types": {
+      "autumn": "秋季型（通用）",
+      "bright-spring": "淨春型",
+      "bright-winter": "淨冬型",
+      "deep-autumn": "深秋型",
+      "deep-winter": "深冬型",
+      "light-spring": "淺春型",
+      "light-summer": "淺夏型",
+      "soft-autumn": "柔秋型",
+      "soft-summer": "柔夏型",
+      "spring": "春季型（通用）",
+      "summer": "夏季型（通用）",
+      "true-autumn": "暖秋型",
+      "true-spring": "暖春型",
+      "true-summer": "冷夏型",
+      "true-winter": "冷冬型",
+      "winter": "冬季型（通用）"
+    }
+  },
   "colors": {
     "colorsToAvoid": "避免的顏色",
     "description": "選擇你喜愛的顏色，以及推薦中要避免的顏色",

@@ -68,6 +68,39 @@
     "title": "신체 치수",
     "unitSystem": "단위 시스템"
   },
+  "colorSeason": {
+    "description": "사계절 퍼스널 컬러 유형입니다. 코디 추천은 잘 어울리는 색을 우선하고 나머지 색은 조금 덜 추천하지만, 제외하지는 않습니다.",
+    "families": {
+      "autumn": "가을",
+      "spring": "봄",
+      "summer": "여름",
+      "winter": "겨울"
+    },
+    "flattering": "잘 어울리는 색",
+    "hint": "얼굴 가까이의 색이 가장 중요합니다. 덜 어울리는 색도 바지나 신발 등에는 계속 쓰일 수 있습니다.",
+    "label": "퍼스널 컬러",
+    "lessFlattering": "적게 쓰는 것이 좋은 색",
+    "none": "설정 안 함",
+    "title": "퍼스널 컬러",
+    "types": {
+      "autumn": "가을 (일반)",
+      "bright-spring": "봄 브라이트",
+      "bright-winter": "겨울 브라이트",
+      "deep-autumn": "가을 딥",
+      "deep-winter": "겨울 딥",
+      "light-spring": "봄 라이트",
+      "light-summer": "여름 라이트",
+      "soft-autumn": "가을 뮤트",
+      "soft-summer": "여름 뮤트",
+      "spring": "봄 (일반)",
+      "summer": "여름 (일반)",
+      "true-autumn": "가을 웜",
+      "true-spring": "봄 웜",
+      "true-summer": "여름 쿨",
+      "true-winter": "겨울 쿨",
+      "winter": "겨울 (일반)"
+    }
+  },
   "colors": {
     "colorsToAvoid": "피하고 싶은 색상",
     "description": "추천에 반영할 좋아하는 색상과 피하고 싶은 색상을 선택하세요",

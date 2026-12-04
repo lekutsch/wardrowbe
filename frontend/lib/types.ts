@@ -163,6 +163,8 @@ export interface AIEndpoint {
 export interface Preferences {
   color_favorites: string[];
   color_avoid: string[];
+  // Seasonal colour analysis type (e.g. 'true-autumn'); null when not set.
+  color_season?: string | null;
   style_profile: StyleProfile;
   default_occasion: string;
   temperature_unit: 'celsius' | 'fahrenheit';

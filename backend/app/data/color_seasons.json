@@ -1,0 +1,117 @@
+{
+  "_comment": "Seasonal colour analysis (Farbtypen). Each type lists colours from the garment vocabulary that flatter it and colours that tend not to. Colours in neither list are neutral. 'family' is the base season a 12-season type belongs to.",
+  "seasons": [
+    {
+      "value": "spring",
+      "family": "spring",
+      "traits": "warm, clear and light",
+      "flattering": ["cream", "beige", "tan", "yellow", "orange", "gold", "green", "light-blue", "pink", "red"],
+      "unflattering": ["black", "gray", "silver", "burgundy", "purple"]
+    },
+    {
+      "value": "light-spring",
+      "family": "spring",
+      "traits": "light, warm and delicate",
+      "flattering": ["cream", "beige", "light-blue", "pink", "yellow", "tan", "gold", "green"],
+      "unflattering": ["black", "burgundy", "brown", "olive", "purple", "silver"]
+    },
+    {
+      "value": "true-spring",
+      "family": "spring",
+      "traits": "clearly warm, bright and fresh",
+      "flattering": ["cream", "tan", "yellow", "orange", "gold", "green", "red", "light-blue"],
+      "unflattering": ["black", "gray", "silver", "burgundy", "purple", "white"]
+    },
+    {
+      "value": "bright-spring",
+      "family": "spring",
+      "traits": "clear, saturated and warm-leaning",
+      "flattering": ["red", "orange", "yellow", "green", "blue", "pink", "navy", "white", "light-blue"],
+      "unflattering": ["olive", "brown", "beige", "tan", "gray", "burgundy"]
+    },
+    {
+      "value": "summer",
+      "family": "summer",
+      "traits": "cool, soft and light",
+      "flattering": ["light-blue", "blue", "navy", "pink", "purple", "gray", "silver", "burgundy"],
+      "unflattering": ["orange", "gold", "yellow", "olive", "black", "brown", "tan"]
+    },
+    {
+      "value": "light-summer",
+      "family": "summer",
+      "traits": "light, cool and airy",
+      "flattering": ["light-blue", "pink", "purple", "gray", "silver", "blue", "white"],
+      "unflattering": ["black", "brown", "orange", "olive", "burgundy", "gold"]
+    },
+    {
+      "value": "true-summer",
+      "family": "summer",
+      "traits": "clearly cool, soft and medium",
+      "flattering": ["navy", "blue", "light-blue", "pink", "purple", "gray", "silver", "burgundy"],
+      "unflattering": ["orange", "gold", "yellow", "olive", "tan", "brown", "black"]
+    },
+    {
+      "value": "soft-summer",
+      "family": "summer",
+      "traits": "muted, cool-leaning and gentle",
+      "flattering": ["gray", "navy", "blue", "pink", "purple", "silver", "burgundy", "beige"],
+      "unflattering": ["black", "white", "orange", "yellow", "gold", "red"]
+    },
+    {
+      "value": "autumn",
+      "family": "autumn",
+      "traits": "warm, muted and deep",
+      "flattering": ["olive", "brown", "tan", "beige", "cream", "gold", "orange", "yellow", "green", "burgundy"],
+      "unflattering": ["black", "white", "gray", "silver", "pink", "light-blue", "purple"]
+    },
+    {
+      "value": "soft-autumn",
+      "family": "autumn",
+      "traits": "muted, warm-leaning and gentle",
+      "flattering": ["beige", "tan", "olive", "green", "brown", "cream", "gold", "pink"],
+      "unflattering": ["black", "white", "silver", "purple", "red", "light-blue"]
+    },
+    {
+      "value": "true-autumn",
+      "family": "autumn",
+      "traits": "clearly warm, rich and earthy",
+      "flattering": ["olive", "brown", "tan", "gold", "orange", "yellow", "green", "cream", "red"],
+      "unflattering": ["black", "white", "gray", "silver", "pink", "light-blue", "purple"]
+    },
+    {
+      "value": "deep-autumn",
+      "family": "autumn",
+      "traits": "deep, warm-leaning and rich",
+      "flattering": ["brown", "burgundy", "olive", "gold", "orange", "green", "navy", "red", "black"],
+      "unflattering": ["pink", "light-blue", "silver", "gray", "white", "beige"]
+    },
+    {
+      "value": "winter",
+      "family": "winter",
+      "traits": "cool, clear and deep",
+      "flattering": ["black", "white", "navy", "blue", "red", "burgundy", "purple", "gray", "silver", "pink"],
+      "unflattering": ["beige", "tan", "cream", "orange", "gold", "olive", "brown", "yellow"]
+    },
+    {
+      "value": "bright-winter",
+      "family": "winter",
+      "traits": "clear, saturated and cool-leaning",
+      "flattering": ["black", "white", "red", "blue", "pink", "purple", "green", "silver", "navy"],
+      "unflattering": ["beige", "tan", "brown", "olive", "gold", "orange", "cream"]
+    },
+    {
+      "value": "true-winter",
+      "family": "winter",
+      "traits": "clearly cool, crisp and high-contrast",
+      "flattering": ["black", "white", "navy", "blue", "red", "burgundy", "purple", "silver", "gray"],
+      "unflattering": ["beige", "tan", "cream", "orange", "gold", "olive", "brown", "yellow"]
+    },
+    {
+      "value": "deep-winter",
+      "family": "winter",
+      "traits": "deep, cool-leaning and dramatic",
+      "flattering": ["black", "white", "burgundy", "navy", "red", "purple", "green", "silver", "gray"],
+      "unflattering": ["beige", "tan", "orange", "gold", "yellow", "pink", "light-blue"]
+    }
+  ]
+}

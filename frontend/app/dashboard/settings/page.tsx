@@ -12,7 +12,9 @@ import { Switch } from '@/components/ui/switch';
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
+  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
@@ -35,6 +37,7 @@ import { toF, toCelsius } from '@/lib/temperature';
 import { PREFERENCE_DEFAULTS } from '@/lib/generated/preference-defaults';
 import { AVOID_REPEAT_DAYS, STYLE_SCORE, TEMPERATURE_THRESHOLDS_CELSIUS } from '@/lib/generated/scales';
 import { DEFAULT_STYLE_PROFILE } from '@/lib/preferences';
+import { COLOR_SEASON_FAMILIES, COLOR_SEASONS, findColorSeason } from '@/lib/color-seasons';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 
@@ -73,6 +76,78 @@ interface EndpointTestResult {
   visionModels?: string[];
   textModels?: string[];
   error?: string;
+}
+
+const NO_COLOR_SEASON = 'none';
+
+function ColorSwatches({ label, colors }: { label: string; colors: readonly string[] }) {
+  const clothingColors = useClothingColors();
+  return (
+    <div className="space-y-1">
+      <p className="text-xs font-medium text-muted-foreground">{label}</p>
+      <div className="flex flex-wrap gap-1">
+        {colors.map((value) => {
+          const info = clothingColors.find((c) => c.value === value);
+          return (
+            <Badge key={value} variant="secondary" className="gap-1">
+              <div
+                className="w-2.5 h-2.5 rounded-full border border-muted-foreground/20"
+                style={{ backgroundColor: info?.hex }}
+              />
+              {info?.name ?? value}
+            </Badge>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function ColorSeasonPicker({
+  value,
+  onChange,
+}: {
+  value: string | null | undefined;
+  onChange: (value: string | null) => void;
+}) {
+  const t = useTranslations('settings.colorSeason');
+  const season = findColorSeason(value);
+
+  return (
+    <div className="space-y-4">
+      <div className="space-y-2">
+        <Label>{t('label')}</Label>
+        <Select
+          value={season?.value ?? NO_COLOR_SEASON}
+          onValueChange={(v) => onChange(v === NO_COLOR_SEASON ? null : v)}
+        >
+          <SelectTrigger>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={NO_COLOR_SEASON}>{t('none')}</SelectItem>
+            {COLOR_SEASON_FAMILIES.map((family) => (
+              <SelectGroup key={family}>
+                <SelectLabel>{t(`families.${family}`)}</SelectLabel>
+                {COLOR_SEASONS.filter((s) => s.family === family).map((s) => (
+                  <SelectItem key={s.value} value={s.value}>
+                    {t(`types.${s.value}`)}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      {season && (
+        <div className="space-y-3">
+          <ColorSwatches label={t('flattering')} colors={season.flattering} />
+          <ColorSwatches label={t('lessFlattering')} colors={season.unflattering} />
+          <p className="text-xs text-muted-foreground">{t('hint')}</p>
+        </div>
+      )}
+    </div>
+  );
 }
 
 function ColorPicker({
@@ -775,6 +850,20 @@ export default function SettingsPage() {
               label={t('colors.colorsToAvoid')}
               selected={formData.color_avoid || []}
               onChange={(colors) => updateField('color_avoid', colors)}
+            />
+          </CardContent>
+        </Card>
+
+        {/* Colour type (seasonal colour analysis) */}
+        <Card>
+          <CardHeader>
+            <CardTitle>{t('colorSeason.title')}</CardTitle>
+            <CardDescription>{t('colorSeason.description')}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ColorSeasonPicker
+              value={formData.color_season}
+              onChange={(value) => updateField('color_season', value)}
             />
           </CardContent>
         </Card>
