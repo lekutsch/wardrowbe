@@ -1,0 +1,32 @@
+# Sits between Tailscale Serve and the app's nginx.
+#
+# Tailscale Serve terminates HTTPS on the tailnet and adds the signed-in
+# Tailscale user's identity as Tailscale-User-* headers (it removes any copies
+# a client tried to send). This proxy turns that identity into the
+# forward-auth headers Wardrowbe expects, so whoever is signed in to Tailscale
+# is signed in to Wardrowbe, with no separate password.
+#
+# It only listens on the server's localhost (see docker-compose.private.yml),
+# so nothing can reach it without going through Tailscale Serve first.
+{
+	admin off
+	auto_https off
+}
+
+:8081 {
+	route {
+		# Never trust identity or secret headers that arrived from a client.
+		request_header -Remote-*
+		request_header -X-Forward-Auth-Secret
+
+		# Tailscale's login name is the account's email (sign in to Tailscale
+		# with Apple, Google or Microsoft; GitHub logins are not email addresses).
+		request_header Remote-User {http.request.header.Tailscale-User-Login}
+		request_header Remote-Email {http.request.header.Tailscale-User-Login}
+		request_header Remote-Name {http.request.header.Tailscale-User-Name}
+
+		reverse_proxy nginx:80 {
+			header_up X-Forward-Auth-Secret {$FORWARD_AUTH_SECRET}
+		}
+	}
+}

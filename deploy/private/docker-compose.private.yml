@@ -1,0 +1,22 @@
+# Private, Tailscale-only setup. Use together with the prod compose file:
+#
+#   docker compose -f docker-compose.prod.yml -f deploy/private/docker-compose.private.yml up -d
+#
+# Adds a small Caddy proxy that maps the Tailscale identity to Wardrowbe's
+# forward-auth sign-in. See deploy/private/README.md.
+services:
+  tailscale-auth:
+    image: caddy:2-alpine
+    container_name: wardrobe_tailscale_auth
+    restart: unless-stopped
+    ports:
+      # localhost only: Tailscale Serve on the host is the only way in
+      - "127.0.0.1:8081:8081"
+    environment:
+      FORWARD_AUTH_SECRET: ${FORWARD_AUTH_SECRET:?Set FORWARD_AUTH_SECRET in .env}
+    volumes:
+      - ./deploy/private/Caddyfile:/etc/caddy/Caddyfile:ro
+    depends_on:
+      - nginx
+    networks:
+      - wardrobe_net
