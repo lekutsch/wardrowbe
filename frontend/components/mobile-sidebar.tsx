@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { X, Home, Shirt, Sparkles, Layers, LayoutGrid, History, BarChart3, Brain, Settings, Users, Bell, HeartHandshake, ScanFace } from 'lucide-react';
+import { X, Home, Shirt, Sparkles, Layers, LayoutGrid, History, BarChart3, Brain, Settings, Users, Bell, HeartHandshake, ScanFace, ScanSearch } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { isAiRoute } from '@/lib/ai-routes';
 import { useAiUiEnabled } from '@/lib/hooks/use-features';
@@ -24,6 +24,7 @@ export function MobileSidebar({ open, onClose }: MobileSidebarProps) {
     { name: t('wardrobe'), href: '/dashboard/wardrobe', icon: Shirt },
     { name: t('suggestOutfit'), href: '/dashboard/suggest', icon: Sparkles },
     { name: t('tryOn'), href: '/dashboard/try-on', icon: ScanFace },
+    { name: t('scan'), href: '/dashboard/scan', icon: ScanSearch },
     { name: t('outfits'), href: '/dashboard/outfits', icon: LayoutGrid },
     { name: t('pairings'), href: '/dashboard/pairings', icon: Layers },
     { name: t('history'), href: '/dashboard/history', icon: History },

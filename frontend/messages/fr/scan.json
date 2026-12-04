@@ -1,0 +1,58 @@
+{
+  "title": "Faut-il l'acheter ?",
+  "subtitle": "Photographiez une pièce en magasin ou collez un lien produit. Elle est comparée à votre garde-robe avant l'achat.",
+  "new": "Nouvelle analyse",
+  "photoTab": "Photo",
+  "linkTab": "Lien produit",
+  "takePhoto": "Prendre ou choisir une photo",
+  "photoTip": "Un seul vêtement, bien éclairé. S'il y en a plusieurs, le principal est analysé.",
+  "linkLabel": "Lien produit",
+  "linkTip": "Collez le lien de la page produit. La photo du produit de la boutique est utilisée.",
+  "scan": "Analyser",
+  "running": "Comparaison avec votre garde-robe…",
+  "failed": "Cette analyse n'a pas fonctionné.",
+  "error": "Cela n'a pas fonctionné. Veuillez réessayer.",
+  "empty": "Vos analyses apparaîtront ici.",
+  "photoAlt": "Pièce analysée",
+  "delete": "Supprimer l'analyse",
+  "detected": "Reconnu : {what}",
+  "verdict": {
+    "good_fit": {
+      "title": "Bon choix",
+      "body": "Elle va avec {count, plural, one {# tenue} other {# tenues}} possibles et apporte ce qui manque à votre garde-robe."
+    },
+    "second_look": {
+      "title": "À reconsidérer",
+      "body": "Elle donne {count, plural, =0 {aucune tenue} one {une seule tenue} other {# tenues}} avec vos vêtements, ou apporte peu de nouveau."
+    },
+    "already_own": {
+      "title": "Vous l'avez peut-être déjà",
+      "body": "Votre garde-robe contient une pièce identique ou très proche."
+    },
+    "add_more": {
+      "title": "Ajoutez d'abord des vêtements",
+      "body": "Moins de deux pièces de votre garde-robe sont prêtes, il n'y a encore rien à comparer."
+    }
+  },
+  "matches": {
+    "title": "Pièces proches que vous avez",
+    "same": "Même pièce",
+    "very_close": "Très proche",
+    "similar": "Similaire"
+  },
+  "outfits": {
+    "title": "{count, plural, =0 {Tenues possibles} one {# tenue possible} other {# tenues possibles}}",
+    "none": "Aucune tenue complète avec vos vêtements.",
+    "this": "Celle-ci"
+  },
+  "gaps": {
+    "title": "Manques comblés",
+    "occasion": "{occasion} : ajoute {count, plural, one {# tenue} other {# tenues}}",
+    "type": "Un basique que vous n'avez {count, plural, =0 {pas} other {qu'en # exemplaire}} : {type}",
+    "color": "Une couleur préférée que vous avez à peine : {color}"
+  },
+  "yourCall": "C'est une suggestion. La décision vous appartient.",
+  "bought": "Je l'ai acheté",
+  "boughtToast": "Ajouté à votre garde-robe, déjà analysé",
+  "inWardrobe": "Dans votre garde-robe"
+}

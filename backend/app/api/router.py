@@ -15,6 +15,7 @@ from app.api.outfits import router as outfits_router
 from app.api.pairings import router as pairings_router
 from app.api.preferences import router as preferences_router
 from app.api.review import router as review_router
+from app.api.scan import router as scan_router
 from app.api.split import router as split_router
 from app.api.tryon import router as tryon_router
 from app.api.users import router as users_router
@@ -42,3 +43,4 @@ api_router.include_router(tryon_router)
 api_router.include_router(review_router)
 api_router.include_router(gap_report_router)
 api_router.include_router(wear_check_router)
+api_router.include_router(scan_router)

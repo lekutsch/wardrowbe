@@ -1,0 +1,58 @@
+{
+  "title": "Kaufen oder nicht?",
+  "subtitle": "Fotografier ein Teil im Laden oder füg einen Produktlink ein. Es wird vor dem Kauf mit deinem Kleiderschrank verglichen.",
+  "new": "Neuer Scan",
+  "photoTab": "Foto",
+  "linkTab": "Produktlink",
+  "takePhoto": "Foto aufnehmen oder auswählen",
+  "photoTip": "Ein Kleidungsstück, gut beleuchtet. Sind mehrere zu sehen, wird das wichtigste gescannt.",
+  "linkLabel": "Produktlink",
+  "linkTip": "Füg den Link zur Produktseite ein. Das Produktfoto des Shops wird verwendet.",
+  "scan": "Scannen",
+  "running": "Wird mit deinem Kleiderschrank verglichen…",
+  "failed": "Dieser Scan hat nicht geklappt.",
+  "error": "Das hat nicht geklappt. Bitte versuch es noch einmal.",
+  "empty": "Deine Scans erscheinen hier.",
+  "photoAlt": "Gescanntes Teil",
+  "delete": "Scan löschen",
+  "detected": "Erkannt: {what}",
+  "verdict": {
+    "good_fit": {
+      "title": "Passt gut",
+      "body": "Es ergibt {count, plural, one {# Outfit} other {# Outfits}} mit deinen Sachen und bringt etwas, das deinem Kleiderschrank fehlt."
+    },
+    "second_look": {
+      "title": "Lieber nochmal überlegen",
+      "body": "Es ergibt {count, plural, =0 {kein Outfit} one {nur # Outfit} other {# Outfits}} mit deinen Sachen oder bringt wenig Neues."
+    },
+    "already_own": {
+      "title": "Hast du vielleicht schon",
+      "body": "In deinem Kleiderschrank ist etwas Gleiches oder sehr Ähnliches."
+    },
+    "add_more": {
+      "title": "Erst mehr Kleidung hinzufügen",
+      "body": "Weniger als zwei Teile deines Kleiderschranks sind fertig erfasst, es gibt noch nichts zum Vergleichen."
+    }
+  },
+  "matches": {
+    "title": "Ähnliche Teile, die du hast",
+    "same": "Gleiches Teil",
+    "very_close": "Sehr ähnlich",
+    "similar": "Ähnlich"
+  },
+  "outfits": {
+    "title": "{count, plural, =0 {Outfits damit} one {# Outfit damit} other {# Outfits damit}}",
+    "none": "Mit deinen Sachen ergibt sich kein komplettes Outfit.",
+    "this": "Dieses"
+  },
+  "gaps": {
+    "title": "Lücken, die es füllt",
+    "occasion": "{occasion}: bringt {count, plural, one {# Outfit} other {# Outfits}} dazu",
+    "type": "Ein Basic, von dem du {count, plural, =0 {keins} other {nur #}} hast: {type}",
+    "color": "Eine Lieblingsfarbe, die du kaum hast: {color}"
+  },
+  "yourCall": "Das ist ein Vorschlag. Die Entscheidung liegt bei dir.",
+  "bought": "Hab ich gekauft",
+  "boughtToast": "Zum Kleiderschrank hinzugefügt, schon erfasst",
+  "inWardrobe": "Im Kleiderschrank"
+}

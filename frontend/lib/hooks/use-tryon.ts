@@ -54,7 +54,7 @@ export function isRunning(tryOn: Pick<TryOn, 'status'>): boolean {
 }
 
 /** Multipart requests go through fetch directly: api.post always sends JSON. */
-async function sendForm<T>(
+export async function sendForm<T>(
   endpoint: string,
   method: 'POST' | 'PUT',
   form: FormData,
