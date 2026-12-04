@@ -81,4 +81,17 @@ docker compose -f docker-compose.prod.yml -f deploy/private/docker-compose.priva
 log "Publishing it on your tailnet only"
 tailscale serve --bg 8081
 
+log "Closing all incoming ports except Tailscale"
+# Providers without a cloud firewall (e.g. Contabo) leave every port open.
+# The app's own ports only listen on localhost, and Tailscale SSH replaces
+# normal SSH, so nothing needs to be reachable from the internet.
+if command -v ufw >/dev/null; then
+  ufw --force reset >/dev/null
+  ufw default deny incoming
+  ufw default allow outgoing
+  ufw allow in on tailscale0
+  ufw allow 41641/udp   # Tailscale direct connections (faster than relays)
+  ufw --force enable
+fi
+
 log "Done. Open $APP_URL on a device signed in to your Tailscale."
