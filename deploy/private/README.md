@@ -101,6 +101,40 @@ Everyone gets their own separate wardrobe. AI costs go to your OpenRouter key, s
 
 **Removing someone:** in **Administration → Users**, disable or delete their user.
 
+## Trying changes safely: test copy, updates and rollback
+
+New features go through three steps, so your family never sees a broken app.
+
+**One-time setup (5 minutes):**
+1. In Cloudflare: **Zero Trust → Networks → Tunnels** → `wardrobe` → ⋯ → **Add route → Published application**. Subdomain `test`, your domain, Service URL `http://staging_nginx:80`. Save.
+2. On your Mac, with Tailscale on: `ssh root@100.122.117.21`, then:
+   ```
+   cd /opt/wardrowbe && git pull
+   ```
+
+**1. Try it on the test copy.** I tell you the name of the change (a branch), then you run:
+```
+/opt/wardrowbe/deploy/private/staging.sh up BRANCH-NAME
+```
+The first time takes about 15 minutes. Then open **https://test.your-domain.com** and sign in with Face ID as usual. It has a copy of your real clothes and outfits, but its own database: whatever you do there never reaches the real app. Nobody else sees it unless you send them the address.
+
+**2. Happy? Put it live.** Merge the change on GitHub, then run:
+```
+/opt/wardrowbe/deploy/private/update.sh
+```
+Before it changes anything, it saves the current version and a copy of the database.
+
+**3. Something wrong after an update? Go back.**
+```
+/opt/wardrowbe/deploy/private/rollback.sh
+```
+It returns the app and the database to the moment before the last update. Anything saved in the app since that update is lost, so roll back soon.
+
+**Other test copy commands:**
+- `staging.sh refresh`: give the test copy a fresh copy of your real data.
+- `staging.sh stop`: switch it off to free memory (recommended when you're done testing).
+- `staging.sh delete`: remove it and its data completely.
+
 ## If something goes wrong
 
 - **The install log stops with an error:** send me a screenshot.
@@ -115,6 +149,8 @@ Everyone gets their own separate wardrobe. AI costs go to your OpenRouter key, s
 | App stack (database, API, workers, web, nginx) | `docker-compose.prod.yml` (unchanged from upstream) |
 | Sign-in service (Pocket ID, passkeys, invite-only) and Cloudflare Tunnel | `deploy/private/docker-compose.private.yml` |
 | One-shot installer | `deploy/private/install.sh` |
+| Update with rollback point, rollback | `deploy/private/update.sh`, `deploy/private/rollback.sh` |
+| Test copy at test.DOMAIN | `deploy/private/staging.sh`, `deploy/private/docker-compose.staging.yml` |
 
 The installer:
 - adds swap;

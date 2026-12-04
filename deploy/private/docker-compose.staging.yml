@@ -1,0 +1,34 @@
+# Test copy ("staging") of the app, next to the live one on the same server.
+# Used by deploy/private/staging.sh; never start it by hand with the private
+# override. Everything gets its own name, so it can't touch the live system:
+# own containers (staging_*), own images (kleidy/*:staging), own database and
+# photo volumes (project kleidy-staging), and no port on the host.
+# staging.sh links only staging_nginx and the live Cloudflare Tunnel through a
+# small extra network (kleidy_test_link), so the tunnel can reach the test copy
+# as http://staging_nginx:80 for test.<your domain>. The test copy never joins
+# the live network, so names like "backend" can't mix up the two.
+name: kleidy-staging
+services:
+  postgres:
+    container_name: staging_postgres
+  redis:
+    container_name: staging_redis
+  backend:
+    container_name: staging_backend
+    image: kleidy/backend:staging
+    build: ./backend
+  worker:
+    container_name: staging_worker
+    image: kleidy/backend:staging
+    build: ./backend
+  image-worker:
+    container_name: staging_image_worker
+    image: kleidy/backend:staging
+    build: ./backend
+  frontend:
+    container_name: staging_frontend
+    image: kleidy/frontend:staging
+    build: ./frontend
+  nginx:
+    container_name: staging_nginx
+    ports: !reset []
