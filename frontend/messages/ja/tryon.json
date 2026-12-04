@@ -1,0 +1,81 @@
+{
+  "title": "バーチャル試着",
+  "subtitle": "着る前に、服が自分にどう見えるか確認しましょう。",
+  "usage": "過去24時間で{limit}回中{used}回使用",
+  "disabled": {
+    "title": "試着はまだ設定されていません",
+    "body": "まずサーバーで画像モデルを設定する必要があります（AI_TRYON_MODEL）。"
+  },
+  "categories": {
+    "upper_body": "上半身",
+    "lower_body": "下半身",
+    "full_body": "全身"
+  },
+  "person": {
+    "title": "あなたの写真",
+    "tips": "全身、または少なくとも胸から膝まで。まっすぐ立ち、明るい場所で、シンプルな背景で撮影してください。",
+    "upload": "写真をアップロード",
+    "change": "写真を変更",
+    "useSaved": "保存した写真を使う",
+    "saved": "保存済みの試着用写真",
+    "saveAsProfile": "次回のために試着用写真として保存",
+    "removeSaved": "保存した写真を削除",
+    "removedSaved": "保存した写真を削除しました",
+    "savedToast": "試着用写真として保存しました",
+    "privacy": "試着用写真はファミリー内でもあなただけが見られます。試着の作成のためにのみAIサービスへ送信されます。",
+    "missing": "まずご自身の写真を追加してください。"
+  },
+  "garment": {
+    "title": "服",
+    "fromWardrobe": "ワードローブから",
+    "upload": "写真をアップロード",
+    "uploadButton": "服の写真を選択",
+    "labelPlaceholder": "どんな服ですか？（任意、例：グレーのデニムジャケット）",
+    "tips": "トップス、ワンピース、ジャケットに最適です。パンツや靴は結果が安定しにくいです。",
+    "missing": "ワードローブから服を選ぶか、写真をアップロードしてください。"
+  },
+  "outfit": {
+    "title": "コーディネート全体",
+    "explain": "試着できるアイテムをすべて1枚の画像で着せます。",
+    "skippedNote": "靴、バッグ、アクセサリーはプレビューに含まれません。",
+    "singleInstead": "代わりに1着だけ試着する",
+    "notFound": "コーディネートが見つかりません"
+  },
+  "generate": "試着を作成",
+  "seeItOnMe": "自分に着せてみる",
+  "starting": "開始中…",
+  "takesAWhile": "通常10〜30秒かかります。",
+  "started": "試着を開始しました。完成すると下に表示されます。",
+  "startError": "試着を開始できませんでした",
+  "history": {
+    "title": "あなたの試着",
+    "empty": "まだ試着はありません。結果はここに表示されます。",
+    "customGarment": "アップロードした服",
+    "outfitLabel": "コーディネート（{count, plural, other {#点}}）"
+  },
+  "status": {
+    "pending": "待機中",
+    "processing": "処理中",
+    "completed": "完了",
+    "failed": "失敗"
+  },
+  "details": {
+    "title": "試着の詳細",
+    "original": "オリジナル",
+    "result": "試着結果",
+    "slider": "オリジナルと試着を比較",
+    "working": "試着を作成中…通常10〜30秒です。",
+    "failed": "この試着は作成できませんでした。別の写真でもう一度お試しください。",
+    "garmentUsed": "{count, plural, other {使用した服}}",
+    "skipped": "含まれていないもの：{items}",
+    "download": "ダウンロード",
+    "delete": "削除",
+    "deleteTitle": "この試着を削除しますか？",
+    "deleteBody": "写真と結果は完全に削除されます。",
+    "cancel": "キャンセル",
+    "deleted": "試着を削除しました",
+    "deleteError": "試着を削除できませんでした",
+    "seconds": "{seconds}秒",
+    "tryAgain": "もう一度試す"
+  }
+}

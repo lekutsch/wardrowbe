@@ -82,6 +82,7 @@ AI_BASE_URL=$(live_env AI_BASE_URL)
 AI_API_KEY=$(live_env AI_API_KEY)
 AI_VISION_MODEL=$(live_env AI_VISION_MODEL)
 AI_TEXT_MODEL=$(live_env AI_TEXT_MODEL)
+AI_TRYON_MODEL=$(live_env AI_TRYON_MODEL)
 
 OIDC_ISSUER_URL=$(live_env OIDC_ISSUER_URL)
 OIDC_CLIENT_ID=${CLIENT_ID}
@@ -112,6 +113,12 @@ case "${1:-}" in
     log "Version: ${REF} ($(git rev-parse --short HEAD))"
     FIRST_RUN=no
     if [ ! -f .env ]; then write_env; FIRST_RUN=yes; fi
+    # Settings added after the test copy was made follow the live system.
+    for key in AI_TRYON_MODEL; do
+      if ! grep -q "^${key}=" .env && grep -q "^${key}=" "$LIVE/.env"; then
+        echo "${key}=$(live_env "$key")" >> .env
+      fi
+    done
     log "Building (a few minutes)"
     "${STAGING[@]}" build
     "${STAGING[@]}" pull --ignore-buildable -q

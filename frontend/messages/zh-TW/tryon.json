@@ -1,0 +1,81 @@
+{
+  "title": "虛擬試穿",
+  "subtitle": "穿之前先看看衣服穿在你身上的樣子。",
+  "usage": "過去 24 小時已使用 {used}/{limit} 次試穿",
+  "disabled": {
+    "title": "尚未設定試穿",
+    "body": "需要先在伺服器上設定影像模型（AI_TRYON_MODEL）。"
+  },
+  "categories": {
+    "upper_body": "上半身",
+    "lower_body": "下半身",
+    "full_body": "全身"
+  },
+  "person": {
+    "title": "你的照片",
+    "tips": "全身或至少從胸部到膝蓋，站直，光線充足，背景單純。",
+    "upload": "上傳照片",
+    "change": "更換照片",
+    "useSaved": "使用已儲存的照片",
+    "saved": "已儲存的試穿照片",
+    "saveAsProfile": "儲存為下次使用的試穿照片",
+    "removeSaved": "移除已儲存的照片",
+    "removedSaved": "已移除儲存的照片",
+    "savedToast": "已儲存為你的試穿照片",
+    "privacy": "即使在家庭中，也只有你看得到你的試穿照片。照片只會為了產生試穿而傳送給 AI 服務。",
+    "missing": "請先新增一張你自己的照片。"
+  },
+  "garment": {
+    "title": "衣物",
+    "fromWardrobe": "從衣櫥選擇",
+    "upload": "上傳照片",
+    "uploadButton": "選擇衣物照片",
+    "labelPlaceholder": "這是什麼？（選填，例如：灰色牛仔外套）",
+    "tips": "上衣、洋裝和外套效果最好。褲子和鞋子的效果較不穩定。",
+    "missing": "請從衣櫥選擇一件衣物，或上傳一張照片。"
+  },
+  "outfit": {
+    "title": "整套穿搭",
+    "explain": "在一張圖片中為你穿上所有可試穿的單品。",
+    "skippedNote": "鞋子、包包和配件不包含在預覽中。",
+    "singleInstead": "改為試穿單件衣物",
+    "notFound": "找不到該穿搭"
+  },
+  "generate": "產生試穿",
+  "seeItOnMe": "穿在我身上看看",
+  "starting": "正在開始…",
+  "takesAWhile": "通常需要 10–30 秒。",
+  "started": "試穿已開始，完成後會顯示在下方。",
+  "startError": "無法開始試穿",
+  "history": {
+    "title": "你的試穿",
+    "empty": "還沒有試穿，結果會顯示在這裡。",
+    "customGarment": "上傳的衣物",
+    "outfitLabel": "穿搭（{count, plural, other {# 件}}）"
+  },
+  "status": {
+    "pending": "等待中",
+    "processing": "處理中",
+    "completed": "已完成",
+    "failed": "失敗"
+  },
+  "details": {
+    "title": "試穿詳情",
+    "original": "原圖",
+    "result": "試穿效果",
+    "slider": "比較原圖和試穿效果",
+    "working": "正在產生試穿…通常需要 10–30 秒。",
+    "failed": "無法產生此試穿，請再試一次，或換一張照片。",
+    "garmentUsed": "{count, plural, other {使用的衣物}}",
+    "skipped": "未包含：{items}",
+    "download": "下載",
+    "delete": "刪除",
+    "deleteTitle": "刪除此試穿？",
+    "deleteBody": "照片和結果將被永久刪除。",
+    "cancel": "取消",
+    "deleted": "試穿已刪除",
+    "deleteError": "無法刪除試穿",
+    "seconds": "{seconds} 秒",
+    "tryAgain": "再試一次"
+  }
+}

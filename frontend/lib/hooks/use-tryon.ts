@@ -1,0 +1,169 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useSession } from 'next-auth/react';
+import { api, API_BASE_PATH, apiErrorFromBody, getAccessToken, networkErrorNow } from '@/lib/api';
+import { useSetTokenIfAvailable } from '@/lib/hooks/use-session-token';
+
+export type TryOnCategory = 'upper_body' | 'lower_body' | 'full_body';
+export type TryOnStatus = 'pending' | 'processing' | 'completed' | 'failed';
+
+export interface TryOnGarment {
+  item_id: string | null;
+  type: string | null;
+  name: string | null;
+  label: string;
+  image_url: string | null;
+}
+
+export interface TryOn {
+  id: string;
+  status: TryOnStatus;
+  category: TryOnCategory;
+  person_image_url: string | null;
+  result_image_url: string | null;
+  garments: TryOnGarment[];
+  skipped: TryOnGarment[];
+  outfit_id: string | null;
+  model: string | null;
+  error: string | null;
+  duration_ms: number | null;
+  created_at: string;
+  completed_at: string | null;
+}
+
+export interface TryOnConfig {
+  enabled: boolean;
+  daily_limit: number;
+  used_today: number;
+  profile_photo_url: string | null;
+  profile_photo_category: TryOnCategory | null;
+}
+
+interface TryOnList {
+  items: TryOn[];
+  total: number;
+}
+
+export const tryOnKeys = {
+  config: ['try-on', 'config'] as const,
+  list: (outfitId?: string) => ['try-on', 'list', outfitId ?? 'all'] as const,
+  all: ['try-on'] as const,
+};
+
+export function isRunning(tryOn: Pick<TryOn, 'status'>): boolean {
+  return tryOn.status === 'pending' || tryOn.status === 'processing';
+}
+
+/** Multipart requests go through fetch directly: api.post always sends JSON. */
+async function sendForm<T>(
+  endpoint: string,
+  method: 'POST' | 'PUT',
+  form: FormData,
+  sessionToken?: string
+): Promise<T> {
+  const token = sessionToken || getAccessToken();
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_PATH}${endpoint}`, {
+      method,
+      body: form,
+      credentials: 'include',
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+  } catch {
+    throw networkErrorNow();
+  }
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw apiErrorFromBody(response.status, data);
+  }
+  return response.json();
+}
+
+export function useTryOnConfig() {
+  const { status } = useSession();
+  useSetTokenIfAvailable();
+  return useQuery({
+    queryKey: tryOnKeys.config,
+    queryFn: () => api.get<TryOnConfig>('/try-on/config'),
+    enabled: status !== 'loading',
+  });
+}
+
+/** Try-ons, newest first. Polls every 3 seconds while one is still generating. */
+export function useTryOns(outfitId?: string) {
+  const { status } = useSession();
+  useSetTokenIfAvailable();
+  return useQuery({
+    queryKey: tryOnKeys.list(outfitId),
+    queryFn: () =>
+      api.get<TryOnList>('/try-on', {
+        params: { limit: '60', ...(outfitId ? { outfit_id: outfitId } : {}) },
+      }),
+    enabled: status !== 'loading',
+    refetchInterval: (query) =>
+      query.state.data?.items.some(isRunning) ? 3000 : false,
+  });
+}
+
+export interface StartTryOn {
+  personPhoto?: File | null;
+  saveAsProfilePhoto?: boolean;
+  category?: TryOnCategory;
+  itemId?: string;
+  outfitId?: string;
+  garmentPhoto?: File | null;
+  garmentLabel?: string;
+}
+
+export function useStartTryOn() {
+  const queryClient = useQueryClient();
+  const { data: session } = useSession();
+  return useMutation({
+    meta: { toastsOwnErrors: true },
+    mutationFn: (input: StartTryOn) => {
+      const form = new FormData();
+      if (input.personPhoto) form.append('person_photo', input.personPhoto);
+      if (input.saveAsProfilePhoto) form.append('save_as_profile_photo', 'true');
+      if (input.category) form.append('category', input.category);
+      if (input.itemId) form.append('item_id', input.itemId);
+      if (input.outfitId) form.append('outfit_id', input.outfitId);
+      if (input.garmentPhoto) form.append('garment_photo', input.garmentPhoto);
+      if (input.garmentLabel) form.append('garment_label', input.garmentLabel);
+      return sendForm<TryOn>('/try-on', 'POST', form, session?.accessToken);
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: tryOnKeys.all }),
+  });
+}
+
+export function useSaveTryOnPhoto() {
+  const queryClient = useQueryClient();
+  const { data: session } = useSession();
+  return useMutation({
+    meta: { toastsOwnErrors: true },
+    mutationFn: ({ photo, category }: { photo: File; category: TryOnCategory }) => {
+      const form = new FormData();
+      form.append('photo', photo);
+      form.append('category', category);
+      return sendForm<TryOnConfig>('/try-on/profile-photo', 'PUT', form, session?.accessToken);
+    },
+    onSuccess: (config) => queryClient.setQueryData(tryOnKeys.config, config),
+  });
+}
+
+export function useDeleteTryOnPhoto() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    meta: { toastsOwnErrors: true },
+    mutationFn: () => api.delete<void>('/try-on/profile-photo'),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: tryOnKeys.config }),
+  });
+}
+
+export function useDeleteTryOn() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    meta: { toastsOwnErrors: true },
+    mutationFn: (id: string) => api.delete<void>(`/try-on/${id}`),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: tryOnKeys.all }),
+  });
+}

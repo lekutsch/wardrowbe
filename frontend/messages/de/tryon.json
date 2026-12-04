@@ -1,0 +1,81 @@
+{
+  "title": "Virtuelle Anprobe",
+  "subtitle": "Sieh, wie Kleidung an dir aussieht, bevor du sie trägst.",
+  "usage": "{used} von {limit} Anproben in den letzten 24 Stunden genutzt",
+  "disabled": {
+    "title": "Die Anprobe ist noch nicht eingerichtet",
+    "body": "Auf dem Server muss zuerst ein Bildmodell eingestellt werden (AI_TRYON_MODEL)."
+  },
+  "categories": {
+    "upper_body": "Oberkörper",
+    "lower_body": "Unterkörper",
+    "full_body": "Ganzkörper"
+  },
+  "person": {
+    "title": "Dein Foto",
+    "tips": "Ganzkörper oder mindestens vom Oberkörper bis zum Knie, gerade stehend, bei gutem Licht und vor einem ruhigen Hintergrund.",
+    "upload": "Foto hochladen",
+    "change": "Foto ändern",
+    "useSaved": "Mein gespeichertes Foto verwenden",
+    "saved": "Dein gespeichertes Anprobe-Foto",
+    "saveAsProfile": "Als mein Anprobe-Foto für das nächste Mal speichern",
+    "removeSaved": "Gespeichertes Foto entfernen",
+    "removedSaved": "Gespeichertes Foto entfernt",
+    "savedToast": "Als dein Anprobe-Foto gespeichert",
+    "privacy": "Nur du siehst deine Anprobe-Fotos, auch innerhalb einer Familie. Sie werden nur zum Erstellen der Anprobe an den KI-Dienst gesendet.",
+    "missing": "Füge zuerst ein Foto von dir hinzu."
+  },
+  "garment": {
+    "title": "Kleidungsstück",
+    "fromWardrobe": "Aus dem Kleiderschrank",
+    "upload": "Foto hochladen",
+    "uploadButton": "Foto des Kleidungsstücks wählen",
+    "labelPlaceholder": "Was ist es? (optional, z. B. graue Jeansjacke)",
+    "tips": "Funktioniert am besten mit Oberteilen, Kleidern und Jacken. Bei Hosen und Schuhen sind die Ergebnisse weniger zuverlässig.",
+    "missing": "Wähle ein Kleidungsstück aus deinem Kleiderschrank oder lade ein Foto hoch."
+  },
+  "outfit": {
+    "title": "Ganzes Outfit",
+    "explain": "Zieht dir alle anprobierbaren Teile in einem Bild an.",
+    "skippedNote": "Schuhe, Taschen und Accessoires sind nicht Teil der Vorschau.",
+    "singleInstead": "Stattdessen ein einzelnes Kleidungsstück anprobieren",
+    "notFound": "Outfit nicht gefunden"
+  },
+  "generate": "Anprobe erstellen",
+  "seeItOnMe": "An mir ansehen",
+  "starting": "Wird gestartet…",
+  "takesAWhile": "Dauert meist 10–30 Sekunden.",
+  "started": "Anprobe gestartet. Sie erscheint unten, sobald sie fertig ist.",
+  "startError": "Die Anprobe konnte nicht gestartet werden",
+  "history": {
+    "title": "Deine Anproben",
+    "empty": "Noch keine Anproben. Deine Ergebnisse erscheinen hier.",
+    "customGarment": "Eigenes Kleidungsstück",
+    "outfitLabel": "Outfit ({count, plural, one {# Teil} other {# Teile}})"
+  },
+  "status": {
+    "pending": "Wartend",
+    "processing": "In Arbeit",
+    "completed": "Fertig",
+    "failed": "Fehlgeschlagen"
+  },
+  "details": {
+    "title": "Anprobe-Details",
+    "original": "Original",
+    "result": "Anprobe",
+    "slider": "Original und Anprobe vergleichen",
+    "working": "Deine Anprobe wird erstellt… meist 10–30 Sekunden.",
+    "failed": "Diese Anprobe konnte nicht erstellt werden. Versuch es noch einmal, eventuell mit einem anderen Foto.",
+    "garmentUsed": "{count, plural, one {Verwendetes Kleidungsstück} other {Verwendete Kleidungsstücke}}",
+    "skipped": "Nicht enthalten: {items}",
+    "download": "Herunterladen",
+    "delete": "Löschen",
+    "deleteTitle": "Diese Anprobe löschen?",
+    "deleteBody": "Das Foto und das Ergebnis werden endgültig gelöscht.",
+    "cancel": "Abbrechen",
+    "deleted": "Anprobe gelöscht",
+    "deleteError": "Die Anprobe konnte nicht gelöscht werden",
+    "seconds": "{seconds} s",
+    "tryAgain": "Erneut versuchen"
+  }
+}

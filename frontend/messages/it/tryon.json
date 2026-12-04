@@ -1,0 +1,81 @@
+{
+  "title": "Prova virtuale",
+  "subtitle": "Guarda come ti stanno i vestiti prima di indossarli.",
+  "usage": "{used} prove su {limit} usate nelle ultime 24 ore",
+  "disabled": {
+    "title": "La prova non è ancora configurata",
+    "body": "Prima bisogna impostare un modello di immagini sul server (AI_TRYON_MODEL)."
+  },
+  "categories": {
+    "upper_body": "Parte superiore",
+    "lower_body": "Parte inferiore",
+    "full_body": "Figura intera"
+  },
+  "person": {
+    "title": "La tua foto",
+    "tips": "Figura intera o almeno dal busto al ginocchio, in piedi e dritto, con buona luce e uno sfondo semplice.",
+    "upload": "Carica foto",
+    "change": "Cambia foto",
+    "useSaved": "Usa la mia foto salvata",
+    "saved": "La tua foto salvata per la prova",
+    "saveAsProfile": "Salva come mia foto per la prova la prossima volta",
+    "removeSaved": "Rimuovi foto salvata",
+    "removedSaved": "Foto salvata rimossa",
+    "savedToast": "Salvata come tua foto per la prova",
+    "privacy": "Solo tu vedi le tue foto di prova, anche all'interno di una famiglia. Vengono inviate al servizio di IA solo per creare la prova.",
+    "missing": "Aggiungi prima una tua foto."
+  },
+  "garment": {
+    "title": "Capo",
+    "fromWardrobe": "Dal guardaroba",
+    "upload": "Carica foto",
+    "uploadButton": "Scegli la foto del capo",
+    "labelPlaceholder": "Che cos'è? (facoltativo, es. giacca di jeans grigia)",
+    "tips": "Funziona meglio con top, abiti e giacche. I risultati per pantaloni e scarpe sono meno affidabili.",
+    "missing": "Scegli un capo dal tuo guardaroba o carica una sua foto."
+  },
+  "outfit": {
+    "title": "Outfit completo",
+    "explain": "Ti fa indossare in un'unica immagine tutti i capi che si possono provare.",
+    "skippedNote": "Scarpe, borse e accessori non fanno parte dell'anteprima.",
+    "singleInstead": "Prova invece un singolo capo",
+    "notFound": "Outfit non trovato"
+  },
+  "generate": "Crea la prova",
+  "seeItOnMe": "Guardalo su di me",
+  "starting": "Avvio…",
+  "takesAWhile": "Di solito richiede 10–30 secondi.",
+  "started": "Prova avviata. Comparirà qui sotto quando sarà pronta.",
+  "startError": "Non è stato possibile avviare la prova",
+  "history": {
+    "title": "Le tue prove",
+    "empty": "Nessuna prova ancora. I risultati compariranno qui.",
+    "customGarment": "Capo personalizzato",
+    "outfitLabel": "Outfit ({count, plural, one {# capo} other {# capi}})"
+  },
+  "status": {
+    "pending": "In attesa",
+    "processing": "In corso",
+    "completed": "Completata",
+    "failed": "Non riuscita"
+  },
+  "details": {
+    "title": "Dettagli della prova",
+    "original": "Originale",
+    "result": "Risultato",
+    "slider": "Confronta originale e prova",
+    "working": "Creazione della prova… di solito 10–30 secondi.",
+    "failed": "Non è stato possibile creare questa prova. Riprova, magari con un'altra foto.",
+    "garmentUsed": "{count, plural, one {Capo usato} other {Capi usati}}",
+    "skipped": "Non inclusi: {items}",
+    "download": "Scarica",
+    "delete": "Elimina",
+    "deleteTitle": "Eliminare questa prova?",
+    "deleteBody": "La foto e il risultato vengono eliminati definitivamente.",
+    "cancel": "Annulla",
+    "deleted": "Prova eliminata",
+    "deleteError": "Non è stato possibile eliminare la prova",
+    "seconds": "{seconds} s",
+    "tryAgain": "Riprova"
+  }
+}

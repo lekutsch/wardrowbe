@@ -24,6 +24,10 @@ if [ -f /etc/wardrowbe-backup.env ]; then
   install -m 755 deploy/private/backup.sh /usr/local/bin/wardrowbe-backup
 fi
 
+# Settings that newer versions need, added once with their defaults.
+grep -q '^AI_TRYON_MODEL=' .env || \
+  echo 'AI_TRYON_MODEL=google/gemini-nano-banana-2.1,google/gemini-3.1-flash-image' >> .env
+
 echo "[update] Building"
 "${COMPOSE[@]}" build
 "${COMPOSE[@]}" pull --ignore-buildable

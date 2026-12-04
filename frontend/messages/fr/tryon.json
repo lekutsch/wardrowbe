@@ -1,0 +1,81 @@
+{
+  "title": "Essayage virtuel",
+  "subtitle": "Voyez comment les vêtements vous vont avant de les porter.",
+  "usage": "{used} essayages sur {limit} utilisés ces dernières 24 heures",
+  "disabled": {
+    "title": "L'essayage n'est pas encore configuré",
+    "body": "Un modèle d'image doit d'abord être défini sur le serveur (AI_TRYON_MODEL)."
+  },
+  "categories": {
+    "upper_body": "Haut du corps",
+    "lower_body": "Bas du corps",
+    "full_body": "Corps entier"
+  },
+  "person": {
+    "title": "Votre photo",
+    "tips": "En pied ou au moins du buste aux genoux, debout bien droit, avec une bonne lumière et devant un fond uni.",
+    "upload": "Importer une photo",
+    "change": "Changer de photo",
+    "useSaved": "Utiliser ma photo enregistrée",
+    "saved": "Votre photo d'essayage enregistrée",
+    "saveAsProfile": "Enregistrer comme ma photo d'essayage pour la prochaine fois",
+    "removeSaved": "Supprimer la photo enregistrée",
+    "removedSaved": "Photo enregistrée supprimée",
+    "savedToast": "Enregistrée comme votre photo d'essayage",
+    "privacy": "Vous seul voyez vos photos d'essayage, même au sein d'une famille. Elles sont envoyées au service d'IA uniquement pour créer l'essayage.",
+    "missing": "Ajoutez d'abord une photo de vous."
+  },
+  "garment": {
+    "title": "Vêtement",
+    "fromWardrobe": "Depuis la garde-robe",
+    "upload": "Importer une photo",
+    "uploadButton": "Choisir une photo du vêtement",
+    "labelPlaceholder": "Qu'est-ce que c'est ? (facultatif, p. ex. veste en jean grise)",
+    "tips": "Fonctionne mieux avec les hauts, les robes et les vestes. Les résultats sont moins réguliers pour les pantalons et les chaussures.",
+    "missing": "Choisissez un vêtement de votre garde-robe ou importez-en une photo."
+  },
+  "outfit": {
+    "title": "Tenue complète",
+    "explain": "Vous habille de toutes les pièces essayables en une seule image.",
+    "skippedNote": "Les chaussures, sacs et accessoires ne font pas partie de l'aperçu.",
+    "singleInstead": "Essayer plutôt un seul vêtement",
+    "notFound": "Tenue introuvable"
+  },
+  "generate": "Créer l'essayage",
+  "seeItOnMe": "Voir sur moi",
+  "starting": "Démarrage…",
+  "takesAWhile": "Prend généralement 10 à 30 secondes.",
+  "started": "Essayage lancé. Il apparaîtra ci-dessous une fois prêt.",
+  "startError": "L'essayage n'a pas pu être lancé",
+  "history": {
+    "title": "Vos essayages",
+    "empty": "Aucun essayage pour l'instant. Vos résultats apparaîtront ici.",
+    "customGarment": "Vêtement personnalisé",
+    "outfitLabel": "Tenue ({count, plural, one {# pièce} other {# pièces}})"
+  },
+  "status": {
+    "pending": "En attente",
+    "processing": "En cours",
+    "completed": "Terminé",
+    "failed": "Échec"
+  },
+  "details": {
+    "title": "Détails de l'essayage",
+    "original": "Original",
+    "result": "Essayage",
+    "slider": "Comparer l'original et l'essayage",
+    "working": "Création de votre essayage… généralement 10 à 30 secondes.",
+    "failed": "Cet essayage n'a pas pu être créé. Réessayez, éventuellement avec une autre photo.",
+    "garmentUsed": "{count, plural, one {Vêtement utilisé} other {Vêtements utilisés}}",
+    "skipped": "Non inclus : {items}",
+    "download": "Télécharger",
+    "delete": "Supprimer",
+    "deleteTitle": "Supprimer cet essayage ?",
+    "deleteBody": "La photo et le résultat sont supprimés définitivement.",
+    "cancel": "Annuler",
+    "deleted": "Essayage supprimé",
+    "deleteError": "L'essayage n'a pas pu être supprimé",
+    "seconds": "{seconds} s",
+    "tryAgain": "Réessayer"
+  }
+}
