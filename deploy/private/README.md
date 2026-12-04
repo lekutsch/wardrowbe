@@ -37,17 +37,9 @@ Your family never needs this. It lets you (and me, through you) reach the server
 2. **Buy a domain:** in the dashboard, open **Domain Registration → Register Domains**, search for a name (for example `michaels-wardrobe.com`) and buy it. Cloudflare sells domains at cost, about €10 a year.
    📝 Write down the domain, without `https://` and without `www`.
 3. **Create the tunnel:** open **Zero Trust** in the left menu. If it asks you to choose a plan, pick **Free**. Then go to **Networks → Tunnels → Create a tunnel**.
-   - Choose **Cloudflared**, name it `wardrobe` and click **Save tunnel**.
-   - The next page shows an install command. The token in it is shortened on screen, so click the **copy icon** next to the command: that copies the full command. Paste it into your note and keep **only the part from `eyJ` to the end**. 📝
-   - Click **Next**.
-4. **Add the two addresses** on the "Route traffic" / "Public hostnames" page:
-
-   | Subdomain | Domain | Service type | URL |
-   |---|---|---|---|
-   | `app` | your domain | HTTP | `nginx:80` |
-   | `login` | your domain | HTTP | `pocket-id:1411` |
-
-   Save the first one, then click **Add a public hostname** for the second.
+   - Choose **Cloudflared**, name it `wardrobe` and save.
+   - The next page shows install commands. The token in them is shortened on screen, so click the **copy icon** next to the bottom box ("cloudflared tunnel run --token …"). That copies the full command. Paste it into your note and keep **only the part from `eyJ` to the end**. 📝
+   - **Leave this tab open and don't click Cancel.** The tunnel is already saved. **Continue** only becomes clickable once your server is connected, which happens during the install in Part 5.
 
 ## Part 4: The server (Contabo)
 
@@ -66,8 +58,15 @@ Your family never needs this. It lets you (and me, through you) reach the server
    ```
 2. On your Mac, open **Terminal** and type `ssh root@` followed by your IP address, for example `ssh root@123.45.67.89`. Type `yes` when asked, then your root password. Nothing appears while you type the password, which is normal.
 3. Paste your completed line and press Enter. The install takes about 10 minutes.
-4. At the end it prints **a login link**. Open it on your **iPhone** within 24 hours and add a passkey when asked. That links Face ID to your admin account.
-5. Open **https://app.your-domain.com**, tap **Sign in**, then confirm with Face ID. Done ✅
+4. **Add the two addresses in Cloudflare.** Back on the Cloudflare tab, the tunnel now shows as connected, so click **Continue**. (If you closed the tab: Zero Trust → **Networks → Tunnels** → `wardrobe` → edit.) Add both routes:
+
+   | Subdomain | Domain | Service type | URL |
+   |---|---|---|---|
+   | `app` | your domain | HTTP | `nginx:80` |
+   | `login` | your domain | HTTP | `pocket-id:1411` |
+
+5. At the end, the install prints **a login link**. Open it on your **iPhone** within 24 hours and add a passkey when asked. That links Face ID to your admin account.
+6. Open **https://app.your-domain.com**, tap **Sign in**, then confirm with Face ID. Done ✅
 
 On your iPhone: open the address in Safari, tap **Share**, then **Add to Home Screen**.
 
@@ -92,7 +91,7 @@ Everyone gets their own separate wardrobe. AI costs go to your OpenRouter key, s
 ## If something goes wrong
 
 - **The install log stops with an error:** send me a screenshot.
-- **"Bad gateway" or an error page from Cloudflare:** check the two address rows in Part 3, step 4. The URLs must be exactly `nginx:80` and `pocket-id:1411`.
+- **"Bad gateway" or an error page from Cloudflare:** check the two address rows in Part 5, step 4. The URLs must be exactly `nginx:80` and `pocket-id:1411`.
 - **The login link expired:** in Terminal, connect with `ssh root@wardrobe` (Tailscale must be on), and I'll give you the command for a new link.
 - **Reaching the server later:** the normal `ssh root@IP` is closed after the install. Use `ssh root@wardrobe` with Tailscale switched on.
 
