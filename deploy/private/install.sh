@@ -10,6 +10,9 @@
 #   ADMIN_EMAIL         your email address, for your own admin account
 #   ADMIN_NAME          your first name
 # Optional:
+#   R2_ENDPOINT, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET
+#                       Cloudflare R2 bucket for nightly encrypted backups
+#                       (R2_ENDPOINT like https://<account id>.r2.cloudflarestorage.com)
 #   AI_MODEL            OpenRouter model id for photo tagging and outfits
 #   REPO_URL / REPO_REF which repository and branch to install from
 set -euo pipefail
@@ -137,7 +140,30 @@ if command -v ufw >/dev/null; then
   ufw --force enable
 fi
 
+if [ -n "${R2_ENDPOINT:-}" ] && [ ! -f /etc/wardrowbe-backup.env ]; then
+  log "Setting up nightly encrypted backups to Cloudflare R2"
+  apt-get install -y -q restic >/dev/null
+  BACKUP_PASSWORD="$(openssl rand -hex 24)"
+  cat > /etc/wardrowbe-backup.env <<ENV
+RESTIC_REPOSITORY=s3:${R2_ENDPOINT%/}/${R2_BUCKET:?Set R2_BUCKET}
+RESTIC_PASSWORD=${BACKUP_PASSWORD}
+AWS_ACCESS_KEY_ID=${R2_ACCESS_KEY_ID:?Set R2_ACCESS_KEY_ID}
+AWS_SECRET_ACCESS_KEY=${R2_SECRET_ACCESS_KEY:?Set R2_SECRET_ACCESS_KEY}
+AWS_DEFAULT_REGION=auto
+ENV
+  chmod 600 /etc/wardrowbe-backup.env
+  install -m 755 deploy/private/backup.sh /usr/local/bin/wardrowbe-backup
+  echo '30 3 * * * root /usr/local/bin/wardrowbe-backup >> /var/log/wardrowbe-backup.log 2>&1' > /etc/cron.d/wardrowbe-backup
+  sleep 20  # let the database finish starting
+  /usr/local/bin/wardrowbe-backup >> /var/log/wardrowbe-backup.log 2>&1 \
+    && log "First backup done." || log "First backup failed: see /var/log/wardrowbe-backup.log"
+fi
+
 log "Done."
+if [ -f /etc/wardrowbe-backup.env ]; then
+  log "BACKUP PASSWORD (save it in your note now, backups can't be restored without it):"
+  log "   $(grep '^RESTIC_PASSWORD=' /etc/wardrowbe-backup.env | cut -d= -f2)"
+fi
 if [ -f /root/first-login-link.txt ]; then
   log "1) Open this link within 24 hours and add Face ID / Touch ID (a passkey):"
   log "   $(cat /root/first-login-link.txt)"

@@ -12,7 +12,7 @@ Phone / laptop  →  Cloudflare (HTTPS)  →  tunnel  →  your server: Wardrowb
 You only, for maintenance:  Mac  →  Tailscale  →  your server
 ```
 
-Budget: about €8 a month (server about €5.24, domain about €1, AI about €1). Plan about 45 minutes. Keep a **note** open (for example in the Notes app) to collect the values marked 📝.
+Budget: about €8 a month (server about €5.24, domain about €1, AI about €1). Backups are free. Plan about 45 minutes. Keep a **note** open (for example in the Notes app) to collect the values marked 📝.
 
 ---
 
@@ -41,20 +41,32 @@ Your family never needs this. It lets you (and me, through you) reach the server
    - The next page shows install commands. The token in them is shortened on screen, so click the **copy icon** next to the bottom box ("cloudflared tunnel run --token …"). That copies the full command. Paste it into your note and keep **only the part from `eyJ` to the end**. 📝
    - **Leave this tab open and don't click Cancel.** The tunnel is already saved. **Continue** only becomes clickable once your server is connected, which happens during the install in Part 5.
 
+## Part 3b: Backup storage (Cloudflare R2, free up to 10 GB)
+
+Every night the server makes an **encrypted** backup of your photos, the database and the sign-in data, and stores it at Cloudflare R2, away from the server. If the server breaks, everything can be restored. Cloudflare only sees encrypted data. 10 GB is free, which is enough for thousands of photos.
+
+1. In the Cloudflare dashboard, open **Storage & databases → R2**. The first time, Cloudflare asks you to activate R2 (checkout). It stays free within 10 GB.
+2. Click **Create bucket**, name it `wardrobe-backup`, leave everything else as it is and click **Create bucket**.
+3. Back on the R2 overview, next to **API Tokens** click **Manage**, then **Create Account API token**:
+   - **Permissions:** Object Read & Write
+   - **Specify bucket(s):** Apply to specific buckets only → `wardrobe-backup`
+   - Click **Create API Token**.
+4. 📝 Copy the **Access Key ID**, the **Secret Access Key** and the endpoint for S3 clients (`https://….r2.cloudflarestorage.com`). The secret is shown only once.
+
 ## Part 4: The server (Contabo)
 
 1. On **contabo.com**, open **VPS** and choose **Cloud VPS 4** (8 GB RAM, about €5.24 a month).
    - **Region:** European Union (Germany).
    - **Image:** Ubuntu 24.04.
    - **Password:** choose a long root password. 📝
-   - **Auto Backup:** switch it on if the total stays within your budget.
+   - **Auto Backup:** not needed, because the server backs itself up to R2 (Part 3b).
 2. Complete the order. You'll get an email with the server's **IP address**. 📝
 
 ## Part 5: Install (one line)
 
-1. Copy the line below into your note and replace the six `PASTE_…` values. Keep the quotes.
+1. Copy the line below into your note and replace the ten `PASTE_…` values. Keep the quotes.
    ```
-   curl -fsSL https://raw.githubusercontent.com/lekutsch/wardrowbe/main/deploy/private/install.sh -o install.sh && DOMAIN='PASTE_DOMAIN' CF_TUNNEL_TOKEN='PASTE_TUNNEL_TOKEN' OPENROUTER_API_KEY='PASTE_OPENROUTER_KEY' TS_AUTHKEY='PASTE_TAILSCALE_KEY' ADMIN_EMAIL='PASTE_YOUR_EMAIL' ADMIN_NAME='PASTE_YOUR_FIRST_NAME' nohup bash install.sh > install.log 2>&1 & sleep 2; tail -f install.log
+   curl -fsSL https://raw.githubusercontent.com/lekutsch/wardrowbe/main/deploy/private/install.sh -o install.sh && DOMAIN='PASTE_DOMAIN' CF_TUNNEL_TOKEN='PASTE_TUNNEL_TOKEN' OPENROUTER_API_KEY='PASTE_OPENROUTER_KEY' TS_AUTHKEY='PASTE_TAILSCALE_KEY' ADMIN_EMAIL='PASTE_YOUR_EMAIL' ADMIN_NAME='PASTE_YOUR_FIRST_NAME' R2_ENDPOINT='PASTE_R2_ENDPOINT' R2_BUCKET='wardrobe-backup' R2_ACCESS_KEY_ID='PASTE_R2_ACCESS_KEY_ID' R2_SECRET_ACCESS_KEY='PASTE_R2_SECRET' nohup bash install.sh > install.log 2>&1 & sleep 2; tail -f install.log
    ```
 2. On your Mac, open **Terminal** and type `ssh root@` followed by your IP address, for example `ssh root@123.45.67.89`. Type `yes` when asked, then your root password. Nothing appears while you type the password, which is normal.
 3. Paste your completed line and press Enter. The install takes about 10 minutes.
@@ -66,7 +78,8 @@ Your family never needs this. It lets you (and me, through you) reach the server
    | `login` | your domain | HTTP | `pocket-id:1411` |
 
 5. At the end, the install prints **a login link**. Open it on your **iPhone** within 24 hours and add a passkey when asked. That links Face ID to your admin account.
-6. Open **https://app.your-domain.com**, tap **Sign in**, then confirm with Face ID. Done ✅
+6. The install also prints a **BACKUP PASSWORD**. 📝 Save it in your note and in a safe place (for example your password manager). Without it, backups can't be restored.
+7. Open **https://app.your-domain.com**, tap **Sign in**, then confirm with Face ID. Done ✅
 
 On your iPhone: open the address in Safari, tap **Share**, then **Add to Home Screen**.
 
@@ -109,6 +122,7 @@ The installer:
 - writes `/opt/wardrowbe/.env` with freshly generated secrets;
 - starts Pocket ID with a temporary API key, registers Wardrowbe as an OIDC client (PKCE, no consent screen) and creates your admin account with a 24-hour login link;
 - restarts Pocket ID without the API key and starts everything;
-- closes every incoming port with `ufw` (except Tailscale).
+- closes every incoming port with `ufw` (except Tailscale);
+- if R2 details are given, installs `deploy/private/backup.sh` as a nightly job (03:30). The job uses restic and uploads an encrypted copy of a `pg_dump`, the Pocket ID data, `.env` and the photo volume to R2. It keeps 7 daily, 4 weekly and 6 monthly backups.
 
 Pocket ID runs with `ALLOW_USER_SIGNUPS=withToken`, so nobody can create an account without an invite link. The admin account is created before the tunnel goes live, so Pocket ID's first-run `/setup` page is never reachable from the internet. To change the AI model later, edit `AI_VISION_MODEL` and `AI_TEXT_MODEL` in `/opt/wardrowbe/.env` and run `docker compose -f docker-compose.prod.yml -f deploy/private/docker-compose.private.yml up -d`.
