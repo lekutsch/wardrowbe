@@ -147,6 +147,9 @@
   "URL_REQUIRED": "テストするURLを入力してください。",
   "URL_SCHEME_UNSUPPORTED": "httpとhttpsのURLのみ対応しています。",
   "VALIDATION_ERROR": "入力が無効です。データを確認してください。",
+  "WEAR_CHECK_ANSWERED": "このコーデにはすでに回答済みです。",
+  "WEAR_CHECK_ITEMS_REQUIRED": "代わりに着たものを選んでください。",
+  "WEAR_LOG_DATE_OUT_OF_RANGE": "記録できるのは今日か、その前の5日間です。",
   "WEATHER_UNAVAILABLE": "天気を取得できませんでした。もう一度お試しいただくか、天気を手動で入力してください。",
   "default": "エラーが発生しました。もう一度お試しください。",
   "pageLoad": {

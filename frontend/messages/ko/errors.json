@@ -147,6 +147,9 @@
   "URL_REQUIRED": "테스트할 URL을 입력해 주세요.",
   "URL_SCHEME_UNSUPPORTED": "http와 https URL만 지원해요.",
   "VALIDATION_ERROR": "입력이 올바르지 않아요. 데이터를 확인해 주세요.",
+  "WEAR_CHECK_ANSWERED": "이 코디에는 이미 답했어요.",
+  "WEAR_CHECK_ITEMS_REQUIRED": "대신 입은 옷을 골라 주세요.",
+  "WEAR_LOG_DATE_OUT_OF_RANGE": "오늘이나 그 전 5일 중 하루만 기록할 수 있어요.",
   "WEATHER_UNAVAILABLE": "날씨를 가져오지 못했어요. 다시 시도하거나 날씨를 직접 입력해 주세요.",
   "default": "문제가 발생했어요. 다시 시도해 주세요.",
   "pageLoad": {

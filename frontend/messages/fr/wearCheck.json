@@ -1,0 +1,32 @@
+{
+  "title": "L'avez-vous porté ?",
+  "description": "Vos tenues choisies des derniers jours. Le port est compté pour le jour prévu de la tenue.",
+  "allAnswered": "Tout est à jour. Notez ici une tenue que vous n'aviez pas prévue.",
+  "today": "Aujourd'hui",
+  "yesterday": "Hier",
+  "pieces": "{count, plural, one {# pièce} other {# pièces}}",
+  "question": "L'avez-vous porté ?",
+  "wore": "Oui, je l'ai porté",
+  "notThis": "Pas celle-ci",
+  "somethingElse": "Autre chose",
+  "selected": "{count, plural, =0 {Rien de sélectionné} one {# pièce sélectionnée} other {# pièces sélectionnées}}",
+  "error": "Cela n'a pas fonctionné. Veuillez réessayer.",
+  "toast": {
+    "wore": "Un port compté pour chaque pièce",
+    "notThis": "Noté : pas portée",
+    "instead": "Ce que vous avez porté à la place est enregistré"
+  },
+  "instead": {
+    "title": "Qu'avez-vous porté à la place ?",
+    "body": "Choisissez les pièces que vous avez vraiment portées. Elles comptent un port pour ce jour-là.",
+    "save": "Enregistrer"
+  },
+  "log": {
+    "open": "Noter ce que j'ai porté",
+    "title": "Noter ce que j'ai porté",
+    "body": "Pour une tenue non prévue : choisissez le jour et les pièces portées.",
+    "day": "Jour",
+    "save": "Noter la tenue",
+    "saved": "Tenue notée"
+  }
+}

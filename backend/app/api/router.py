@@ -18,6 +18,7 @@ from app.api.review import router as review_router
 from app.api.split import router as split_router
 from app.api.tryon import router as tryon_router
 from app.api.users import router as users_router
+from app.api.wear_check import router as wear_check_router
 from app.api.weather import router as weather_router
 
 api_router = APIRouter()
@@ -40,3 +41,4 @@ api_router.include_router(learning_router)
 api_router.include_router(tryon_router)
 api_router.include_router(review_router)
 api_router.include_router(gap_report_router)
+api_router.include_router(wear_check_router)

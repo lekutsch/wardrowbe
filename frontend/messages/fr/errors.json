@@ -147,6 +147,9 @@
   "URL_REQUIRED": "Saisissez une URL à tester.",
   "URL_SCHEME_UNSUPPORTED": "Seules les URL http et https sont prises en charge.",
   "VALIDATION_ERROR": "Données invalides. Veuillez vérifier votre saisie.",
+  "WEAR_CHECK_ANSWERED": "Vous avez déjà répondu pour cette tenue.",
+  "WEAR_CHECK_ITEMS_REQUIRED": "Choisissez ce que vous avez porté à la place.",
+  "WEAR_LOG_DATE_OUT_OF_RANGE": "Vous pouvez noter aujourd'hui ou l'un des cinq jours précédents.",
   "WEATHER_UNAVAILABLE": "Nous n'avons pas pu récupérer la météo. Réessayez ou saisissez la météo vous-même.",
   "default": "Un problème est survenu. Veuillez réessayer.",
   "pageLoad": {

@@ -1,0 +1,32 @@
+{
+  "title": "Did you wear it?",
+  "description": "Your chosen outfits from the last few days. Wears are counted for the day the outfit was for.",
+  "allAnswered": "All caught up. Log an outfit you didn't plan here.",
+  "today": "Today",
+  "yesterday": "Yesterday",
+  "pieces": "{count, plural, one {# piece} other {# pieces}}",
+  "question": "Did you wear it?",
+  "wore": "Yes, I wore it",
+  "notThis": "Not this one",
+  "somethingElse": "Something else",
+  "selected": "{count, plural, =0 {Nothing selected} one {# piece selected} other {# pieces selected}}",
+  "error": "That didn't work. Please try again.",
+  "toast": {
+    "wore": "Wear counted for every piece",
+    "notThis": "Noted: not worn",
+    "instead": "Saved what you wore instead"
+  },
+  "instead": {
+    "title": "What did you wear instead?",
+    "body": "Pick the pieces you actually wore. They get a wear for that day.",
+    "save": "Save"
+  },
+  "log": {
+    "open": "Log what I wore",
+    "title": "Log what I wore",
+    "body": "For an outfit you didn't plan: pick the day and the pieces you wore.",
+    "day": "Day",
+    "save": "Log outfit",
+    "saved": "Outfit logged"
+  }
+}

@@ -147,6 +147,9 @@
   "URL_REQUIRED": "Enter a URL to test.",
   "URL_SCHEME_UNSUPPORTED": "Only http and https URLs are supported.",
   "VALIDATION_ERROR": "Invalid input. Please check your data.",
+  "WEAR_CHECK_ANSWERED": "This outfit was already answered.",
+  "WEAR_CHECK_ITEMS_REQUIRED": "Pick what you wore instead.",
+  "WEAR_LOG_DATE_OUT_OF_RANGE": "You can log today or one of the five days before.",
   "WEATHER_UNAVAILABLE": "We couldn't get the weather. Try again, or enter the weather yourself.",
   "default": "Something went wrong. Please try again.",
   "pageLoad": {

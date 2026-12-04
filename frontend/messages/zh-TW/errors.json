@@ -147,6 +147,9 @@
   "URL_REQUIRED": "請輸入要測試的網址。",
   "URL_SCHEME_UNSUPPORTED": "僅支援 http 和 https 網址。",
   "VALIDATION_ERROR": "輸入無效，請檢查你的資料。",
+  "WEAR_CHECK_ANSWERED": "這套穿搭已經回答過了。",
+  "WEAR_CHECK_ITEMS_REQUIRED": "請選擇你實際穿的衣物。",
+  "WEAR_LOG_DATE_OUT_OF_RANGE": "只能記錄今天或之前五天。",
   "WEATHER_UNAVAILABLE": "無法取得天氣，請再試一次，或自行輸入天氣。",
   "default": "發生錯誤，請重試。",
   "pageLoad": {

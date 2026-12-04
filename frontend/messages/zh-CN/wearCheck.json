@@ -1,0 +1,32 @@
+{
+  "title": "你穿了吗?",
+  "description": "你最近几天选定的穿搭。穿着次数按穿搭所属的日期记录。",
+  "allAnswered": "都回答完了。可以在这里记录计划外的穿搭。",
+  "today": "今天",
+  "yesterday": "昨天",
+  "pieces": "{count} 件",
+  "question": "你穿了这套吗?",
+  "wore": "是的,穿了",
+  "notThis": "没穿这套",
+  "somethingElse": "穿了别的",
+  "selected": "{count, plural, =0 {未选择} other {已选 # 件}}",
+  "error": "操作失败,请重试。",
+  "toast": {
+    "wore": "已为每件衣物记录一次穿着",
+    "notThis": "已记录:未穿",
+    "instead": "已保存你实际穿的衣物"
+  },
+  "instead": {
+    "title": "你实际穿了什么?",
+    "body": "选择你实际穿的衣物,它们会记为当天穿过一次。",
+    "save": "保存"
+  },
+  "log": {
+    "open": "记录我穿了什么",
+    "title": "记录我穿了什么",
+    "body": "用于计划外的穿搭:选择日期和穿过的衣物。",
+    "day": "日期",
+    "save": "记录穿搭",
+    "saved": "穿搭已记录"
+  }
+}
