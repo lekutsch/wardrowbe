@@ -97,7 +97,7 @@ migrate_and_start() {
     "${STAGING[@]}" exec -T backend alembic upgrade head && break
     sleep 5
   done
-  "${STAGING[@]}" restart worker image-worker >/dev/null
+  "${STAGING[@]}" restart worker image-worker nginx >/dev/null
   link
 }
 

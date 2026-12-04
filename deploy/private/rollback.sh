@@ -35,6 +35,7 @@ docker exec -i -e PGOPTIONS='-c client_min_messages=warning' wardrobe_postgres p
 
 echo "[rollback] Starting"
 "${COMPOSE[@]}" up -d
+"${COMPOSE[@]}" restart nginx
 if docker inspect staging_nginx >/dev/null 2>&1; then
   bash deploy/private/staging.sh link >/dev/null || true
 fi
