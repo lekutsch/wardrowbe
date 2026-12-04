@@ -28,6 +28,7 @@ import { AddItemDialog } from '@/components/add-item-dialog';
 import { ExportDialog } from '@/components/export-dialog';
 import { AnalysisFailureReason } from '@/components/analysis-failure-reason';
 import { AnalysisQueuePanel } from '@/components/analysis-queue-panel';
+import { NextPieceBanner } from '@/components/next-piece-banner';
 import { useAiUiEnabled } from '@/lib/hooks/use-features';
 import { ItemDetailDialog } from '@/components/item-detail-dialog';
 import { BulkActionToolbar, BulkSelection } from '@/components/bulk-action-toolbar';
@@ -775,6 +776,8 @@ export default function WardrobePage() {
           </Button>
         </div>
       </div>
+
+      <NextPieceBanner />
 
       <div className="space-y-3">
         {/* Main row: search + sort + filter toggle */}

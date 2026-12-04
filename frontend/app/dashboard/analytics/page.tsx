@@ -16,6 +16,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Progress } from '@/components/ui/progress';
 import { useAnalytics } from '@/lib/hooks/use-analytics';
 import { AcceptanceTrendChart } from '@/components/acceptance-trend-chart';
+import { GapReportCard } from '@/components/gap-report-card';
 import { useColorLabel, useTypeLabel } from '@/lib/hooks/use-translated-constants';
 import { useAnalyticsInsightLines } from '@/lib/hooks/use-insight-text';
 import { colorSwatch } from '@/lib/colors';
@@ -212,6 +213,10 @@ export default function AnalyticsPage() {
           description={wardrobe.average_rating != null ? t('stats.avgRating', { rating: wardrobe.average_rating }) : t('stats.totalWears.description')}
           icon={Activity}
         />
+      </div>
+
+      <div id="gap-report" className="scroll-mt-20">
+        <GapReportCard />
       </div>
 
       {/* Insights */}

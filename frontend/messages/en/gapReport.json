@@ -1,0 +1,41 @@
+{
+  "title": "Gap report",
+  "description": "How many outfits you can make for each occasion, and the one piece that would add the most.",
+  "defaultHint": "Counting your default occasion, 5 days a week. Choose your own occasions with Occasions.",
+  "status": {
+    "missing": "Missing",
+    "thin": "Running thin",
+    "covered": "Covered"
+  },
+  "outfits": "{count, plural, =0 {No outfits} one {# outfit} other {# outfits}}",
+  "daysPerWeek": "{count, plural, one {# day a week} other {# days a week}}",
+  "counts": "Tops {top} · Bottoms {bottom} · Dresses/jumpsuits {onePiece} · Shoes {shoes}",
+  "slots": {
+    "top": "a top",
+    "bottom": "a bottom",
+    "one_piece": "a dress or jumpsuit",
+    "shoes": "shoes"
+  },
+  "nextPiece": "Next piece: {piece}, adds {count, plural, one {# outfit} other {# outfits}}",
+  "nextPieceStart": "Next piece: {piece}",
+  "missingTypes": "Basics you have none or only one of",
+  "favoriteColors": "Favourite colours you barely own",
+  "footnote": "An outfit is a top with a bottom, or a dress or jumpsuit, plus shoes, within the occasion's dress code. Layers and accessories don't count. Only finished, unarchived pieces are counted.",
+  "banner": {
+    "missing": "{occasion} has no complete outfits yet.",
+    "thin": "{occasion} is running thin ({outfits, plural, one {# outfit} other {# outfits}})."
+  },
+  "setup": {
+    "open": "Occasions",
+    "title": "Your occasions",
+    "body": "How many days a week do you dress for each occasion?",
+    "days": "{count, plural, =0 {–} one {# day} other {# days}}",
+    "fewer": "Fewer days for {occasion}",
+    "more": "More days for {occasion}",
+    "total": "{count, plural, one {# day a week in total} other {# days a week in total}}",
+    "none": "None chosen: your default occasion is counted, 5 days a week.",
+    "save": "Save",
+    "saved": "Occasions saved",
+    "error": "Couldn't save your occasions."
+  }
+}

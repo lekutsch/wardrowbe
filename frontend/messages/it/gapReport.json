@@ -1,0 +1,41 @@
+{
+  "title": "Report delle lacune",
+  "description": "Quanti outfit puoi creare per ogni occasione, e il capo che ne aggiungerebbe di più.",
+  "defaultHint": "Calcolato per la tua occasione predefinita, 5 giorni a settimana. Scegli le tue occasioni con \"Occasioni\".",
+  "status": {
+    "missing": "Mancante",
+    "thin": "Scarso",
+    "covered": "Coperto"
+  },
+  "outfits": "{count, plural, =0 {Nessun outfit} one {# outfit} other {# outfit}}",
+  "daysPerWeek": "{count, plural, one {# giorno a settimana} other {# giorni a settimana}}",
+  "counts": "Top {top} · Pantaloni/gonne {bottom} · Abiti/tute {onePiece} · Scarpe {shoes}",
+  "slots": {
+    "top": "un top",
+    "bottom": "un pantalone o una gonna",
+    "one_piece": "un abito o una tuta",
+    "shoes": "scarpe"
+  },
+  "nextPiece": "Prossimo capo: {piece}, aggiunge {count, plural, one {# outfit} other {# outfit}}",
+  "nextPieceStart": "Prossimo capo: {piece}",
+  "missingTypes": "Basi che non hai o di cui hai un solo capo",
+  "favoriteColors": "Colori preferiti che possiedi appena",
+  "footnote": "Un outfit è un top con un pantalone o una gonna, oppure un abito o una tuta, più le scarpe, nel dress code dell'occasione. Strati e accessori non contano. Sono contati solo i capi pronti e non archiviati.",
+  "banner": {
+    "missing": "Per {occasion} non c'è ancora un outfit completo.",
+    "thin": "{occasion} è un po' scarso ({outfits, plural, one {# outfit} other {# outfit}})."
+  },
+  "setup": {
+    "open": "Occasioni",
+    "title": "Le tue occasioni",
+    "body": "Quanti giorni a settimana ti vesti per ogni occasione?",
+    "days": "{count, plural, =0 {–} one {# giorno} other {# giorni}}",
+    "fewer": "Meno giorni per {occasion}",
+    "more": "Più giorni per {occasion}",
+    "total": "{count, plural, one {# giorno a settimana in totale} other {# giorni a settimana in totale}}",
+    "none": "Nessuna scelta: viene contata la tua occasione predefinita, 5 giorni a settimana.",
+    "save": "Salva",
+    "saved": "Occasioni salvate",
+    "error": "Impossibile salvare le tue occasioni."
+  }
+}

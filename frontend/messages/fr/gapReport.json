@@ -1,0 +1,41 @@
+{
+  "title": "Rapport des manques",
+  "description": "Combien de tenues vous pouvez composer pour chaque occasion, et la pièce qui en ajouterait le plus.",
+  "defaultHint": "Calculé pour votre occasion par défaut, 5 jours par semaine. Choisissez vos occasions avec « Occasions ».",
+  "status": {
+    "missing": "Manquant",
+    "thin": "Juste",
+    "covered": "Couvert"
+  },
+  "outfits": "{count, plural, =0 {Aucune tenue} one {# tenue} other {# tenues}}",
+  "daysPerWeek": "{count, plural, one {# jour par semaine} other {# jours par semaine}}",
+  "counts": "Hauts {top} · Bas {bottom} · Robes/combinaisons {onePiece} · Chaussures {shoes}",
+  "slots": {
+    "top": "un haut",
+    "bottom": "un bas",
+    "one_piece": "une robe ou une combinaison",
+    "shoes": "des chaussures"
+  },
+  "nextPiece": "Prochaine pièce : {piece}, ajoute {count, plural, one {# tenue} other {# tenues}}",
+  "nextPieceStart": "Prochaine pièce : {piece}",
+  "missingTypes": "Basiques que vous n'avez pas ou en un seul exemplaire",
+  "favoriteColors": "Couleurs préférées que vous possédez à peine",
+  "footnote": "Une tenue, c'est un haut avec un bas, ou une robe ou une combinaison, plus des chaussures, dans le code vestimentaire de l'occasion. Les couches et les accessoires ne comptent pas. Seules les pièces prêtes et non archivées sont comptées.",
+  "banner": {
+    "missing": "{occasion} n'a pas encore de tenue complète.",
+    "thin": "{occasion} est un peu juste ({outfits, plural, one {# tenue} other {# tenues}})."
+  },
+  "setup": {
+    "open": "Occasions",
+    "title": "Vos occasions",
+    "body": "Combien de jours par semaine vous habillez-vous pour chaque occasion ?",
+    "days": "{count, plural, =0 {–} one {# jour} other {# jours}}",
+    "fewer": "Moins de jours pour {occasion}",
+    "more": "Plus de jours pour {occasion}",
+    "total": "{count, plural, one {# jour par semaine au total} other {# jours par semaine au total}}",
+    "none": "Aucune choisie : votre occasion par défaut est comptée, 5 jours par semaine.",
+    "save": "Enregistrer",
+    "saved": "Occasions enregistrées",
+    "error": "Impossible d'enregistrer vos occasions."
+  }
+}

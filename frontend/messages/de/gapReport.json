@@ -1,0 +1,41 @@
+{
+  "title": "Lückenbericht",
+  "description": "Wie viele Outfits du für jeden Anlass zusammenstellen kannst, und welches Teil am meisten dazubringt.",
+  "defaultHint": "Gezählt wird dein Standard-Anlass, 5 Tage pro Woche. Unter „Anlässe“ wählst du eigene.",
+  "status": {
+    "missing": "Fehlt",
+    "thin": "Knapp",
+    "covered": "Abgedeckt"
+  },
+  "outfits": "{count, plural, =0 {Keine Outfits} one {# Outfit} other {# Outfits}}",
+  "daysPerWeek": "{count, plural, one {# Tag pro Woche} other {# Tage pro Woche}}",
+  "counts": "Oberteile {top} · Unterteile {bottom} · Kleider/Jumpsuits {onePiece} · Schuhe {shoes}",
+  "slots": {
+    "top": "ein Oberteil",
+    "bottom": "ein Unterteil",
+    "one_piece": "ein Kleid oder Jumpsuit",
+    "shoes": "Schuhe"
+  },
+  "nextPiece": "Nächstes Teil: {piece}, bringt {count, plural, one {# Outfit} other {# Outfits}} dazu",
+  "nextPieceStart": "Nächstes Teil: {piece}",
+  "missingTypes": "Basics, von denen du keins oder nur eins hast",
+  "favoriteColors": "Lieblingsfarben, die du kaum hast",
+  "footnote": "Ein Outfit ist ein Oberteil mit einem Unterteil oder ein Kleid bzw. Jumpsuit, plus Schuhe, passend zum Dresscode des Anlasses. Lagen und Accessoires zählen nicht. Gezählt werden nur fertig erfasste, nicht archivierte Teile.",
+  "banner": {
+    "missing": "Für {occasion} gibt es noch kein komplettes Outfit.",
+    "thin": "{occasion} wird knapp ({outfits, plural, one {# Outfit} other {# Outfits}})."
+  },
+  "setup": {
+    "open": "Anlässe",
+    "title": "Deine Anlässe",
+    "body": "An wie vielen Tagen pro Woche ziehst du dich für welchen Anlass an?",
+    "days": "{count, plural, =0 {–} one {# Tag} other {# Tage}}",
+    "fewer": "Weniger Tage für {occasion}",
+    "more": "Mehr Tage für {occasion}",
+    "total": "{count, plural, one {Insgesamt # Tag pro Woche} other {Insgesamt # Tage pro Woche}}",
+    "none": "Nichts gewählt: gezählt wird dein Standard-Anlass, 5 Tage pro Woche.",
+    "save": "Speichern",
+    "saved": "Anlässe gespeichert",
+    "error": "Deine Anlässe konnten nicht gespeichert werden."
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "title": "부족 리포트",
+  "description": "상황별로 만들 수 있는 코디 수와, 코디를 가장 많이 늘려 줄 아이템을 보여줘요.",
+  "defaultHint": "기본 상황을 주 5일로 계산했어요. '상황'에서 직접 고를 수 있어요.",
+  "status": {
+    "missing": "부족",
+    "thin": "빠듯함",
+    "covered": "충분"
+  },
+  "outfits": "{count, plural, =0 {코디 없음} other {코디 #개}}",
+  "daysPerWeek": "주 {count}일",
+  "counts": "상의 {top} · 하의 {bottom} · 원피스/점프수트 {onePiece} · 신발 {shoes}",
+  "slots": {
+    "top": "상의",
+    "bottom": "하의",
+    "one_piece": "원피스나 점프수트",
+    "shoes": "신발"
+  },
+  "nextPiece": "다음 아이템: {piece}, 코디 {count}개 추가",
+  "nextPieceStart": "다음 아이템: {piece}",
+  "missingTypes": "없거나 하나뿐인 기본 아이템",
+  "favoriteColors": "거의 없는 좋아하는 색",
+  "footnote": "코디는 상의와 하의, 또는 원피스나 점프수트에 신발을 더한 것으로, 상황의 드레스 코드에 맞는 것만 세요. 레이어와 액세서리는 세지 않아요. 분석이 끝났고 보관되지 않은 옷만 세요.",
+  "banner": {
+    "missing": "{occasion}에 입을 완성된 코디가 아직 없어요.",
+    "thin": "{occasion} 코디가 빠듯해요 ({outfits}개)."
+  },
+  "setup": {
+    "open": "상황",
+    "title": "나의 상황",
+    "body": "각 상황에 맞춰 일주일에 며칠 옷을 입나요?",
+    "days": "{count, plural, =0 {–} other {#일}}",
+    "fewer": "{occasion} 일수 줄이기",
+    "more": "{occasion} 일수 늘리기",
+    "total": "총 주 {count}일",
+    "none": "선택 안 함: 기본 상황을 주 5일로 계산해요.",
+    "save": "저장",
+    "saved": "상황을 저장했어요",
+    "error": "상황을 저장하지 못했어요."
+  }
+}
