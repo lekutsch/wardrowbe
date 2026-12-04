@@ -147,6 +147,9 @@
   "URL_REQUIRED": "Gib eine URL zum Testen ein.",
   "URL_SCHEME_UNSUPPORTED": "Es werden nur http- und https-URLs unterstützt.",
   "VALIDATION_ERROR": "Ungültige Eingabe. Bitte überprüfe deine Daten.",
+  "WEAR_CHECK_ANSWERED": "Für dieses Outfit gibt es schon eine Antwort.",
+  "WEAR_CHECK_ITEMS_REQUIRED": "Wähl aus, was du stattdessen getragen hast.",
+  "WEAR_LOG_DATE_OUT_OF_RANGE": "Du kannst heute oder einen der fünf Tage davor eintragen.",
   "WEATHER_UNAVAILABLE": "Das Wetter konnte nicht abgerufen werden. Versuche es erneut oder gib das Wetter selbst ein.",
   "default": "Etwas ist schiefgelaufen. Bitte versuche es erneut.",
   "pageLoad": {

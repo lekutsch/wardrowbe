@@ -7,6 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
+import { WearCheckCard } from '@/components/wear-check-card';
 import {
   Shirt,
   Sparkles,
@@ -631,6 +632,8 @@ export default function DashboardPage() {
           {t('subtitle')}
         </p>
       </div>
+
+      <WearCheckCard />
 
       {/* Top row - Weather + Pending + Next Scheduled */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
