@@ -37,7 +37,8 @@
     "neverWorn": {
       "description": "Time to try these?",
       "noData": "All items have been worn!",
-      "title": "Never Worn"
+      "title": "Never Worn",
+      "review": "Review wardrobe"
     },
     "title": "Insights"
   },

@@ -1,7 +1,9 @@
 {
   "actions": {
     "addItem": "アイテムを追加",
-    "export": "エクスポート"
+    "export": "エクスポート",
+    "review": "ワードローブを見直す",
+    "archive": "アーカイブ"
   },
   "addItem": {
     "brandInputPlaceholder": "例：ユニクロ",

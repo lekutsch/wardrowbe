@@ -1,7 +1,9 @@
 {
   "actions": {
     "addItem": "Aggiungi capo",
-    "export": "Esporta"
+    "export": "Esporta",
+    "review": "Rivedi guardaroba",
+    "archive": "Archivio"
   },
   "addItem": {
     "brandInputPlaceholder": "es., J.Crew",

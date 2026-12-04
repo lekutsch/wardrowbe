@@ -1,7 +1,9 @@
 {
   "actions": {
     "addItem": "아이템 추가",
-    "export": "내보내기"
+    "export": "내보내기",
+    "review": "옷장 정리하기",
+    "archive": "보관함"
   },
   "addItem": {
     "brandInputPlaceholder": "예: 유니클로",

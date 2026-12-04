@@ -1,7 +1,9 @@
 {
   "actions": {
     "addItem": "添加单品",
-    "export": "导出"
+    "export": "导出",
+    "review": "整理衣橱",
+    "archive": "归档"
   },
   "addItem": {
     "brandInputPlaceholder": "例如：优衣库",

@@ -1,7 +1,9 @@
 {
   "actions": {
     "addItem": "新增單品",
-    "export": "匯出"
+    "export": "匯出",
+    "review": "整理衣櫥",
+    "archive": "封存"
   },
   "addItem": {
     "brandInputPlaceholder": "例如：UNIQLO",

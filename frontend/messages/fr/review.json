@@ -1,0 +1,52 @@
+{
+  "title": "Revue de la garde-robe",
+  "subtitle": "Passez en revue vos pièces les moins portées, une par une. Gardez-les, mettez-les de côté ou séparez-vous-en.",
+  "back": "Garde-robe",
+  "archiveLink": "Archives",
+  "left": "{count, plural, one {# pièce à revoir} other {# pièces à revoir}}",
+  "added": "Ajouté le {date}",
+  "lastWorn": "porté pour la dernière fois le {date}",
+  "neverWorn": "jamais porté",
+  "wears": "{count, plural, one {Porté une fois} other {Porté # fois}}",
+  "keep": "Garder",
+  "unsure": "Pas sûr",
+  "letGo": "Se séparer",
+  "hint": "« Pas sûr » fait revenir la pièce dans 90 jours. « Se séparer » la déplace dans les archives, d'où vous pouvez la restaurer.",
+  "undo": "Annuler",
+  "error": "Cela n'a pas fonctionné. Veuillez réessayer.",
+  "loadError": "Impossible de charger la revue de la garde-robe.",
+  "retry": "Réessayer",
+  "toast": {
+    "keep": "{name} est gardé",
+    "unsure": "{name} reviendra dans 90 jours",
+    "let_go": "{name} a été déplacé dans les archives"
+  },
+  "reason": {
+    "title": "Pourquoi s'en séparer ?",
+    "body": "Dites pourquoi, ou passez. La pièce va dans les archives et son historique de port est conservé.",
+    "skip": "Passer"
+  },
+  "reasons": {
+    "donated": "Donné",
+    "sold": "Vendu",
+    "doesnt_fit": "Ne va plus",
+    "worn_out": "Usé",
+    "other": "Autre"
+  },
+  "done": {
+    "title": "Tout est à jour",
+    "body": "Plus rien à revoir pour le moment.",
+    "keep": "Gardés",
+    "unsure": "Pas sûr",
+    "let_go": "Séparés",
+    "backToWardrobe": "Retour à la garde-robe"
+  },
+  "archive": {
+    "title": "Archives",
+    "subtitle": "Les pièces dont vous vous êtes séparé. Elles sont exclues des suggestions de tenues et des statistiques, et leur historique de port est conservé.",
+    "empty": "Les archives sont vides.",
+    "restore": "Restaurer",
+    "restored": "{name} est de retour dans votre garde-robe",
+    "noReason": "Aucune raison indiquée"
+  }
+}

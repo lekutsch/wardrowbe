@@ -1,7 +1,9 @@
 {
   "actions": {
     "addItem": "Stück hinzufügen",
-    "export": "Exportieren"
+    "export": "Exportieren",
+    "review": "Kleiderschrank-Check",
+    "archive": "Archiv"
   },
   "addItem": {
     "brandInputPlaceholder": "z. B. Hugo Boss",

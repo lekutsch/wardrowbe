@@ -1,0 +1,52 @@
+{
+  "title": "Revisione del guardaroba",
+  "subtitle": "Rivedi i capi che indossi meno, uno alla volta. Tienili, mettili da parte o lasciali andare.",
+  "back": "Guardaroba",
+  "archiveLink": "Archivio",
+  "left": "{count, plural, one {# capo da rivedere} other {# capi da rivedere}}",
+  "added": "Aggiunto il {date}",
+  "lastWorn": "indossato l'ultima volta il {date}",
+  "neverWorn": "mai indossato",
+  "wears": "{count, plural, one {Indossato una volta} other {Indossato # volte}}",
+  "keep": "Tieni",
+  "unsure": "Non so",
+  "letGo": "Lascia andare",
+  "hint": "Con \"Non so\" il capo torna tra 90 giorni. \"Lascia andare\" lo sposta nell'archivio, da cui puoi ripristinarlo.",
+  "undo": "Annulla",
+  "error": "Non ha funzionato. Riprova.",
+  "loadError": "Impossibile caricare la revisione del guardaroba.",
+  "retry": "Riprova",
+  "toast": {
+    "keep": "{name} resta nel guardaroba",
+    "unsure": "{name} tornerà tra 90 giorni",
+    "let_go": "{name} è stato spostato nell'archivio"
+  },
+  "reason": {
+    "title": "Perché lasciarlo andare?",
+    "body": "Indica il motivo o salta. Il capo va nell'archivio e la sua cronologia resta.",
+    "skip": "Salta"
+  },
+  "reasons": {
+    "donated": "Donato",
+    "sold": "Venduto",
+    "doesnt_fit": "Non mi sta",
+    "worn_out": "Consumato",
+    "other": "Altro"
+  },
+  "done": {
+    "title": "Tutto fatto",
+    "body": "Per ora non c'è altro da rivedere.",
+    "keep": "Tenuti",
+    "unsure": "Non so",
+    "let_go": "Lasciati andare",
+    "backToWardrobe": "Torna al guardaroba"
+  },
+  "archive": {
+    "title": "Archivio",
+    "subtitle": "I capi che hai lasciato andare. Sono esclusi dai suggerimenti e dalle statistiche, e la loro cronologia resta.",
+    "empty": "L'archivio è vuoto.",
+    "restore": "Ripristina",
+    "restored": "{name} è di nuovo nel tuo guardaroba",
+    "noReason": "Nessun motivo indicato"
+  }
+}

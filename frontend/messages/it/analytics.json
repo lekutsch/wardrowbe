@@ -37,7 +37,8 @@
     "neverWorn": {
       "description": "È ora di provare questi?",
       "noData": "Tutti i capi sono stati indossati!",
-      "title": "Mai indossati"
+      "title": "Mai indossati",
+      "review": "Rivedi guardaroba"
     },
     "title": "Approfondimenti"
   },

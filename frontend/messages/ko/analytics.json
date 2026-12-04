@@ -37,7 +37,8 @@
     "neverWorn": {
       "description": "이 아이템들을 입어볼 때가 됐나요?",
       "noData": "모든 아이템을 입어봤어요!",
-      "title": "한 번도 안 입은"
+      "title": "한 번도 안 입은",
+      "review": "옷장 정리하기"
     },
     "title": "인사이트"
   },
