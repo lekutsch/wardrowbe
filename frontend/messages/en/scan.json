@@ -1,0 +1,58 @@
+{
+  "title": "Should I buy this?",
+  "subtitle": "Photograph a piece in the shop or paste a product link. It's compared with your wardrobe before you buy.",
+  "new": "New scan",
+  "photoTab": "Photo",
+  "linkTab": "Product link",
+  "takePhoto": "Take or choose a photo",
+  "photoTip": "One garment, well lit. If the photo shows several, the main one is scanned.",
+  "linkLabel": "Product link",
+  "linkTip": "Paste the link of the product page. The shop's product photo is used.",
+  "scan": "Scan",
+  "running": "Comparing with your wardrobe…",
+  "failed": "This scan didn't work.",
+  "error": "That didn't work. Please try again.",
+  "empty": "Your scans will appear here.",
+  "photoAlt": "Scanned piece",
+  "delete": "Delete scan",
+  "detected": "Recognised: {what}",
+  "verdict": {
+    "good_fit": {
+      "title": "Good fit",
+      "body": "It goes with {count, plural, one {# outfit} other {# outfits}} you can make, and adds something your wardrobe needs."
+    },
+    "second_look": {
+      "title": "Worth a second look",
+      "body": "It makes {count, plural, =0 {no outfits} one {only # outfit} other {# outfits}} with your clothes, or doesn't add much that's new."
+    },
+    "already_own": {
+      "title": "You may already own this",
+      "body": "Something in your wardrobe is the same or very close."
+    },
+    "add_more": {
+      "title": "Add more clothes first",
+      "body": "Fewer than two pieces of your wardrobe are ready, so there's nothing to compare with yet."
+    }
+  },
+  "matches": {
+    "title": "Close matches you own",
+    "same": "Same piece",
+    "very_close": "Very close",
+    "similar": "Similar"
+  },
+  "outfits": {
+    "title": "{count, plural, =0 {Outfits it makes} one {# outfit it makes} other {# outfits it makes}}",
+    "none": "No complete outfits with what you own.",
+    "this": "This"
+  },
+  "gaps": {
+    "title": "Gaps it fills",
+    "occasion": "{occasion}: adds {count, plural, one {# outfit} other {# outfits}}",
+    "type": "A basic you own {count, plural, =0 {none} other {only #}} of: {type}",
+    "color": "A favourite colour you barely own: {color}"
+  },
+  "yourCall": "This is a suggestion. The decision stays yours.",
+  "bought": "I bought it",
+  "boughtToast": "Added to your wardrobe, already tagged",
+  "inWardrobe": "In your wardrobe"
+}

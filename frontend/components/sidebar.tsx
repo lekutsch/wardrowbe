@@ -16,6 +16,7 @@ import {
   Bell,
   HeartHandshake,
   ScanFace,
+  ScanSearch,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { isAiRoute } from '@/lib/ai-routes';
@@ -32,6 +33,7 @@ export function Sidebar() {
     { name: t('wardrobe'), href: '/dashboard/wardrobe', icon: Shirt },
     { name: t('suggestOutfit'), href: '/dashboard/suggest', icon: Sparkles },
     { name: t('tryOn'), href: '/dashboard/try-on', icon: ScanFace },
+    { name: t('scan'), href: '/dashboard/scan', icon: ScanSearch },
     { name: t('outfits'), href: '/dashboard/outfits', icon: LayoutGrid },
     { name: t('pairings'), href: '/dashboard/pairings', icon: Layers },
     { name: t('history'), href: '/dashboard/history', icon: History },

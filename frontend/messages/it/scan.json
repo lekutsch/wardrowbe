@@ -1,0 +1,58 @@
+{
+  "title": "Lo compro?",
+  "subtitle": "Fotografa un capo in negozio o incolla il link di un prodotto. Viene confrontato con il tuo guardaroba prima dell'acquisto.",
+  "new": "Nuova scansione",
+  "photoTab": "Foto",
+  "linkTab": "Link prodotto",
+  "takePhoto": "Scatta o scegli una foto",
+  "photoTip": "Un solo capo, ben illuminato. Se ce ne sono di più, viene scansionato il principale.",
+  "linkLabel": "Link prodotto",
+  "linkTip": "Incolla il link della pagina prodotto. Viene usata la foto del negozio.",
+  "scan": "Scansiona",
+  "running": "Confronto con il tuo guardaroba…",
+  "failed": "Questa scansione non è riuscita.",
+  "error": "Non ha funzionato. Riprova.",
+  "empty": "Le tue scansioni appariranno qui.",
+  "photoAlt": "Capo scansionato",
+  "delete": "Elimina scansione",
+  "detected": "Riconosciuto: {what}",
+  "verdict": {
+    "good_fit": {
+      "title": "Scelta giusta",
+      "body": "Si abbina a {count, plural, one {# outfit} other {# outfit}} possibili e aggiunge ciò che manca al tuo guardaroba."
+    },
+    "second_look": {
+      "title": "Pensaci ancora",
+      "body": "Con i tuoi capi crea {count, plural, =0 {nessun outfit} one {un solo outfit} other {# outfit}}, o aggiunge poco di nuovo."
+    },
+    "already_own": {
+      "title": "Forse ce l'hai già",
+      "body": "Nel tuo guardaroba c'è qualcosa di uguale o molto simile."
+    },
+    "add_more": {
+      "title": "Aggiungi prima altri capi",
+      "body": "Meno di due capi del guardaroba sono pronti, non c'è ancora nulla da confrontare."
+    }
+  },
+  "matches": {
+    "title": "Capi simili che hai",
+    "same": "Stesso capo",
+    "very_close": "Molto simile",
+    "similar": "Simile"
+  },
+  "outfits": {
+    "title": "{count, plural, =0 {Outfit possibili} one {# outfit possibile} other {# outfit possibili}}",
+    "none": "Nessun outfit completo con i tuoi capi.",
+    "this": "Questo"
+  },
+  "gaps": {
+    "title": "Lacune che colma",
+    "occasion": "{occasion}: aggiunge {count, plural, one {# outfit} other {# outfit}}",
+    "type": "Un capo base che {count, plural, =0 {non hai} other {hai solo in #}}: {type}",
+    "color": "Un colore preferito che hai appena: {color}"
+  },
+  "yourCall": "È un suggerimento. La decisione resta tua.",
+  "bought": "L'ho comprato",
+  "boughtToast": "Aggiunto al guardaroba, già analizzato",
+  "inWardrobe": "Nel guardaroba"
+}

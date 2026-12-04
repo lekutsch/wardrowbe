@@ -1,0 +1,58 @@
+{
+  "title": "该不该买?",
+  "subtitle": "在店里拍下单品,或粘贴商品链接。购买前会与你的衣橱进行比较。",
+  "new": "新扫描",
+  "photoTab": "照片",
+  "linkTab": "商品链接",
+  "takePhoto": "拍照或选择照片",
+  "photoTip": "光线充足,只拍一件。若照片里有多件,会扫描主要的那件。",
+  "linkLabel": "商品链接",
+  "linkTip": "粘贴商品页面链接,将使用店铺的商品照片。",
+  "scan": "扫描",
+  "running": "正在与你的衣橱比较…",
+  "failed": "本次扫描失败。",
+  "error": "操作失败,请重试。",
+  "empty": "你的扫描记录会显示在这里。",
+  "photoAlt": "扫描的单品",
+  "delete": "删除扫描",
+  "detected": "识别结果:{what}",
+  "verdict": {
+    "good_fit": {
+      "title": "很合适",
+      "body": "它能与你的衣物搭配出 {count} 套穿搭,并补上衣橱所缺。"
+    },
+    "second_look": {
+      "title": "再考虑一下",
+      "body": "它与你的衣物只能搭出 {count} 套穿搭,或新意不多。"
+    },
+    "already_own": {
+      "title": "你可能已经有了",
+      "body": "衣橱里有相同或非常相似的单品。"
+    },
+    "add_more": {
+      "title": "先添加更多衣物",
+      "body": "已完成识别的衣物少于两件,暂时无法比较。"
+    }
+  },
+  "matches": {
+    "title": "你拥有的相似单品",
+    "same": "同一件",
+    "very_close": "非常相似",
+    "similar": "相似"
+  },
+  "outfits": {
+    "title": "可搭配 {count} 套穿搭",
+    "none": "用现有衣物无法搭出完整穿搭。",
+    "this": "这件"
+  },
+  "gaps": {
+    "title": "能补上的缺口",
+    "occasion": "{occasion}:多 {count} 套穿搭",
+    "type": "缺少的基础单品:{type}(有 {count} 件)",
+    "color": "几乎没有的喜爱颜色:{color}"
+  },
+  "yourCall": "这只是建议,决定权在你。",
+  "bought": "我买了",
+  "boughtToast": "已加入衣橱,已完成识别",
+  "inWardrobe": "已在衣橱中"
+}
