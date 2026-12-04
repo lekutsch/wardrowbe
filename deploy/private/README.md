@@ -38,7 +38,7 @@ Your family never needs this. It lets you (and me, through you) reach the server
    📝 Write down the domain, without `https://` and without `www`.
 3. **Create the tunnel:** open **Zero Trust** in the left menu. If it asks you to choose a plan, pick **Free**. Then go to **Networks → Tunnels → Create a tunnel**.
    - Choose **Cloudflared**, name it `wardrobe` and click **Save tunnel**.
-   - The next page shows install commands containing a long token after `--token`. 📝 Copy **only that token** (a long string starting with `eyJ`).
+   - The next page shows an install command. The token in it is shortened on screen, so click the **copy icon** next to the command: that copies the full command. Paste it into your note and keep **only the part from `eyJ` to the end**. 📝
    - Click **Next**.
 4. **Add the two addresses** on the "Route traffic" / "Public hostnames" page:
 
