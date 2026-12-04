@@ -245,6 +245,8 @@
       "washed": "세탁 완료로 표시되었어요"
     },
     "brand": "브랜드",
+    "description": "짧은 설명",
+    "descriptionHint": "다시 분석해도 유지됩니다. 비워 두면 AI가 새로 작성합니다.",
     "name": "이름",
     "neverSuggest": {
       "error": "설정을 업데이트하지 못했습니다",
@@ -255,6 +257,7 @@
     "placeholders": {
       "additionalNotes": "추가 메모...",
       "brandName": "브랜드명",
+      "description": "이 아이템에 대한 짧은 설명",
       "itemName": "아이템 이름",
       "selectColor": "색상 선택",
       "subtype": "예: 치노, 첼시",

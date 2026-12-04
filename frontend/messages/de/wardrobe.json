@@ -245,6 +245,8 @@
       "washed": "Stück als gewaschen markiert"
     },
     "brand": "Marke",
+    "description": "Kurzbeschreibung",
+    "descriptionHint": "Bleibt bei einer neuen KI-Analyse erhalten. Leer lassen, damit die KI eine neue schreibt.",
     "name": "Name",
     "neverSuggest": {
       "error": "Einstellung konnte nicht aktualisiert werden",
@@ -255,6 +257,7 @@
     "placeholders": {
       "additionalNotes": "Zusätzliche Notizen...",
       "brandName": "Markenname",
+      "description": "Eine kurze Beschreibung des Teils",
       "itemName": "Name des Stücks",
       "selectColor": "Farbe auswählen",
       "subtype": "z. B. Chinos, Chelsea",

@@ -245,6 +245,8 @@
       "washed": "單品已標記為已洗"
     },
     "brand": "品牌",
+    "description": "簡短描述",
+    "descriptionHint": "重新分析時會保留。留空則由 AI 重新撰寫。",
     "name": "名稱",
     "neverSuggest": {
       "error": "無法更新此設定",
@@ -255,6 +257,7 @@
     "placeholders": {
       "additionalNotes": "備註...",
       "brandName": "品牌名稱",
+      "description": "這件單品的簡短描述",
       "itemName": "單品名稱",
       "selectColor": "選擇顏色",
       "subtype": "例如：卡其褲、切爾西",

@@ -29,7 +29,7 @@ from app.utils.tag_validation import normalize_tag_edits
 from app.workers.queues import IMAGE_PROCESSING_KINDS
 
 # Values the AI fills in that can also be changed on the item itself rather than inside tags.
-_EDITABLE_ITEM_FIELDS = ("type", "subtype", "primary_color", "colors")
+_EDITABLE_ITEM_FIELDS = ("type", "subtype", "primary_color", "colors", "ai_description")
 
 
 def status_unless_archived(status: ItemStatus):
@@ -94,7 +94,8 @@ def _handed_back_to_the_ai(update_data: dict, incoming: dict, edited: list[str])
     """Keys the person gave up on, which analysis may fill again.
 
     "unknown" is how the form says "don't know" for the type (which cannot be empty) and the
-    primary colour; a subtype dropped because the type changed was the old type's.
+    primary colour; a subtype dropped because the type changed was the old type's, and an emptied
+    description is left for the AI to write again.
     """
     keys = set()
     if update_data.get("type") == "unknown":
@@ -103,6 +104,9 @@ def _handed_back_to_the_ai(update_data: dict, incoming: dict, edited: list[str])
         keys.add("primary_color")
     if "subtype" in update_data and not update_data["subtype"] and "type" in edited:
         keys.add("subtype")
+    # A cleared description is one the next analysis may write again.
+    if "ai_description" in update_data and not update_data["ai_description"]:
+        keys.add("ai_description")
     return keys
 
 
@@ -334,6 +338,7 @@ class ItemService:
                         ClothingItem.subtype,
                         ClothingItem.primary_color,
                         ClothingItem.colors,
+                        ClothingItem.ai_description,
                     )
                     .where(ClothingItem.id == item.id)
                     .with_for_update()
@@ -345,6 +350,7 @@ class ItemService:
                 "subtype": locked.subtype,
                 "primary_color": locked.primary_color,
                 "colors": locked.colors,
+                "ai_description": locked.ai_description,
             }
 
             # Checked before the reorder below, which writes a list the client never sent.

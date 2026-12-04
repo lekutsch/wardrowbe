@@ -245,6 +245,8 @@
       "washed": "单品已标记为已清洗"
     },
     "brand": "品牌",
+    "description": "简短描述",
+    "descriptionHint": "重新分析时会保留。留空则由 AI 重新撰写。",
     "name": "名称",
     "neverSuggest": {
       "error": "无法更新此设置",
@@ -255,6 +257,7 @@
     "placeholders": {
       "additionalNotes": "补充备注...",
       "brandName": "品牌名称",
+      "description": "这件单品的简短描述",
       "itemName": "单品名称",
       "selectColor": "选择颜色",
       "subtype": "例如：卡其裤、切尔西",
