@@ -40,6 +40,7 @@ vi.mock('@/lib/hooks/use-translated-constants', () => ({
 }))
 
 vi.mock('@/components/add-item-dialog', () => ({ AddItemDialog: () => null }))
+vi.mock('@/components/next-piece-banner', () => ({ NextPieceBanner: () => null }))
 vi.mock('@/components/analysis-queue-panel', () => ({ AnalysisQueuePanel: () => null }))
 vi.mock('@/components/item-detail-dialog', () => ({ ItemDetailDialog: () => null }))
 vi.mock('@/components/bulk-action-toolbar', () => ({ BulkActionToolbar: () => null }))

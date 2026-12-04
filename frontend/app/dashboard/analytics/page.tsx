@@ -9,12 +9,14 @@ import {
   PieChart,
   BarChart,
 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Progress } from '@/components/ui/progress';
 import { useAnalytics } from '@/lib/hooks/use-analytics';
 import { AcceptanceTrendChart } from '@/components/acceptance-trend-chart';
+import { GapReportCard } from '@/components/gap-report-card';
 import { useColorLabel, useTypeLabel } from '@/lib/hooks/use-translated-constants';
 import { useAnalyticsInsightLines } from '@/lib/hooks/use-insight-text';
 import { colorSwatch } from '@/lib/colors';
@@ -213,6 +215,10 @@ export default function AnalyticsPage() {
         />
       </div>
 
+      <div id="gap-report" className="scroll-mt-20">
+        <GapReportCard />
+      </div>
+
       {/* Insights */}
       {insights.length > 0 && (
         <Card>
@@ -338,10 +344,15 @@ export default function AnalyticsPage() {
             {never_worn.length === 0 ? (
               <p className="text-muted-foreground text-sm">{t('insights.neverWorn.noData')}</p>
             ) : (
-              <div className="space-y-1">
-                {never_worn.map((item) => (
-                  <ItemCard key={item.id} item={item} />
-                ))}
+              <div className="space-y-3">
+                <div className="space-y-1">
+                  {never_worn.map((item) => (
+                    <ItemCard key={item.id} item={item} />
+                  ))}
+                </div>
+                <Button variant="outline" size="sm" asChild>
+                  <Link href="/dashboard/wardrobe/review">{t('insights.neverWorn.review')}</Link>
+                </Button>
               </div>
             )}
           </CardContent>

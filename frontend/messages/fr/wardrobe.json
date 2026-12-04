@@ -1,7 +1,9 @@
 {
   "actions": {
     "addItem": "Ajouter un article",
-    "export": "Exporter"
+    "export": "Exporter",
+    "review": "Revoir la garde-robe",
+    "archive": "Archives"
   },
   "addItem": {
     "brandInputPlaceholder": "ex. J.Crew",

@@ -37,7 +37,8 @@
     "neverWorn": {
       "description": "試してみませんか？",
       "noData": "すべてのアイテムを着用しました！",
-      "title": "未着用"
+      "title": "未着用",
+      "review": "ワードローブを見直す"
     },
     "title": "インサイト"
   },

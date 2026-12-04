@@ -2,8 +2,9 @@
 
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { Plus, Search, Heart, Grid3X3, Loader2, AlertCircle, RefreshCw, Droplets, EyeOff, ArrowUpDown, SlidersHorizontal, X, Download } from 'lucide-react';
+import { Plus, Search, Heart, Grid3X3, Loader2, AlertCircle, RefreshCw, Droplets, EyeOff, ArrowUpDown, SlidersHorizontal, X, Download, ListChecks, Archive } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
@@ -27,6 +28,7 @@ import { AddItemDialog } from '@/components/add-item-dialog';
 import { ExportDialog } from '@/components/export-dialog';
 import { AnalysisFailureReason } from '@/components/analysis-failure-reason';
 import { AnalysisQueuePanel } from '@/components/analysis-queue-panel';
+import { NextPieceBanner } from '@/components/next-piece-banner';
 import { useAiUiEnabled } from '@/lib/hooks/use-features';
 import { ItemDetailDialog } from '@/components/item-detail-dialog';
 import { BulkActionToolbar, BulkSelection } from '@/components/bulk-action-toolbar';
@@ -674,6 +676,16 @@ export default function WardrobePage() {
           <div className="flex items-center justify-between sm:justify-start gap-3">
             <h1 className="text-2xl font-bold tracking-tight">{t('title')}</h1>
             <div className="flex items-center gap-1.5 sm:hidden">
+              <Button variant="outline" size="sm" asChild>
+                <Link href="/dashboard/wardrobe/review" aria-label={t('actions.review')}>
+                  <ListChecks className="h-4 w-4" />
+                </Link>
+              </Button>
+              <Button variant="outline" size="sm" asChild>
+                <Link href="/dashboard/wardrobe/archive" aria-label={t('actions.archive')}>
+                  <Archive className="h-4 w-4" />
+                </Link>
+              </Button>
               <Button
                 onClick={() => setExportDialogOpen(true)}
                 variant="outline"
@@ -743,6 +755,17 @@ export default function WardrobePage() {
           )}
         </div>
         <div className="hidden sm:flex items-center gap-2">
+          <Button variant="outline" asChild>
+            <Link href="/dashboard/wardrobe/review">
+              <ListChecks className="mr-2 h-4 w-4" />
+              {t('actions.review')}
+            </Link>
+          </Button>
+          <Button variant="ghost" size="icon" asChild>
+            <Link href="/dashboard/wardrobe/archive" aria-label={t('actions.archive')} title={t('actions.archive')}>
+              <Archive className="h-4 w-4" />
+            </Link>
+          </Button>
           <Button variant="outline" onClick={() => setExportDialogOpen(true)}>
             <Download className="mr-2 h-4 w-4" />
             {t('actions.export')}
@@ -753,6 +776,8 @@ export default function WardrobePage() {
           </Button>
         </div>
       </div>
+
+      <NextPieceBanner />
 
       <div className="space-y-3">
         {/* Main row: search + sort + filter toggle */}

@@ -37,7 +37,8 @@
     "neverWorn": {
       "description": "Zeit, diese auszuprobieren?",
       "noData": "Alle Stücke wurden getragen!",
-      "title": "Nie getragen"
+      "title": "Nie getragen",
+      "review": "Kleiderschrank-Check starten"
     },
     "title": "Einblicke"
   },

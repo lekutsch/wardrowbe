@@ -1,0 +1,52 @@
+{
+  "title": "Wardrobe review",
+  "subtitle": "Go through your least-worn pieces one at a time. Keep them, park them, or let them go.",
+  "back": "Wardrobe",
+  "archiveLink": "Archive",
+  "left": "{count, plural, one {# piece to review} other {# pieces to review}}",
+  "added": "Added {date}",
+  "lastWorn": "last worn {date}",
+  "neverWorn": "never worn",
+  "wears": "{count, plural, one {Worn once} other {Worn # times}}",
+  "keep": "Keep",
+  "unsure": "Not sure",
+  "letGo": "Let go",
+  "hint": "Not sure brings the piece back in 90 days. Let go moves it to the archive, where you can restore it.",
+  "undo": "Undo",
+  "error": "That didn't work. Please try again.",
+  "loadError": "Couldn't load your wardrobe review.",
+  "retry": "Try again",
+  "toast": {
+    "keep": "Keeping {name}",
+    "unsure": "{name} comes back in 90 days",
+    "let_go": "{name} moved to the archive"
+  },
+  "reason": {
+    "title": "Why let it go?",
+    "body": "Say why, or skip. The piece moves to the archive and its wear history stays.",
+    "skip": "Skip"
+  },
+  "reasons": {
+    "donated": "Donated",
+    "sold": "Sold",
+    "doesnt_fit": "Doesn't fit",
+    "worn_out": "Worn out",
+    "other": "Other"
+  },
+  "done": {
+    "title": "All caught up",
+    "body": "Nothing left to review right now.",
+    "keep": "Kept",
+    "unsure": "Not sure",
+    "let_go": "Let go",
+    "backToWardrobe": "Back to wardrobe"
+  },
+  "archive": {
+    "title": "Archive",
+    "subtitle": "Pieces you let go. They're left out of outfit suggestions and analytics, and their wear history is kept.",
+    "empty": "Nothing in the archive.",
+    "restore": "Restore",
+    "restored": "{name} is back in your wardrobe",
+    "noReason": "No reason given"
+  }
+}
