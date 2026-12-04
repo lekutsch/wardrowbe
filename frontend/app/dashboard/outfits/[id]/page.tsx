@@ -19,6 +19,7 @@ import { toast } from 'sonner';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { OutfitTryOn } from '@/components/tryon/outfit-try-on';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { SourceBadge } from '@/components/shared/source-badge';
@@ -215,6 +216,7 @@ export default function OutfitDetailPage() {
             </Link>
           </Button>
         )}
+        <OutfitTryOn outfitId={outfit.id} />
         <Button
           variant="outline"
           className="text-destructive hover:text-destructive"

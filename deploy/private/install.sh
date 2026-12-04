@@ -14,6 +14,8 @@
 #                       Cloudflare R2 bucket for nightly encrypted backups
 #                       (R2_ENDPOINT like https://<account id>.r2.cloudflarestorage.com)
 #   AI_MODEL            OpenRouter model id for photo tagging and outfits
+#   AI_TRYON_MODEL      OpenRouter image model(s) for try-on, comma-separated
+#                       (the next one is used if the first fails)
 #   REPO_URL / REPO_REF which repository and branch to install from
 set -euo pipefail
 
@@ -23,7 +25,8 @@ set -euo pipefail
 : "${TS_AUTHKEY:?Set TS_AUTHKEY}"
 : "${ADMIN_EMAIL:?Set ADMIN_EMAIL}"
 : "${ADMIN_NAME:?Set ADMIN_NAME}"
-AI_MODEL="${AI_MODEL:-google/gemini-3.6-flash}"
+AI_MODEL="${AI_MODEL:-google/gemini-3.8-flash}"
+AI_TRYON_MODEL="${AI_TRYON_MODEL:-google/gemini-nano-banana-2.1,google/gemini-3.1-flash-image}"
 APP_NAME="${APP_NAME:-Kleidy Minogue}"
 REPO_URL="${REPO_URL:-https://github.com/lekutsch/wardrowbe.git}"
 REPO_REF="${REPO_REF:-main}"
@@ -90,6 +93,7 @@ AI_BASE_URL=https://openrouter.ai/api/v1
 AI_API_KEY=${OPENROUTER_API_KEY}
 AI_VISION_MODEL=${AI_MODEL}
 AI_TEXT_MODEL=${AI_MODEL}
+AI_TRYON_MODEL=${AI_TRYON_MODEL}
 
 CF_TUNNEL_TOKEN=${CF_TUNNEL_TOKEN}
 POCKET_ID_URL=${LOGIN_URL}

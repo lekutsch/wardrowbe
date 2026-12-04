@@ -1,0 +1,657 @@
+"""Virtual try-on: API, privacy, limits and the image-model call."""
+
+import base64
+import json
+from datetime import UTC, datetime, timedelta
+from io import BytesIO
+from uuid import uuid4
+
+import httpx
+import pytest
+from httpx import AsyncClient
+from PIL import Image
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.api import tryon as tryon_api
+from app.api.auth import create_access_token
+from app.config import get_settings
+from app.models.item import ClothingItem, ItemStatus
+from app.models.outfit import Outfit, OutfitItem, OutfitSource, OutfitStatus
+from app.models.tryon import TryOn, TryOnProfile, TryOnStatus
+from app.models.user import User
+from app.services import tryon_service as svc
+from app.services.image_service import ImageService
+from tests.identity_helpers import add_users_with_identities
+
+
+def _jpeg(size=(600, 900), color=(10, 200, 30)) -> bytes:
+    buf = BytesIO()
+    Image.new("RGB", size, color).save(buf, format="JPEG")
+    return buf.getvalue()
+
+
+RESULT_B64 = base64.b64encode(_jpeg((640, 960), (200, 10, 10))).decode()
+
+
+@pytest.fixture
+def enabled(monkeypatch):
+    settings = get_settings()
+    monkeypatch.setattr(settings, "ai_tryon_model", "image/model-a,image/model-b")
+    monkeypatch.setattr(settings, "ai_base_url", "https://ai.example/api/v1")
+    monkeypatch.setattr(settings, "ai_internal_enabled", True)
+    monkeypatch.setattr(settings, "tryon_daily_limit", 20)
+    return settings
+
+
+@pytest.fixture
+def started(monkeypatch):
+    """Records try-ons the API starts instead of generating them in the background."""
+    ids = []
+    monkeypatch.setattr(svc, "start", lambda tryon_id, _maker: ids.append(tryon_id))
+    return ids
+
+
+@pytest.fixture
+def fake_generate(monkeypatch):
+    calls = []
+
+    async def generate(person, garments, category):
+        calls.append({"person": person, "garments": garments, "category": category})
+        return base64.b64decode(RESULT_B64), "image/model-a"
+
+    monkeypatch.setattr(svc, "generate_image", generate)
+    return calls
+
+
+async def _item(db: AsyncSession, user: User, type_="shirt", **extra) -> ClothingItem:
+    paths = await ImageService().process_and_store(user.id, _jpeg((400, 400)), "item.jpg")
+    item = ClothingItem(
+        user_id=user.id,
+        type=type_,
+        image_path=paths["image_path"],
+        medium_path=paths["medium_path"],
+        thumbnail_path=paths["thumbnail_path"],
+        status=ItemStatus.ready,
+        **extra,
+    )
+    db.add(item)
+    await db.commit()
+    await db.refresh(item)
+    return item
+
+
+async def _outfit(db: AsyncSession, user: User, items: list[ClothingItem]) -> Outfit:
+    outfit = Outfit(
+        user_id=user.id,
+        occasion="casual",
+        status=OutfitStatus.pending,
+        source=OutfitSource.manual,
+    )
+    db.add(outfit)
+    await db.flush()
+    for n, item in enumerate(items):
+        db.add(OutfitItem(outfit_id=outfit.id, item_id=item.id, position=n))
+    await db.commit()
+    return outfit
+
+
+async def _other_user(db: AsyncSession, family_id=None) -> tuple[User, dict]:
+    uid = uuid4()
+    user = User(
+        id=uid,
+        external_id=f"other-{uid}",
+        email=f"other-{uid}@example.com",
+        display_name="Other",
+        email_verified=True,
+        family_id=family_id,
+    )
+    (identity,) = await add_users_with_identities(db, user)
+    await db.commit()
+    return user, {"Authorization": f"Bearer {create_access_token(uid, identity.id)}"}
+
+
+def _files(**photos: bytes) -> dict:
+    return {name: (f"{name}.jpg", data, "image/jpeg") for name, data in photos.items()}
+
+
+class TestConfig:
+    async def test_disabled_without_a_model(self, client: AsyncClient, auth_headers, monkeypatch):
+        monkeypatch.setattr(get_settings(), "ai_tryon_model", "")
+        response = await client.get("/api/v1/try-on/config", headers=auth_headers)
+        assert response.status_code == 200
+        assert response.json()["enabled"] is False
+
+    async def test_starting_while_disabled_is_refused(
+        self, client: AsyncClient, auth_headers, db_session, test_user, monkeypatch
+    ):
+        monkeypatch.setattr(get_settings(), "ai_tryon_model", "")
+        item = await _item(db_session, test_user)
+        response = await client.post(
+            "/api/v1/try-on",
+            headers=auth_headers,
+            data={"item_id": str(item.id)},
+            files=_files(person_photo=_jpeg()),
+        )
+        assert response.status_code == 503
+        assert response.json()["error_code"] == "TRYON_DISABLED"
+
+
+class TestSingleGarment:
+    async def test_wardrobe_item_try_on_runs_to_completion(
+        self,
+        client: AsyncClient,
+        auth_headers,
+        db_session,
+        session_maker,
+        test_user,
+        enabled,
+        started,
+        fake_generate,
+    ):
+        item = await _item(db_session, test_user, name="Denim jacket", primary_color="gray")
+        item.type = "jacket"
+        await db_session.commit()
+
+        response = await client.post(
+            "/api/v1/try-on",
+            headers=auth_headers,
+            data={"item_id": str(item.id)},
+            files=_files(person_photo=_jpeg()),
+        )
+        assert response.status_code == 202, response.text
+        body = response.json()
+        assert body["status"] == "pending"
+        assert body["category"] == "upper_body"
+        assert body["garments"][0]["label"] == "gray jacket (Denim jacket)"
+        assert started == [svc_uuid(body["id"])]
+
+        await svc.run(started[0], session_maker)
+
+        done = (await client.get(f"/api/v1/try-on/{body['id']}", headers=auth_headers)).json()
+        assert done["status"] == "completed", done
+        assert done["model"] == "image/model-a"
+        assert done["duration_ms"] is not None
+        assert fake_generate[0]["category"] == "upper_body"
+        assert [g.label for g in fake_generate[0]["garments"]] == ["gray jacket (Denim jacket)"]
+
+        result = await client.get(done["result_image_url"])
+        assert result.status_code == 200
+        assert result.headers["content-type"] == "image/jpeg"
+        original = await client.get(done["person_image_url"])
+        assert original.status_code == 200
+
+    async def test_uploaded_garment_photo(
+        self, client: AsyncClient, auth_headers, enabled, started
+    ):
+        response = await client.post(
+            "/api/v1/try-on",
+            headers=auth_headers,
+            data={"category": "lower_body", "garment_label": "Green skirt"},
+            files=_files(person_photo=_jpeg(), garment_photo=_jpeg((300, 300))),
+        )
+        assert response.status_code == 202, response.text
+        body = response.json()
+        assert body["category"] == "lower_body"
+        assert body["garments"][0]["label"] == "Green skirt"
+        assert body["garments"][0]["image_url"].startswith("/api/v1/try-on/files/")
+
+    async def test_needs_exactly_one_garment_source(
+        self, client: AsyncClient, auth_headers, db_session, test_user, enabled, started
+    ):
+        item = await _item(db_session, test_user)
+        both = await client.post(
+            "/api/v1/try-on",
+            headers=auth_headers,
+            data={"item_id": str(item.id)},
+            files=_files(person_photo=_jpeg(), garment_photo=_jpeg()),
+        )
+        assert both.json()["error_code"] == "TRYON_ONE_GARMENT_SOURCE"
+        none = await client.post(
+            "/api/v1/try-on", headers=auth_headers, files=_files(person_photo=_jpeg())
+        )
+        assert none.json()["error_code"] == "TRYON_ONE_GARMENT_SOURCE"
+        assert started == []
+
+    async def test_needs_a_person_photo(
+        self, client: AsyncClient, auth_headers, db_session, test_user, enabled, started
+    ):
+        item = await _item(db_session, test_user)
+        response = await client.post(
+            "/api/v1/try-on", headers=auth_headers, data={"item_id": str(item.id)}
+        )
+        assert response.status_code == 400
+        assert response.json()["error_code"] == "TRYON_PERSON_PHOTO_REQUIRED"
+
+    async def test_someone_elses_item_is_not_found(
+        self, client: AsyncClient, auth_headers, db_session, enabled, started
+    ):
+        other, _ = await _other_user(db_session)
+        item = await _item(db_session, other)
+        response = await client.post(
+            "/api/v1/try-on",
+            headers=auth_headers,
+            data={"item_id": str(item.id)},
+            files=_files(person_photo=_jpeg()),
+        )
+        assert response.status_code == 404
+        assert started == []
+
+    async def test_not_an_image_is_rejected(
+        self, client: AsyncClient, auth_headers, db_session, test_user, enabled, started
+    ):
+        item = await _item(db_session, test_user)
+        response = await client.post(
+            "/api/v1/try-on",
+            headers=auth_headers,
+            data={"item_id": str(item.id)},
+            files={"person_photo": ("me.jpg", b"not an image", "image/jpeg")},
+        )
+        assert response.status_code == 400
+        assert started == []
+
+
+def svc_uuid(value: str):
+    from uuid import UUID
+
+    return UUID(value)
+
+
+class TestOutfit:
+    async def test_outfit_layers_wearables_and_skips_shoes(
+        self,
+        client: AsyncClient,
+        auth_headers,
+        db_session,
+        session_maker,
+        test_user,
+        enabled,
+        started,
+        fake_generate,
+    ):
+        jacket = await _item(db_session, test_user, "jacket")
+        jeans = await _item(db_session, test_user, "jeans")
+        shirt = await _item(db_session, test_user, "shirt")
+        shoes = await _item(db_session, test_user, "sneakers")
+        outfit = await _outfit(db_session, test_user, [jacket, shoes, shirt, jeans])
+
+        response = await client.post(
+            "/api/v1/try-on",
+            headers=auth_headers,
+            data={"outfit_id": str(outfit.id)},
+            files=_files(person_photo=_jpeg()),
+        )
+        assert response.status_code == 202, response.text
+        body = response.json()
+        assert body["category"] == "full_body"
+        assert [g["type"] for g in body["garments"]] == ["jeans", "shirt", "jacket"]
+        assert [g["type"] for g in body["skipped"]] == ["sneakers"]
+        assert body["outfit_id"] == str(outfit.id)
+
+        await svc.run(started[0], session_maker)
+        assert [g.label for g in fake_generate[0]["garments"]] == ["jeans", "shirt", "jacket"]
+
+        latest = await client.get(
+            "/api/v1/try-on", headers=auth_headers, params={"outfit_id": str(outfit.id)}
+        )
+        assert latest.json()["total"] == 1
+        assert latest.json()["items"][0]["status"] == "completed"
+
+    async def test_outfit_with_nothing_to_wear(
+        self, client: AsyncClient, auth_headers, db_session, test_user, enabled, started
+    ):
+        shoes = await _item(db_session, test_user, "sneakers")
+        bag = await _item(db_session, test_user, "bag")
+        outfit = await _outfit(db_session, test_user, [shoes, bag])
+        response = await client.post(
+            "/api/v1/try-on",
+            headers=auth_headers,
+            data={"outfit_id": str(outfit.id)},
+            files=_files(person_photo=_jpeg()),
+        )
+        assert response.status_code == 400
+        assert response.json()["error_code"] == "TRYON_NOTHING_TO_WEAR"
+
+
+class TestProfilePhoto:
+    async def test_saved_photo_prefills_try_ons_and_old_results_keep_their_copy(
+        self, client: AsyncClient, auth_headers, db_session, test_user, enabled, started
+    ):
+        saved = await client.put(
+            "/api/v1/try-on/profile-photo",
+            headers=auth_headers,
+            data={"category": "full_body"},
+            files=_files(photo=_jpeg()),
+        )
+        assert saved.status_code == 200, saved.text
+        assert saved.json()["profile_photo_url"]
+        assert saved.json()["profile_photo_category"] == "full_body"
+
+        item = await _item(db_session, test_user)
+        response = await client.post(
+            "/api/v1/try-on", headers=auth_headers, data={"item_id": str(item.id)}
+        )
+        assert response.status_code == 202, response.text
+        tryon = await db_session.get(TryOn, svc_uuid(response.json()["id"]))
+        profile = await db_session.get(TryOnProfile, test_user.id)
+        assert tryon.person_image_path != profile.photo_path
+        assert svc.absolute(tryon.person_image_path).exists()
+
+        profile_file = svc.absolute(profile.photo_path)
+        removed = await client.delete("/api/v1/try-on/profile-photo", headers=auth_headers)
+        assert removed.status_code == 204
+        assert not profile_file.exists()
+        assert svc.absolute(tryon.person_image_path).exists()
+
+    async def test_save_as_profile_photo_while_trying_on(
+        self, client: AsyncClient, auth_headers, db_session, test_user, enabled, started
+    ):
+        item = await _item(db_session, test_user)
+        response = await client.post(
+            "/api/v1/try-on",
+            headers=auth_headers,
+            data={"item_id": str(item.id), "save_as_profile_photo": "true"},
+            files=_files(person_photo=_jpeg()),
+        )
+        assert response.status_code == 202
+        config = (await client.get("/api/v1/try-on/config", headers=auth_headers)).json()
+        assert config["profile_photo_url"]
+        assert config["used_today"] == 1
+
+
+class TestPrivacy:
+    async def test_family_member_cannot_see_try_on_photos(
+        self, client: AsyncClient, auth_headers, db_session, test_user, enabled, started
+    ):
+        from app.models.family import Family
+
+        family = Family(name="Fam", invite_code=uuid4().hex[:12], created_by=test_user.id)
+        db_session.add(family)
+        await db_session.flush()
+        test_user.family_id = family.id
+        _, other_headers = await _other_user(db_session, family_id=family.id)
+        await db_session.commit()
+
+        item = await _item(db_session, test_user)
+        body = (
+            await client.post(
+                "/api/v1/try-on",
+                headers=auth_headers,
+                data={"item_id": str(item.id)},
+                files=_files(person_photo=_jpeg()),
+            )
+        ).json()
+        unsigned = body["person_image_url"].split("?")[0]
+
+        assert (await client.get(unsigned, headers=auth_headers)).status_code == 200
+        assert (await client.get(unsigned, headers=other_headers)).status_code == 401
+        assert (await client.get(unsigned)).status_code == 401
+        listing = await client.get("/api/v1/try-on", headers=other_headers)
+        assert listing.json()["total"] == 0
+        detail = await client.get(f"/api/v1/try-on/{body['id']}", headers=other_headers)
+        assert detail.status_code == 404
+
+    async def test_a_signature_is_bound_to_its_file(
+        self, client: AsyncClient, auth_headers, db_session, test_user, enabled, started
+    ):
+        item = await _item(db_session, test_user)
+        body = (
+            await client.post(
+                "/api/v1/try-on",
+                headers=auth_headers,
+                data={"item_id": str(item.id)},
+                files=_files(person_photo=_jpeg()),
+            )
+        ).json()
+        path, query = body["person_image_url"].split("?")
+        forged = path.rsplit("/", 1)[0] + "/other_file.jpg?" + query
+        assert (await client.get(forged)).status_code == 401
+        # The /images route, which family members may use, can't reach try-on files.
+        tail = path.removeprefix("/api/v1/try-on/files/")
+        assert (await client.get(f"/api/v1/images/tryon/{tail}?{query}")).status_code in (
+            400,
+            401,
+            404,
+        )
+
+
+class TestLimits:
+    async def test_daily_limit(
+        self, client: AsyncClient, auth_headers, db_session, test_user, enabled, started
+    ):
+        enabled.tryon_daily_limit = 1
+        item = await _item(db_session, test_user)
+        first = await client.post(
+            "/api/v1/try-on",
+            headers=auth_headers,
+            data={"item_id": str(item.id)},
+            files=_files(person_photo=_jpeg()),
+        )
+        assert first.status_code == 202
+        second = await client.post(
+            "/api/v1/try-on",
+            headers=auth_headers,
+            data={"item_id": str(item.id)},
+            files=_files(person_photo=_jpeg()),
+        )
+        assert second.status_code == 429
+        assert second.json()["error_code"] == "TRYON_DAILY_LIMIT"
+
+    async def test_failed_try_ons_do_not_count(
+        self, client: AsyncClient, auth_headers, db_session, test_user, enabled, started
+    ):
+        enabled.tryon_daily_limit = 1
+        db_session.add(
+            TryOn(
+                user_id=test_user.id,
+                status=TryOnStatus.failed,
+                category="upper_body",
+                person_image_path="tryon/x/y.jpg",
+            )
+        )
+        await db_session.commit()
+        item = await _item(db_session, test_user)
+        response = await client.post(
+            "/api/v1/try-on",
+            headers=auth_headers,
+            data={"item_id": str(item.id)},
+            files=_files(person_photo=_jpeg()),
+        )
+        assert response.status_code == 202
+
+    async def test_at_most_two_running(
+        self, client: AsyncClient, auth_headers, db_session, test_user, enabled, started
+    ):
+        item = await _item(db_session, test_user)
+        codes = []
+        for _ in range(3):
+            r = await client.post(
+                "/api/v1/try-on",
+                headers=auth_headers,
+                data={"item_id": str(item.id)},
+                files=_files(person_photo=_jpeg()),
+            )
+            codes.append(r.status_code)
+        assert codes == [202, 202, 429]
+
+    async def test_interrupted_try_ons_expire(
+        self, client: AsyncClient, auth_headers, db_session, test_user, enabled
+    ):
+        old = TryOn(
+            user_id=test_user.id,
+            status=TryOnStatus.processing,
+            category="upper_body",
+            person_image_path="tryon/x/y.jpg",
+            created_at=datetime.now(UTC) - timedelta(hours=2),
+        )
+        db_session.add(old)
+        await db_session.commit()
+        body = (await client.get(f"/api/v1/try-on/{old.id}", headers=auth_headers)).json()
+        assert body["status"] == "failed"
+        assert body["error"]
+
+
+class TestRunAndDelete:
+    async def test_generation_failure_marks_failed(
+        self,
+        client: AsyncClient,
+        auth_headers,
+        db_session,
+        session_maker,
+        test_user,
+        enabled,
+        started,
+        monkeypatch,
+    ):
+        async def boom(*_):
+            raise svc.TryOnGenerationError("image/model-b: content policy")
+
+        monkeypatch.setattr(svc, "generate_image", boom)
+        item = await _item(db_session, test_user)
+        body = (
+            await client.post(
+                "/api/v1/try-on",
+                headers=auth_headers,
+                data={"item_id": str(item.id)},
+                files=_files(person_photo=_jpeg()),
+            )
+        ).json()
+        await svc.run(started[0], session_maker)
+        done = (await client.get(f"/api/v1/try-on/{body['id']}", headers=auth_headers)).json()
+        assert done["status"] == "failed"
+        assert "content policy" in done["error"]
+
+    async def test_delete_removes_files(
+        self,
+        client: AsyncClient,
+        auth_headers,
+        db_session,
+        session_maker,
+        test_user,
+        enabled,
+        started,
+        fake_generate,
+    ):
+        item = await _item(db_session, test_user)
+        body = (
+            await client.post(
+                "/api/v1/try-on",
+                headers=auth_headers,
+                data={"item_id": str(item.id)},
+                files=_files(person_photo=_jpeg()),
+            )
+        ).json()
+        await svc.run(started[0], session_maker)
+        async with session_maker() as db:
+            row = await db.get(TryOn, svc_uuid(body["id"]))
+            files = [svc.absolute(row.person_image_path), svc.absolute(row.result_image_path)]
+        assert all(f.exists() for f in files)
+
+        response = await client.delete(f"/api/v1/try-on/{body['id']}", headers=auth_headers)
+        assert response.status_code == 204
+        assert not any(f.exists() for f in files)
+        assert (
+            await db_session.scalar(select(TryOn).where(TryOn.id == svc_uuid(body["id"])))
+        ) is None
+
+    async def test_deleted_while_generating_leaves_no_file(
+        self,
+        client: AsyncClient,
+        auth_headers,
+        db_session,
+        session_maker,
+        test_user,
+        enabled,
+        started,
+        monkeypatch,
+    ):
+        item = await _item(db_session, test_user)
+        body = (
+            await client.post(
+                "/api/v1/try-on",
+                headers=auth_headers,
+                data={"item_id": str(item.id)},
+                files=_files(person_photo=_jpeg()),
+            )
+        ).json()
+
+        async def generate_then_user_deletes(*_):
+            await client.delete(f"/api/v1/try-on/{body['id']}", headers=auth_headers)
+            await db_session.commit()  # the app's session commits at the end of a request
+            return base64.b64decode(RESULT_B64), "image/model-a"
+
+        monkeypatch.setattr(svc, "generate_image", generate_then_user_deletes)
+        before = set(svc.user_dir(test_user.id).iterdir())
+        await svc.run(started[0], session_maker)
+        after = set(svc.user_dir(test_user.id).iterdir())
+        assert not [p for p in after - before if p.name.startswith("result_")]
+
+
+class TestImageModelCall:
+    async def test_request_shape_and_fallback_to_the_next_model(
+        self, tmp_path, enabled, monkeypatch
+    ):
+        person = tmp_path / "person.jpg"
+        person.write_bytes(_jpeg((600, 900)))
+        garment = tmp_path / "garment.jpg"
+        garment.write_bytes(_jpeg((300, 300)))
+        requests = []
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            body = json.loads(request.content)
+            requests.append((str(request.url), body, request.headers.get("authorization")))
+            if body["model"] == "image/model-a":
+                return httpx.Response(400, json={"error": {"message": "unsupported input"}})
+            return httpx.Response(200, json={"data": [{"b64_json": RESULT_B64}]})
+
+        real_client = httpx.AsyncClient
+        monkeypatch.setattr(
+            svc.httpx,
+            "AsyncClient",
+            lambda **kw: real_client(transport=httpx.MockTransport(handler), **kw),
+        )
+        monkeypatch.setattr(enabled, "ai_api_key", "sk-test")
+
+        jpeg, model = await svc.generate_image(
+            person, [svc.GarmentInput(garment, "blue shirt")], "upper_body"
+        )
+
+        assert model == "image/model-b"
+        assert Image.open(BytesIO(jpeg)).format == "JPEG"
+        url, body, auth = requests[1]
+        assert url == "https://ai.example/api/v1/images"
+        assert auth == "Bearer sk-test"
+        assert body["aspect_ratio"] == "2:3"
+        assert len(body["input_references"]) == 2
+        assert body["input_references"][0]["image_url"]["url"].startswith("data:image/jpeg;base64,")
+        assert "blue shirt" in body["prompt"]
+        assert "upper-body" in body["prompt"]
+
+    async def test_all_models_failing_raises(self, tmp_path, enabled, monkeypatch):
+        person = tmp_path / "person.jpg"
+        person.write_bytes(_jpeg())
+        real_client = httpx.AsyncClient
+        monkeypatch.setattr(
+            svc.httpx,
+            "AsyncClient",
+            lambda **kw: real_client(
+                transport=httpx.MockTransport(lambda r: httpx.Response(200, json={"data": []})),
+                **kw,
+            ),
+        )
+        with pytest.raises(svc.TryOnGenerationError):
+            await svc.generate_image(person, [svc.GarmentInput(person, "x")], "upper_body")
+
+    def test_outfit_prompt_lists_layers(self):
+        prompt = svc.build_prompt(
+            "full_body",
+            [svc.GarmentInput(None, "jeans"), svc.GarmentInput(None, "white shirt")],
+        )
+        assert "image 2: jeans; image 3: white shirt" in prompt
+        assert "images 2 to 3" in prompt
+
+
+def test_session_maker_is_the_app_one():
+    from app.database import async_session_maker
+
+    assert tryon_api.session_maker is async_session_maker

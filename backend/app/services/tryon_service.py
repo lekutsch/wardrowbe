@@ -1,0 +1,499 @@
+"""Virtual try-on: dresses a person photo in a garment or a whole outfit with an image model.
+
+The photos here show a person's face and body, so they live under STORAGE_PATH/tryon/<user_id>/
+and are served only to their owner (or through a URL signed for that exact file), never through
+the family-visible /images route.
+"""
+
+import asyncio
+import base64
+import hashlib
+import hmac
+import io
+import logging
+import shutil
+import time
+import uuid
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+import httpx
+from PIL import Image, ImageOps
+from sqlalchemy import and_, func, select, update
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.config import get_settings
+from app.models.item import ClothingItem
+from app.models.outfit import Outfit, OutfitItem
+from app.models.tryon import TryOn, TryOnCategory, TryOnStatus
+from app.models.user import User
+from app.services.image_service import ImageService
+from app.utils.errors import Coded
+from app.utils.garment_vocabulary import ITEM_ROLE
+
+logger = logging.getLogger(__name__)
+
+TRYON_DIR = "tryon"
+PERSON_MAX_SIDE = 1536
+GARMENT_MAX_SIDE = 1024
+MAX_ACTIVE_PER_USER = 2
+URL_EXPIRY_SECONDS = 3600
+
+# Layering order for a whole outfit: what goes on first comes first. Shoes, socks, tights,
+# ties and accessories are skipped, as in Wardrowbe Cloud.
+ROLE_LAYER_ORDER = {
+    "bottom": 0,
+    "full_body": 1,
+    "suit": 1,
+    "base_top": 2,
+    "mid_layer": 3,
+    "outer_layer": 4,
+}
+SUPPORTED_ASPECT_RATIOS = {
+    "1:1": 1.0,
+    "2:3": 2 / 3,
+    "3:2": 3 / 2,
+    "3:4": 3 / 4,
+    "4:3": 4 / 3,
+    "4:5": 4 / 5,
+    "5:4": 5 / 4,
+    "9:16": 9 / 16,
+    "16:9": 16 / 9,
+}
+CATEGORY_REGION = {
+    TryOnCategory.upper_body: "upper-body clothing (tops, shirts, sweaters, jackets)",
+    TryOnCategory.lower_body: "lower-body clothing (trousers, jeans, skirts, shorts)",
+    TryOnCategory.full_body: "clothing",
+}
+
+
+class TryOnDisabledError(Coded, RuntimeError):
+    code = "TRYON_DISABLED"
+
+
+class TryOnLimitError(Coded, RuntimeError):
+    code = "TRYON_DAILY_LIMIT"
+
+
+class TryOnBusyError(Coded, RuntimeError):
+    code = "TRYON_BUSY"
+
+
+class TryOnNothingToWearError(Coded, ValueError):
+    code = "TRYON_NOTHING_TO_WEAR"
+
+
+class TryOnGenerationError(Coded, RuntimeError):
+    code = "TRYON_GENERATION_FAILED"
+
+
+@dataclass
+class GarmentInput:
+    path: Path
+    label: str
+
+
+# --------------------------------------------------------------------------- files and URLs
+
+
+def _storage() -> Path:
+    return Path(get_settings().storage_path)
+
+
+def user_dir(user_id: uuid.UUID) -> Path:
+    path = _storage() / TRYON_DIR / str(user_id)
+    path.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+def absolute(relative_path: str) -> Path:
+    return _storage() / relative_path
+
+
+def _new_relative_path(user_id: uuid.UUID, kind: str) -> str:
+    stamp = datetime.now(UTC).strftime("%Y%m%d_%H%M%S")
+    return f"{TRYON_DIR}/{user_id}/{kind}_{stamp}_{uuid.uuid4().hex[:10]}.jpg"
+
+
+def _encode_jpeg(image: Image.Image, max_side: int, quality: int = 90) -> bytes:
+    image = ImageOps.exif_transpose(image)
+    if image.mode != "RGB":
+        background = Image.new("RGB", image.size, (255, 255, 255))
+        rgba = image.convert("RGBA")
+        background.paste(rgba, mask=rgba.split()[-1])
+        image = background
+    image.thumbnail((max_side, max_side), Image.Resampling.LANCZOS)
+    out = io.BytesIO()
+    image.save(out, format="JPEG", quality=quality, optimize=True)
+    return out.getvalue()
+
+
+def store_upload(user_id: uuid.UUID, data: bytes, filename: str, kind: str) -> str:
+    """Validates an uploaded photo, normalises it to a JPEG and returns its relative path."""
+    ext = Path(filename or "photo.jpg").suffix.lower() or ".jpg"
+    image = ImageService()._open_bounded(data, ext)
+    try:
+        jpeg = _encode_jpeg(image, PERSON_MAX_SIDE)
+    finally:
+        image.close()
+    relative = _new_relative_path(user_id, kind)
+    user_dir(user_id)
+    absolute(relative).write_bytes(jpeg)
+    return relative
+
+
+def copy_file(user_id: uuid.UUID, relative_source: str, kind: str) -> str:
+    relative = _new_relative_path(user_id, kind)
+    user_dir(user_id)
+    shutil.copyfile(absolute(relative_source), absolute(relative))
+    return relative
+
+
+def delete_files(*relative_paths: str | None) -> None:
+    root = (_storage() / TRYON_DIR).resolve()
+    for relative in relative_paths:
+        if not relative:
+            continue
+        path = absolute(relative).resolve()
+        # Only ever delete inside tryon/, whatever a row says.
+        if path.is_relative_to(root):
+            path.unlink(missing_ok=True)
+
+
+def _signing_key() -> bytes:
+    return hmac.new(
+        get_settings().secret_key.encode(), b"tryon-url-signing", hashlib.sha256
+    ).digest()
+
+
+def _signature(relative_path: str, expires: int) -> str:
+    message = f"{relative_path}:{expires}".encode()
+    return hmac.new(_signing_key(), message, hashlib.sha256).hexdigest()[:32]
+
+
+def signed_url(relative_path: str | None) -> str | None:
+    """A URL for <img> tags, valid for an hour and only for this one file."""
+    if not relative_path:
+        return None
+    expires = int(time.time()) + URL_EXPIRY_SECONDS
+    # relative_path is tryon/<user_id>/<file>; the route is /try-on/files/<user_id>/<file>.
+    tail = relative_path.removeprefix(f"{TRYON_DIR}/")
+    return f"/api/v1/try-on/files/{tail}?expires={expires}&sig={_signature(relative_path, expires)}"
+
+
+def verify_url(relative_path: str, expires: str | None, signature: str | None) -> bool:
+    if not expires or not signature:
+        return False
+    try:
+        expiry = int(expires)
+    except ValueError:
+        return False
+    if time.time() > expiry:
+        return False
+    return hmac.compare_digest(signature, _signature(relative_path, expiry))
+
+
+# --------------------------------------------------------------------------- outfit selection
+
+
+def tryable_items(items: list[ClothingItem]) -> tuple[list[ClothingItem], list[ClothingItem]]:
+    """Splits an outfit into the pieces an image model can dress (in layering order) and the rest."""
+    wearable = [i for i in items if ITEM_ROLE.get(i.type) in ROLE_LAYER_ORDER]
+    skipped = [i for i in items if ITEM_ROLE.get(i.type) not in ROLE_LAYER_ORDER]
+    wearable.sort(key=lambda i: ROLE_LAYER_ORDER[ITEM_ROLE[i.type]])
+    return wearable, skipped
+
+
+def category_for_items(items: list[ClothingItem]) -> TryOnCategory:
+    roles = {ITEM_ROLE.get(i.type) for i in items}
+    if roles & {"full_body", "suit"} or (
+        roles & {"bottom"} and roles & {"base_top", "mid_layer", "outer_layer"}
+    ):
+        return TryOnCategory.full_body
+    if roles <= {"bottom"}:
+        return TryOnCategory.lower_body
+    return TryOnCategory.upper_body
+
+
+def garment_label(item: ClothingItem) -> str:
+    parts = [item.primary_color, item.type.replace("-", " ")]
+    label = " ".join(p for p in parts if p)
+    return f"{label} ({item.name})" if item.name else label
+
+
+async def load_outfit_items(db: AsyncSession, user_id: uuid.UUID, outfit_id: uuid.UUID):
+    outfit = await db.scalar(
+        select(Outfit).where(and_(Outfit.id == outfit_id, Outfit.user_id == user_id))
+    )
+    if outfit is None:
+        return None
+    rows = await db.execute(
+        select(ClothingItem)
+        .join(OutfitItem, OutfitItem.item_id == ClothingItem.id)
+        .where(OutfitItem.outfit_id == outfit_id)
+        .order_by(OutfitItem.position)
+    )
+    return list(rows.scalars())
+
+
+# --------------------------------------------------------------------------- limits
+
+
+async def used_last_24h(db: AsyncSession, user_id: uuid.UUID) -> int:
+    since = datetime.now(UTC) - timedelta(hours=24)
+    return int(
+        await db.scalar(
+            select(func.count())
+            .select_from(TryOn)
+            .where(
+                and_(
+                    TryOn.user_id == user_id,
+                    TryOn.created_at >= since,
+                    TryOn.status != TryOnStatus.failed,
+                )
+            )
+        )
+        or 0
+    )
+
+
+def models() -> list[str]:
+    return [m.strip() for m in get_settings().ai_tryon_model.split(",") if m.strip()]
+
+
+def is_enabled() -> bool:
+    settings = get_settings()
+    return bool(models()) and bool(settings.ai_base_url) and settings.ai_internal_enabled
+
+
+async def check_can_start(db: AsyncSession, user: User) -> None:
+    if not is_enabled():
+        raise TryOnDisabledError("Virtual try-on is not set up on this server")
+    await expire_stale(db, user.id)
+    active = await db.scalar(
+        select(func.count())
+        .select_from(TryOn)
+        .where(
+            and_(
+                TryOn.user_id == user.id,
+                TryOn.status.in_([TryOnStatus.pending, TryOnStatus.processing]),
+            )
+        )
+    )
+    if (active or 0) >= MAX_ACTIVE_PER_USER:
+        raise TryOnBusyError("Wait until your current try-ons are finished")
+    limit = get_settings().tryon_daily_limit
+    if await used_last_24h(db, user.id) >= limit:
+        raise TryOnLimitError(f"Daily try-on limit of {limit} reached", limit=limit)
+
+
+def stale_after() -> timedelta:
+    # Every model may use its full timeout, plus time to queue and save.
+    return timedelta(seconds=get_settings().tryon_timeout * max(1, len(models())) + 120)
+
+
+async def expire_stale(db: AsyncSession, user_id: uuid.UUID) -> None:
+    """Fails try-ons whose generation died with the server (a restart or an update)."""
+    cutoff = datetime.now(UTC) - stale_after()
+    await db.execute(
+        update(TryOn)
+        .where(
+            and_(
+                TryOn.user_id == user_id,
+                TryOn.status.in_([TryOnStatus.pending, TryOnStatus.processing]),
+                TryOn.created_at < cutoff,
+            )
+        )
+        .values(status=TryOnStatus.failed, error="Interrupted. Please try again.")
+    )
+    await db.flush()
+
+
+# --------------------------------------------------------------------------- generation
+
+
+def build_prompt(category: str, garments: list[GarmentInput]) -> str:
+    region = CATEGORY_REGION.get(TryOnCategory(category), "clothing")
+    if len(garments) == 1:
+        wear = f"the garment shown in image 2 ({garments[0].label})"
+    else:
+        listed = "; ".join(f"image {n + 2}: {g.label}" for n, g in enumerate(garments))
+        wear = (
+            "all the garments shown in images 2 to "
+            f"{len(garments) + 1}, layered in this order from inside to outside ({listed})"
+        )
+    return (
+        "Virtual try-on. Image 1 is a photo of a real person. "
+        f"Create a photorealistic photo of exactly this person wearing {wear}. "
+        f"Replace only their {region} with the garment"
+        f"{'s' if len(garments) > 1 else ''}; keep any other clothing they wear unchanged. "
+        "Keep the same face, identity, skin tone, hair, body shape, pose, hands, background, "
+        "lighting, camera angle and framing as image 1. "
+        "Reproduce each garment faithfully: its exact colour, pattern, fabric, texture, cut, "
+        "length, buttons, zips, prints and logos, fitted naturally to the body with realistic "
+        "folds and shadows. Do not add other people, text, borders or watermarks."
+    )
+
+
+def aspect_ratio_for(width: int, height: int) -> str:
+    ratio = width / height if height else 1.0
+    return min(SUPPORTED_ASPECT_RATIOS, key=lambda k: abs(SUPPORTED_ASPECT_RATIOS[k] - ratio))
+
+
+def _data_url(path: Path, max_side: int) -> str:
+    with Image.open(path) as image:
+        jpeg = _encode_jpeg(image, max_side)
+    return "data:image/jpeg;base64," + base64.b64encode(jpeg).decode()
+
+
+def _provider_error(response: httpx.Response) -> str:
+    try:
+        body = response.json()
+        error = body.get("error") if isinstance(body, dict) else None
+        if isinstance(error, dict) and error.get("message"):
+            return str(error["message"])[:300]
+    except ValueError:
+        pass
+    return f"HTTP {response.status_code}"
+
+
+async def _image_from_response(client: httpx.AsyncClient, body: dict) -> bytes:
+    data = body.get("data") if isinstance(body, dict) else None
+    if not data:
+        raise TryOnGenerationError("The image model returned no image")
+    first = data[0]
+    if first.get("b64_json"):
+        return base64.b64decode(first["b64_json"])
+    url = first.get("url")
+    if isinstance(url, str) and url.startswith("data:"):
+        return base64.b64decode(url.split(",", 1)[1])
+    if isinstance(url, str) and url.startswith("https://"):
+        download = await client.get(url)
+        download.raise_for_status()
+        return download.content
+    raise TryOnGenerationError("The image model returned no image")
+
+
+async def generate_image(
+    person: Path, garments: list[GarmentInput], category: str
+) -> tuple[bytes, str]:
+    """Calls the configured image models in order and returns (JPEG bytes, model id)."""
+    settings = get_settings()
+    with Image.open(person) as image:
+        aspect = aspect_ratio_for(*image.size)
+    payload_base = {
+        "prompt": build_prompt(category, garments),
+        "n": 1,
+        "aspect_ratio": aspect,
+        "input_references": [
+            {"type": "image_url", "image_url": {"url": _data_url(person, PERSON_MAX_SIDE)}},
+            *(
+                {"type": "image_url", "image_url": {"url": _data_url(g.path, GARMENT_MAX_SIDE)}}
+                for g in garments
+            ),
+        ],
+    }
+    headers = {"Content-Type": "application/json"}
+    if settings.ai_api_key:
+        headers["Authorization"] = f"Bearer {settings.ai_api_key}"
+    url = settings.ai_base_url.rstrip("/") + "/images"
+
+    errors: list[str] = []
+    async with httpx.AsyncClient(timeout=settings.tryon_timeout) as client:
+        for model in models():
+            try:
+                response = await client.post(
+                    url, json={**payload_base, "model": model}, headers=headers
+                )
+                if response.status_code >= 400:
+                    errors.append(f"{model}: {_provider_error(response)}")
+                    continue
+                raw = await _image_from_response(client, response.json())
+                with Image.open(io.BytesIO(raw)) as result:
+                    result.load()
+                    return _encode_jpeg(result, 2048, quality=92), model
+            except (httpx.HTTPError, ValueError, OSError, TryOnGenerationError) as e:
+                errors.append(f"{model}: {e}"[:300])
+    logger.warning("Try-on generation failed: %s", " | ".join(errors))
+    raise TryOnGenerationError(errors[-1] if errors else "No image model configured")
+
+
+async def run(tryon_id: uuid.UUID, session_maker) -> None:
+    """Generates one try-on. Runs as a background task, with its own database session."""
+    started = time.monotonic()
+    async with session_maker() as db:
+        tryon = await db.get(TryOn, tryon_id)
+        if tryon is None or tryon.status != TryOnStatus.pending:
+            return
+        tryon.status = TryOnStatus.processing
+        await db.commit()
+
+        try:
+            garments = await _garment_inputs(db, tryon)
+            if not garments:
+                raise TryOnNothingToWearError("None of the garments can be tried on")
+            jpeg, model = await generate_image(
+                absolute(tryon.person_image_path), garments, tryon.category
+            )
+            relative = _new_relative_path(tryon.user_id, "result")
+            user_dir(tryon.user_id)
+            absolute(relative).write_bytes(jpeg)
+            # The try-on may have been deleted while it was generating.
+            current = await db.scalar(
+                select(TryOn.status)
+                .where(TryOn.id == tryon_id)
+                .execution_options(populate_existing=True)
+            )
+            if current != TryOnStatus.processing:
+                delete_files(relative)
+                return
+            tryon.result_image_path = relative
+            tryon.model = model
+            tryon.status = TryOnStatus.completed
+        except Exception as e:  # noqa: BLE001 - every failure must end the try-on
+            logger.exception("Try-on %s failed", tryon_id)
+            await db.rollback()
+            tryon = await db.get(TryOn, tryon_id)
+            if tryon is None:
+                return
+            tryon.status = TryOnStatus.failed
+            tryon.error = str(e)[:500] or e.__class__.__name__
+        tryon.duration_ms = int((time.monotonic() - started) * 1000)
+        tryon.completed_at = datetime.now(UTC)
+        await db.commit()
+
+
+async def _garment_inputs(db: AsyncSession, tryon: TryOn) -> list[GarmentInput]:
+    if tryon.garment_image_path:
+        label = (tryon.garments[0].get("label") if tryon.garments else None) or "garment"
+        return [GarmentInput(absolute(tryon.garment_image_path), label)]
+    ids = [uuid.UUID(i) for i in tryon.item_ids]
+    if not ids:
+        return []
+    rows = await db.execute(
+        select(ClothingItem).where(
+            and_(ClothingItem.id.in_(ids), ClothingItem.user_id == tryon.user_id)
+        )
+    )
+    by_id = {item.id: item for item in rows.scalars()}
+    images = ImageService()
+    inputs = []
+    for item_id in ids:
+        item = by_id.get(item_id)
+        if item is None:
+            continue
+        path = images.get_image_path(item.image_path)
+        if path.exists():
+            inputs.append(GarmentInput(path, garment_label(item)))
+    return inputs
+
+
+# Background tasks are referenced here so the event loop can't garbage-collect them mid-run.
+_tasks: set[asyncio.Task] = set()
+
+
+def start(tryon_id: uuid.UUID, session_maker) -> None:
+    task = asyncio.create_task(run(tryon_id, session_maker))
+    _tasks.add(task)
+    task.add_done_callback(_tasks.discard)
