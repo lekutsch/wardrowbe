@@ -234,7 +234,7 @@ export default function WardrobeReviewPage() {
             <DialogTitle>{t('reason.title')}</DialogTitle>
             <DialogDescription>{t('reason.body')}</DialogDescription>
           </DialogHeader>
-          <div className="grid gap-2">
+          <div className="grid grid-cols-1 gap-2">
             {LET_GO_REASONS.map((reason) => (
               <Button
                 key={reason}

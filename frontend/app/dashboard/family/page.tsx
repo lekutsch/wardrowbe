@@ -104,7 +104,7 @@ function NoFamilyView() {
         </p>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2 max-w-2xl">
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 max-w-2xl">
         <Card className={mode === 'create' ? 'ring-2 ring-primary' : ''}>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">

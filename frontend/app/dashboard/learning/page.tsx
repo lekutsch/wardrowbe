@@ -74,7 +74,7 @@ function StatCard({
 function LoadingSkeleton() {
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
         {[1, 2, 3, 4].map((i) => (
           <Card key={i}>
             <CardHeader className="pb-2">
@@ -87,7 +87,7 @@ function LoadingSkeleton() {
           </Card>
         ))}
       </div>
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <Card>
           <CardHeader>
             <Skeleton className="h-5 w-32" />
@@ -421,7 +421,7 @@ export default function LearningPage() {
       ) : (
         <>
           {/* Stats Cards */}
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
             <StatCard
               title={t('stats.feedbackGiven')}
               value={profile.feedback_count}
@@ -472,7 +472,7 @@ export default function LearningPage() {
                 </Button>
               </CardHeader>
               <CardContent>
-                <div className="grid gap-3 md:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                   {insights.map((insight) => (
                     <InsightCard
                       key={insight.id}
@@ -485,7 +485,7 @@ export default function LearningPage() {
             </Card>
           )}
 
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {/* Color Preferences */}
             <Card>
               <CardHeader>
@@ -563,7 +563,7 @@ export default function LearningPage() {
                 <CardDescription>{t('bestCombinations.description')}</CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
                   {best_pairs.map((pair, index) => (
                     <ItemPairCard key={index} pair={pair} />
                   ))}
@@ -583,7 +583,7 @@ export default function LearningPage() {
                 <CardDescription>{t('occasionPatterns.description')}</CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
                   {profile.occasion_patterns.map((pattern) => (
                     <div key={pattern.occasion} className="p-4 rounded-lg bg-muted/50">
                       <div className="flex items-center justify-between mb-2">
@@ -625,7 +625,7 @@ export default function LearningPage() {
                 <CardDescription>{t('weatherPreferences.description')}</CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
                   {profile.weather_preferences.map((pref) => (
                     <div key={pref.weather_type} className="p-4 rounded-lg bg-muted/50 text-center">
                       <div className="text-2xl mb-1">

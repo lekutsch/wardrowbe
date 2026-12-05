@@ -18,7 +18,13 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     title: 'Kleidy Minogue',
-    statusBarStyle: 'default',
+    // iOS 26 sizes an installed web app wrongly with the opaque "default" status bar: the page
+    // thinks the screen is taller than it is, so the bottom nav and the end of every page and
+    // dialog sit off screen (WebKit bug 316008). With black-translucent the page fills the whole
+    // screen and the layout keeps itself clear of the status bar and home indicator through the
+    // safe-area insets. iOS reads this when the app is added to the Home Screen, so an existing
+    // icon has to be removed and added again to pick it up.
+    statusBarStyle: 'black-translucent',
   },
   icons: {
     icon: [
@@ -39,6 +45,12 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   userScalable: false,
+  // Lets env(safe-area-inset-*) report the notch, Dynamic Island and home indicator.
+  viewportFit: 'cover',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
+    { media: '(prefers-color-scheme: dark)', color: '#0a0a0a' },
+  ],
 };
 
 export default async function RootLayout({
@@ -53,6 +65,8 @@ export default async function RootLayout({
     <html lang={locale} dir={LOCALE_METADATA[locale as SupportedLocale]?.dir ?? 'ltr'} suppressHydrationWarning>
       <body className={`${inter.variable} font-sans`}>
         <NextIntlClientProvider messages={messages} locale={locale}>
+          {/* Backdrop for the iOS status bar, whose text is always white in an installed app. */}
+          <div aria-hidden="true" className="status-bar-backdrop" />
           <Providers>{children}</Providers>
         </NextIntlClientProvider>
       </body>

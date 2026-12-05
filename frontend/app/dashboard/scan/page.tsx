@@ -226,7 +226,7 @@ function ScanCard({ scan, onDelete }: { scan: Scan; onDelete: () => void }) {
   const format = useFormatter();
   return (
     <Card data-testid="scan-card">
-      <CardContent className="grid gap-4 p-4 sm:grid-cols-[180px_1fr]">
+      <CardContent className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-[180px_1fr]">
         <div className="space-y-2">
           <div className="mx-auto aspect-square w-40 overflow-hidden rounded-lg bg-muted sm:w-full">
             {scan.image_url && (

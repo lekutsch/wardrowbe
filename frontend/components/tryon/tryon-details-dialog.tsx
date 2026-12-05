@@ -78,7 +78,7 @@ export function TryOnDetailsDialog({ tryOn, onOpenChange, onRetry }: TryOnDetail
   return (
     <>
       <Dialog open onOpenChange={onOpenChange}>
-        <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-lg">
+        <DialogContent className="max-h-dialog overflow-y-auto sm:max-w-lg">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               {t('details.title')}
