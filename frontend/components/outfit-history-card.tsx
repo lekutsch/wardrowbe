@@ -16,7 +16,7 @@ import { toast } from 'sonner';
 import { OutfitStatusIcon } from '@/components/outfit-status';
 import { useAcceptOutfit, useRejectOutfit, type Outfit, type WoreInsteadItem } from '@/lib/hooks/use-outfits';
 import { useOccasionLabel, useTypeLabel } from '@/lib/hooks/use-translated-constants';
-import { SourceBadge } from '@/components/shared/source-badge';
+import { OutfitTags } from '@/components/outfits/outfit-tags';
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 import { StarRatingDisplay } from '@/components/shared/star-rating';
@@ -60,7 +60,7 @@ export function OutfitHistoryCard({ outfit, onFeedback, onPreview }: OutfitHisto
       <CardContent className="p-3 flex flex-col flex-1">
         {/* Header with source badge and status */}
         <div className="flex items-center justify-between mb-2">
-          <SourceBadge source={outfit.source} />
+          <OutfitTags outfit={outfit} />
           <div className="flex items-center gap-1.5">
             <Badge variant="secondary" className="capitalize text-xs">
               {occasionLabel(outfit.occasion)}

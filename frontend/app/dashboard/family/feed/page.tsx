@@ -17,7 +17,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useCurrentFamilyMember, useFamily } from '@/lib/hooks/use-family';
 import { useFamilyOutfits, type Outfit } from '@/lib/hooks/use-outfits';
 import { useOccasionLabel, useTypeLabel } from '@/lib/hooks/use-translated-constants';
-import { SourceBadge } from '@/components/shared/source-badge';
+import { OutfitTags } from '@/components/outfits/outfit-tags';
 import { FamilyRatingForm, FamilyRatingsDisplay } from '@/components/family-ratings';
 import { OutfitPreviewDialog } from '@/components/outfit-preview-dialog';
 import Image from 'next/image';
@@ -60,7 +60,7 @@ function FeedOutfitCard({
         {/* Header */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <SourceBadge source={outfit.source} />
+            <OutfitTags outfit={outfit} />
             <Badge variant="secondary" className="capitalize text-xs">
               {occasionLabel(outfit.occasion)}
             </Badge>

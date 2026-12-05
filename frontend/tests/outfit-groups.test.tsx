@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, render, renderHook, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { OutfitCard } from '@/components/outfits/outfit-card'
+import { OutfitTags } from '@/components/outfits/outfit-tags'
 import { api } from '@/lib/api'
 import { queryKeys } from '@/lib/hooks/query-keys'
 import { useBulkDeleteOutfits } from '@/lib/hooks/use-outfits'
@@ -44,6 +45,13 @@ describe('one outfit, several tags', () => {
     render(<OutfitCard outfit={card} />)
 
     expect(screen.getByText('lookbook')).toBeInTheDocument()
+    expect(screen.getByText('worn')).toBeInTheDocument()
+    expect(screen.getByText('ai')).toBeInTheDocument()
+  })
+
+  it('gives history and family cards the same tags as the list', () => {
+    render(<OutfitTags outfit={card} />)
+
     expect(screen.getByText('worn')).toBeInTheDocument()
     expect(screen.getByText('ai')).toBeInTheDocument()
   })
