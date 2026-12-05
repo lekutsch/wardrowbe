@@ -18,9 +18,9 @@ const group: OutfitGroupInfo = {
   representative_id: 'lookbook',
   tags: ['lookbook', 'worn', 'ai'],
   members: [
-    { id: 'lookbook', tags: ['lookbook'], scheduled_for: null, worn_at: null, matches_filter: false },
-    { id: 'wear', tags: ['worn'], scheduled_for: '2026-12-05', worn_at: '2026-12-05', matches_filter: true },
-    { id: 'ai', tags: ['ai'], scheduled_for: '2026-12-04', worn_at: null, matches_filter: false },
+    { id: 'lookbook', tags: ['lookbook'], source: 'manual', occasion: 'casual', status: 'pending', scheduled_for: null, worn_at: null, matches_filter: false },
+    { id: 'wear', tags: ['worn'], source: 'manual', occasion: 'casual', status: 'pending', scheduled_for: '2026-12-05', worn_at: '2026-12-05', matches_filter: true },
+    { id: 'ai', tags: ['ai'], source: 'on_demand', occasion: 'casual', status: 'accepted', scheduled_for: '2026-12-04', worn_at: null, matches_filter: false },
   ],
   wear_count: 1,
   last_worn: '2026-12-05',
@@ -62,7 +62,7 @@ describe('one outfit, several tags', () => {
   it('keeps the card while some of its records remain', async () => {
     vi.mocked(api.post).mockResolvedValue({ deleted: 1, failed: 0 })
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    const key = queryKeys.outfits.infinite({ group_same_items: true }, 24)
+    const key = queryKeys.outfits.infinite({ group: 'outfit' }, 24)
     client.setQueryData(key, {
       pages: [{ outfits: [card], total: 1, page: 1, page_size: 24, has_more: false }],
       pageParams: [1],

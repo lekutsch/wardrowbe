@@ -83,3 +83,25 @@ describe('buildCalendarIndicators', () => {
     expect(map.size).toBe(0);
   });
 });
+
+describe('grouped calendar cards', () => {
+  it('counts every record of a day card, so a worn suggestion keeps its dot', () => {
+    const card = {
+      id: 'wear',
+      scheduled_for: '2026-12-05',
+      source: 'manual',
+      occasion: 'casual',
+      group: {
+        members: [
+          { id: 'wear', scheduled_for: '2026-12-05', source: 'manual', occasion: 'casual' },
+          { id: 'ai', scheduled_for: '2026-12-05', source: 'scheduled', occasion: 'casual' },
+        ],
+      },
+    } as unknown as Outfit
+
+    expect(buildCalendarIndicators([card]).get('2026-12-05')).toEqual({
+      scheduled: true,
+      onDemand: true,
+    })
+  })
+})

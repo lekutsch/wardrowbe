@@ -109,7 +109,7 @@ const EMPTY_KEYS: Record<FilterChip, string> = {
 
 function chipToFilters(chip: FilterChip, search: string, occasions: string[]): OutfitFilters {
   // One card per outfit: records with the same items show once, with all their tags.
-  const filters: OutfitFilters = { group_same_items: true };
+  const filters: OutfitFilters = { group: 'outfit' };
   if (search) filters.search = search;
   if (search && occasions.length > 0) filters.occasions = occasions;
   switch (chip) {
@@ -358,7 +358,7 @@ function OutfitsPageContent() {
 
   const getBulkParams = (): BulkOutfitOperationParams => {
     if (selection.mode === 'all') {
-      const { group_same_items: _grouped, ...recordFilters } = filters;
+      const { group: _grouped, ...recordFilters } = filters;
       return {
         select_all: true,
         // Every record of an excluded card stays, whichever tag it carries.
