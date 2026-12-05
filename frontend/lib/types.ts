@@ -372,9 +372,14 @@ export type OutfitTag =
   | 'external'
   | 'replacement';
 
+export type OutfitGroupScope = 'outfit' | 'day';
+
 export interface OutfitGroupMember {
   id: string;
   tags: OutfitTag[];
+  source: OutfitSource;
+  occasion: string;
+  status: OutfitStatus;
   scheduled_for: string | null;
   worn_at: string | null;
   matches_filter: boolean;

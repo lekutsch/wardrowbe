@@ -1,10 +1,15 @@
 """One outfit, many tags.
 
 The app stores one row per use of a look: an AI suggestion, its lookbook copy and each
-day it was worn are separate outfits with the same items. The outfit list shows them as one
-card: the rows with the same set of items form a group, and the group carries the tags of
-all its rows. Nothing is merged in the database, so wear history and the calendar keep
-their dated rows.
+day it was worn are separate outfits with the same items. Every view that lists outfits
+asks for them grouped, in one of two scopes:
+
+- SCOPE_OUTFIT (Outfits list): all rows with the same set of items are one card.
+- SCOPE_DAY (calendars, history, family feed): rows with the same items on the same day
+  are one card, so an AI suggestion and the wear of it that day show once.
+
+A group carries the tags of all its rows. Nothing is merged in the database, so wear
+history keeps its dated rows; grouping happens only when a list is read.
 
 Removing a tag deletes the rows that carry only that tag. A row that also carries another
 tag (an AI suggestion that was itself marked worn, for example) is never deleted that way,
@@ -38,6 +43,10 @@ TAG_STUDIO = "studio"
 TAG_PAIRING = "pairing"
 TAG_EXTERNAL = "external"
 TAG_REPLACEMENT = "replacement"
+
+SCOPE_OUTFIT = "outfit"
+SCOPE_DAY = "day"
+SCOPES = (SCOPE_OUTFIT, SCOPE_DAY)
 
 # Display order of a group's tags.
 TAG_ORDER = [TAG_LOOKBOOK, TAG_WORN, TAG_AI, TAG_STUDIO, TAG_PAIRING, TAG_EXTERNAL, TAG_REPLACEMENT]
@@ -96,6 +105,7 @@ class OutfitGroup:
     key: tuple
     member_ids: list[UUID]
     latest: datetime
+    scope: str = SCOPE_OUTFIT
     members: list[Outfit] = field(default_factory=list)
     matched_ids: set[UUID] = field(default_factory=set)
 
@@ -108,10 +118,16 @@ class OutfitGroup:
 
     @property
     def representative(self) -> Outfit:
-        # The lookbook copy carries the name and has the wear list, so it opens the card.
-        templates = [m for m in self.members if m.scheduled_for is None]
-        pool = templates or self.members
-        return max(pool, key=lambda m: (m.created_at, str(m.id)))
+        """The row that opens the card.
+
+        Outfit scope: the lookbook copy, which carries the name and the wear list.
+        Day scope: the wear, because that is what happened on the day.
+        """
+        if self.scope == SCOPE_DAY:
+            pool = [m for m in self.members if is_worn(m)]
+        else:
+            pool = [m for m in self.members if m.scheduled_for is None]
+        return max(pool or self.members, key=lambda m: (m.created_at, str(m.id)))
 
     @property
     def wear_dates(self) -> list[date]:
@@ -121,34 +137,40 @@ class OutfitGroup:
         )
 
 
-async def _item_sets(db: AsyncSession, user_id: UUID) -> dict[UUID, tuple]:
+async def _item_sets(db: AsyncSession, user_id: UUID, scope: str) -> dict[UUID, tuple]:
     """Every outfit of the user with the key of its group and its creation time."""
+    if scope not in SCOPES:
+        raise ValueError(f"unknown grouping scope {scope}")
     rows = await db.execute(
-        select(Outfit.id, Outfit.created_at, OutfitItem.item_id)
+        select(Outfit.id, Outfit.created_at, Outfit.scheduled_for, OutfitItem.item_id)
         .outerjoin(OutfitItem, OutfitItem.outfit_id == Outfit.id)
         .where(Outfit.user_id == user_id)
     )
     items: dict[UUID, set[UUID]] = defaultdict(set)
-    created: dict[UUID, datetime] = {}
-    for outfit_id, created_at, item_id in rows.all():
-        created[outfit_id] = created_at
+    info: dict[UUID, tuple[datetime, date | None]] = {}
+    for outfit_id, created_at, scheduled_for, item_id in rows.all():
+        info[outfit_id] = (created_at, scheduled_for)
         if item_id is not None:
             items[outfit_id].add(item_id)
     result: dict[UUID, tuple] = {}
-    for outfit_id, created_at in created.items():
+    for outfit_id, (created_at, scheduled_for) in info.items():
         item_ids = items.get(outfit_id)
         # An outfit without items matches nothing else.
         key = tuple(sorted(str(i) for i in item_ids)) if item_ids else ("outfit", str(outfit_id))
+        if scope == SCOPE_DAY:
+            key = (str(scheduled_for), *key)
         result[outfit_id] = (key, created_at)
     return result
 
 
-def _build_groups(item_sets: dict[UUID, tuple]) -> dict[tuple, OutfitGroup]:
+def _build_groups(item_sets: dict[UUID, tuple], scope: str) -> dict[tuple, OutfitGroup]:
     groups: dict[tuple, OutfitGroup] = {}
     for outfit_id, (key, created_at) in item_sets.items():
         group = groups.get(key)
         if group is None:
-            groups[key] = OutfitGroup(key=key, member_ids=[outfit_id], latest=created_at)
+            groups[key] = OutfitGroup(
+                key=key, member_ids=[outfit_id], latest=created_at, scope=scope
+            )
         else:
             group.member_ids.append(outfit_id)
             if created_at > group.latest:
@@ -179,14 +201,21 @@ async def _load_members(db: AsyncSession, groups: list[OutfitGroup]) -> None:
 
 
 async def list_groups(
-    db: AsyncSession, filters: OutfitListFilters, page: int, page_size: int
+    db: AsyncSession,
+    filters: OutfitListFilters,
+    page: int,
+    page_size: int,
+    scope: str = SCOPE_OUTFIT,
 ) -> tuple[list[OutfitGroup], int]:
-    """Groups with at least one row matching the filters, newest activity first."""
+    """Groups with at least one row matching the filters, newest activity first.
+
+    A group keeps all its rows as members, also the ones the filters leave out, so the
+    card shows every tag; matched_ids says which rows the filters picked.
+    """
     matched = set(await OutfitService(db).get_ids_by_filter(filters))
+    item_sets = await _item_sets(db, filters.user_id, scope)
     groups = [
-        g
-        for g in _build_groups(await _item_sets(db, filters.user_id)).values()
-        if matched.intersection(g.member_ids)
+        g for g in _build_groups(item_sets, scope).values() if matched.intersection(g.member_ids)
     ]
     groups.sort(key=lambda g: (g.latest, g.key), reverse=True)
     total = len(groups)
@@ -198,11 +227,12 @@ async def list_groups(
 
 
 async def get_group(db: AsyncSession, user_id: UUID, outfit_id: UUID) -> OutfitGroup | None:
-    item_sets = await _item_sets(db, user_id)
+    """The outfit-scope group of one row: the outfit as the Outfits list shows it."""
+    item_sets = await _item_sets(db, user_id, SCOPE_OUTFIT)
     entry = item_sets.get(outfit_id)
     if entry is None:
         return None
-    group = _build_groups(item_sets)[entry[0]]
+    group = _build_groups(item_sets, SCOPE_OUTFIT)[entry[0]]
     group.matched_ids = set(group.member_ids)
     await _load_members(db, [group])
     return group
@@ -255,6 +285,9 @@ async def remove_tag(db: AsyncSession, user_id: UUID, outfit_id: UUID, tag: str)
 
 
 __all__ = [
+    "SCOPES",
+    "SCOPE_DAY",
+    "SCOPE_OUTFIT",
     "TAG_ORDER",
     "LastTagError",
     "OutfitGroup",

@@ -14,14 +14,18 @@ export interface DayIndicators {
 export function buildCalendarIndicators(outfits: Outfit[]): Map<string, DayIndicators> {
   const map = new Map<string, DayIndicators>();
 
-  outfits.forEach((outfit) => {
-    const dateKey = outfit.scheduled_for;
-    if (!dateKey || outfit.occasion === 'pairing') return;
+  // A grouped card stands for several records of the day; each one counts.
+  type DayRecord = { scheduled_for: string | null; occasion: string; source: OutfitSource };
+  const records = outfits.flatMap((outfit): DayRecord[] => outfit.group?.members ?? [outfit]);
+
+  records.forEach((record) => {
+    const dateKey = record.scheduled_for;
+    if (!dateKey || record.occasion === 'pairing') return;
 
     const entry = map.get(dateKey) ?? { scheduled: false, onDemand: false };
-    if (outfit.source === 'scheduled') {
+    if (record.source === 'scheduled') {
       entry.scheduled = true;
-    } else if (ON_DEMAND_SOURCES.includes(outfit.source)) {
+    } else if (ON_DEMAND_SOURCES.includes(record.source)) {
       entry.onDemand = true;
     }
     map.set(dateKey, entry);
