@@ -359,6 +359,33 @@ export interface Outfit {
   family_rating_count: number | null;
   is_starter_suggestion: boolean;
   created_at: string;
+  // Set when the list groups records with the same items into one outfit.
+  group?: OutfitGroupInfo | null;
+}
+
+export type OutfitTag =
+  | 'lookbook'
+  | 'worn'
+  | 'ai'
+  | 'studio'
+  | 'pairing'
+  | 'external'
+  | 'replacement';
+
+export interface OutfitGroupMember {
+  id: string;
+  tags: OutfitTag[];
+  scheduled_for: string | null;
+  worn_at: string | null;
+  matches_filter: boolean;
+}
+
+export interface OutfitGroupInfo {
+  representative_id: string;
+  tags: OutfitTag[];
+  members: OutfitGroupMember[];
+  wear_count: number;
+  last_worn: string | null;
 }
 
 export interface SuggestRequest {

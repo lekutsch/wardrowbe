@@ -28,6 +28,7 @@ import { useOccasionsMatching } from '@/lib/hooks/use-translated-constants';
 import { useUserToday } from '@/lib/hooks/use-user';
 import { useAiUiEnabled } from '@/lib/hooks/use-features';
 import { GRID_PAGE_SIZE } from '@/lib/pagination';
+import { recordIdsForCards } from '@/lib/outfit-groups';
 
 interface MonthRef {
   year: number;
@@ -107,7 +108,8 @@ const EMPTY_KEYS: Record<FilterChip, string> = {
 };
 
 function chipToFilters(chip: FilterChip, search: string, occasions: string[]): OutfitFilters {
-  const filters: OutfitFilters = {};
+  // One card per outfit: records with the same items show once, with all their tags.
+  const filters: OutfitFilters = { group_same_items: true };
   if (search) filters.search = search;
   if (search && occasions.length > 0) filters.occasions = occasions;
   switch (chip) {
@@ -356,13 +358,15 @@ function OutfitsPageContent() {
 
   const getBulkParams = (): BulkOutfitOperationParams => {
     if (selection.mode === 'all') {
+      const { group_same_items: _grouped, ...recordFilters } = filters;
       return {
         select_all: true,
-        excluded_ids: Array.from(selection.excludedIds),
-        filters,
+        // Every record of an excluded card stays, whichever tag it carries.
+        excluded_ids: recordIdsForCards(outfits, selection.excludedIds, false),
+        filters: recordFilters,
       };
     }
-    return { outfit_ids: Array.from(selection.selectedIds) };
+    return { outfit_ids: recordIdsForCards(outfits, selection.selectedIds, chip !== 'all') };
   };
 
   const handleBulkDelete = async () => {

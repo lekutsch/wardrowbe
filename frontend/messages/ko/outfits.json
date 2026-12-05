@@ -35,6 +35,7 @@
   "cards": {
     "ai": "AI",
     "external": "외부",
+    "lookbook": "룩북",
     "lookbookTemplate": "룩북 템플릿",
     "outfitFallback": "{occasion} 코디",
     "pairing": "페어링",
@@ -58,6 +59,7 @@
     "backToOutfits": "코디 목록으로",
     "deleteConfirm": "이 코디를 삭제하시겠어요? 되돌릴 수 없어요.",
     "deleteError": "삭제 실패",
+    "deleteGroupConfirm": "이 코디를 모든 태그와 함께 삭제할까요? 착용 기록과 캘린더를 포함한 기록 {count}개가 삭제되며 되돌릴 수 없어요.",
     "deleted": "코디가 삭제되었어요",
     "items": "아이템 ({count})",
     "lookbookTemplate": "룩북 템플릿",
@@ -172,5 +174,13 @@
   "totalCount": "총 {count}개",
   "viewCalendar": "캘린더",
   "viewList": "목록",
-  "viewToggle": "보기 전환"
+  "viewToggle": "보기 전환",
+  "tags": {
+    "title": "태그",
+    "remove": "{tag} 태그 없애기",
+    "removeConfirm": "'{tag}' 태그를 없앨까요? 코디와 다른 태그는 그대로 남아요.",
+    "removeWornConfirm": "'{tag}' 태그를 없앨까요? 기록과 캘린더에서 착용 기록 {count}개가 삭제돼요. 코디와 다른 태그는 그대로 남아요.",
+    "removed": "태그를 없앴어요",
+    "removeError": "태그를 없애지 못했어요"
+  }
 }

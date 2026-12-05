@@ -35,6 +35,7 @@
   "cards": {
     "ai": "KI",
     "external": "Extern",
+    "lookbook": "Lookbook",
     "lookbookTemplate": "Lookbook-Vorlage",
     "outfitFallback": "{occasion}-Outfit",
     "pairing": "Kombination",
@@ -58,6 +59,7 @@
     "backToOutfits": "Zurück zu den Outfits",
     "deleteConfirm": "Dieses Outfit löschen? Das kann nicht rückgängig gemacht werden.",
     "deleteError": "Löschen fehlgeschlagen",
+    "deleteGroupConfirm": "Dieses Outfit mit allen Tags löschen? Damit werden {count} Einträge gelöscht, auch Trage-Verlauf und Kalendereinträge. Das kann nicht rückgängig gemacht werden.",
     "deleted": "Outfit gelöscht",
     "items": "Stücke ({count})",
     "lookbookTemplate": "Lookbook-Vorlage",
@@ -172,5 +174,13 @@
   "totalCount": "{count} insgesamt",
   "viewCalendar": "Kalender",
   "viewList": "Liste",
-  "viewToggle": "Ansicht wechseln"
+  "viewToggle": "Ansicht wechseln",
+  "tags": {
+    "title": "Tags",
+    "remove": "Tag {tag} entfernen",
+    "removeConfirm": "Tag „{tag}“ entfernen? Das Outfit und seine anderen Tags bleiben.",
+    "removeWornConfirm": "Tag „{tag}“ entfernen? Damit {count, plural, one {wird # Trage-Eintrag} other {werden # Trage-Einträge}} aus Verlauf und Kalender gelöscht. Das Outfit und seine anderen Tags bleiben.",
+    "removed": "Tag entfernt",
+    "removeError": "Tag konnte nicht entfernt werden"
+  }
 }

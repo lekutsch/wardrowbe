@@ -1,0 +1,261 @@
+"""One outfit per set of items, with the tags of all its records (Outfits → All)."""
+
+from datetime import date, timedelta
+from uuid import uuid4
+
+import pytest
+import pytest_asyncio
+from httpx import AsyncClient
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models.item import ClothingItem, ItemStatus
+from app.models.outfit import Outfit, OutfitItem, OutfitSource, OutfitStatus, UserFeedback
+from app.models.user import User
+from app.services.studio_service import StudioService
+
+URL = "/api/v1/outfits"
+
+
+@pytest_asyncio.fixture
+async def items(db_session: AsyncSession, test_user: User) -> list[ClothingItem]:
+    result = []
+    for item_type in ["t-shirt", "jeans", "sneakers", "jacket"]:
+        item = ClothingItem(
+            id=uuid4(),
+            user_id=test_user.id,
+            type=item_type,
+            image_path=f"test/{item_type}.jpg",
+            status=ItemStatus.ready,
+            primary_color="blue",
+            wear_count=0,
+            wears_since_wash=0,
+            needs_wash=False,
+        )
+        db_session.add(item)
+        result.append(item)
+    await db_session.commit()
+    return result
+
+
+async def _ai_suggestion(
+    db: AsyncSession, user: User, item_ids, worn: bool = False, days_ago: int = 1
+) -> Outfit:
+    outfit = Outfit(
+        user_id=user.id,
+        occasion="casual",
+        scheduled_for=date.today() - timedelta(days=days_ago),
+        status=OutfitStatus.accepted,
+        source=OutfitSource.on_demand,
+    )
+    db.add(outfit)
+    await db.flush()
+    for pos, item_id in enumerate(item_ids):
+        db.add(OutfitItem(outfit_id=outfit.id, item_id=item_id, position=pos))
+    if worn:
+        db.add(UserFeedback(outfit_id=outfit.id, accepted=True, worn_at=outfit.scheduled_for))
+    await db.commit()
+    return outfit
+
+
+async def _michaels_case(db: AsyncSession, user: User, items) -> tuple[Outfit, Outfit, Outfit]:
+    """AI suggestion → Save to Lookbook → Wear today: three records, one outfit."""
+    ai = await _ai_suggestion(db, user, [i.id for i in items[:3]])
+    studio = StudioService(db)
+    template = await studio.clone_to_lookbook(user, ai.id, name="Blue weekend")
+    await db.commit()
+    wear = await studio.wear_today(user, template.id, scheduled_for=date.today())
+    await db.commit()
+    return ai, template, wear
+
+
+async def _count(db: AsyncSession, user: User) -> int:
+    return (
+        await db.execute(select(func.count()).select_from(Outfit).where(Outfit.user_id == user.id))
+    ).scalar_one()
+
+
+@pytest.mark.asyncio
+async def test_same_items_show_as_one_outfit_with_all_tags(
+    client: AsyncClient, db_session, test_user, auth_headers, items
+):
+    ai, template, wear = await _michaels_case(db_session, test_user, items)
+
+    response = await client.get(URL, params={"group_same_items": True}, headers=auth_headers)
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["total"] == 1
+    [card] = body["outfits"]
+    assert card["id"] == str(template.id)  # the lookbook copy opens the card
+    assert card["group"]["tags"] == ["lookbook", "worn", "ai"]
+    assert {m["id"] for m in card["group"]["members"]} == {
+        str(ai.id),
+        str(template.id),
+        str(wear.id),
+    }
+    assert card["group"]["wear_count"] == 1
+    assert card["group"]["last_worn"] == date.today().isoformat()
+
+
+@pytest.mark.asyncio
+async def test_ungrouped_list_is_unchanged(
+    client: AsyncClient, db_session, test_user, auth_headers, items
+):
+    await _michaels_case(db_session, test_user, items)
+
+    response = await client.get(URL, headers=auth_headers)
+
+    assert response.json()["total"] == 3
+    assert all(o["group"] is None for o in response.json()["outfits"])
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("params", "matching_tag"),
+    [
+        ({"is_lookbook": True}, "lookbook"),
+        ({"is_lookbook": False, "worn": True}, "worn"),
+        ({"source": "scheduled,on_demand"}, "ai"),
+    ],
+)
+async def test_tag_chips_find_the_outfit_and_mark_matching_records(
+    client: AsyncClient, db_session, test_user, auth_headers, items, params, matching_tag
+):
+    await _michaels_case(db_session, test_user, items)
+
+    response = await client.get(
+        URL, params={**params, "group_same_items": True}, headers=auth_headers
+    )
+
+    body = response.json()
+    assert body["total"] == 1
+    members = body["outfits"][0]["group"]["members"]
+    matching = [m for m in members if m["matches_filter"]]
+    assert len(matching) == 1
+    assert matching_tag in matching[0]["tags"]
+
+
+@pytest.mark.asyncio
+async def test_chip_without_matching_record_hides_the_outfit(
+    client: AsyncClient, db_session, test_user, auth_headers, items
+):
+    await _michaels_case(db_session, test_user, items)
+
+    response = await client.get(
+        URL, params={"is_replacement": True, "group_same_items": True}, headers=auth_headers
+    )
+
+    assert response.json()["total"] == 0
+
+
+@pytest.mark.asyncio
+async def test_different_items_stay_separate_and_pages_count_outfits(
+    client: AsyncClient, db_session, test_user, auth_headers, items
+):
+    await _michaels_case(db_session, test_user, items)
+    await _ai_suggestion(db_session, test_user, [items[0].id, items[3].id], days_ago=3)
+
+    first = await client.get(
+        URL, params={"group_same_items": True, "page_size": 1}, headers=auth_headers
+    )
+    second = await client.get(
+        URL, params={"group_same_items": True, "page_size": 1, "page": 2}, headers=auth_headers
+    )
+
+    assert first.json()["total"] == 2
+    assert first.json()["has_more"] is True
+    ids = {first.json()["outfits"][0]["id"], second.json()["outfits"][0]["id"]}
+    assert len(ids) == 2
+
+
+@pytest.mark.asyncio
+async def test_removing_lookbook_keeps_the_outfit_and_its_wear_history(
+    client: AsyncClient, db_session, test_user, auth_headers, items
+):
+    ai, template, wear = await _michaels_case(db_session, test_user, items)
+    template_id, wear_id, ai_id = template.id, wear.id, ai.id
+
+    response = await client.post(
+        f"{URL}/{template_id}/tags/remove", json={"tag": "lookbook"}, headers=auth_headers
+    )
+
+    assert response.status_code == 200
+    group = response.json()
+    assert group["tags"] == ["worn", "ai"]
+    assert {m["id"] for m in group["members"]} == {str(ai_id), str(wear_id)}
+    db_session.expire_all()
+    assert await db_session.get(Outfit, template_id) is None
+    kept = await db_session.get(Outfit, wear_id)
+    assert kept is not None
+    feedback = (
+        await db_session.execute(select(UserFeedback).where(UserFeedback.outfit_id == wear_id))
+    ).scalar_one()
+    assert feedback.worn_at == date.today()
+    assert await db_session.get(Outfit, ai_id) is not None
+
+
+@pytest.mark.asyncio
+async def test_a_tag_on_a_worn_record_is_not_removed_alone(
+    client: AsyncClient, db_session, test_user, auth_headers, items
+):
+    """An AI suggestion that was itself marked worn: removing AI must not erase the wear."""
+    ai = await _ai_suggestion(db_session, test_user, [i.id for i in items[:3]], worn=True)
+    template = await StudioService(db_session).clone_to_lookbook(test_user, ai.id, name="Look")
+    await db_session.commit()
+    before = await _count(db_session, test_user)
+
+    response = await client.post(
+        f"{URL}/{template.id}/tags/remove", json={"tag": "ai"}, headers=auth_headers
+    )
+
+    assert response.status_code == 409
+    assert response.json()["error_code"] == "OUTFIT_TAG_SHARED"
+    assert await _count(db_session, test_user) == before
+
+
+@pytest.mark.asyncio
+async def test_the_last_tag_is_not_removed(
+    client: AsyncClient, db_session, test_user, auth_headers, items
+):
+    ai = await _ai_suggestion(db_session, test_user, [i.id for i in items[:2]])
+
+    response = await client.post(
+        f"{URL}/{ai.id}/tags/remove", json={"tag": "ai"}, headers=auth_headers
+    )
+
+    assert response.status_code == 409
+    assert response.json()["error_code"] == "OUTFIT_LAST_TAG"
+    assert await _count(db_session, test_user) == 1
+
+
+@pytest.mark.asyncio
+async def test_unknown_tag_and_foreign_outfit_are_refused(
+    client: AsyncClient, db_session, test_user, auth_headers, items
+):
+    ai = await _ai_suggestion(db_session, test_user, [i.id for i in items[:2]])
+
+    missing_tag = await client.post(
+        f"{URL}/{ai.id}/tags/remove", json={"tag": "lookbook"}, headers=auth_headers
+    )
+    foreign = await client.post(
+        f"{URL}/{uuid4()}/tags/remove", json={"tag": "ai"}, headers=auth_headers
+    )
+
+    assert missing_tag.status_code == 404
+    assert missing_tag.json()["error_code"] == "OUTFIT_TAG_NOT_FOUND"
+    assert foreign.status_code == 404
+    assert await _count(db_session, test_user) == 1
+
+
+@pytest.mark.asyncio
+async def test_group_endpoint_lists_the_records_of_one_outfit(
+    client: AsyncClient, db_session, test_user, auth_headers, items
+):
+    ai, template, wear = await _michaels_case(db_session, test_user, items)
+
+    response = await client.get(f"{URL}/{wear.id}/group", headers=auth_headers)
+
+    assert response.status_code == 200
+    assert response.json()["representative_id"] == str(template.id)
+    assert response.json()["tags"] == ["lookbook", "worn", "ai"]

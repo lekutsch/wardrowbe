@@ -49,7 +49,13 @@ async function invalidatedKeys<V>(
 
 const ITEM_ONLY = [['items'], ['item', 'i1']]
 const ITEM_AND_OUTFITS = [['items'], ['item', 'i1'], ['outfits'], ['calendarOutfits']]
-const OUTFIT_LISTS = [['outfits'], ['calendarOutfits'], ['pendingOutfits'], ['analytics']]
+const OUTFIT_LISTS = [
+  ['outfits'],
+  ['calendarOutfits'],
+  ['pendingOutfits'],
+  ['analytics'],
+  ['outfit-group'],
+]
 const ITEM_WEAR = [['items'], ['item', 'i1'], ['wear-stats', 'i1'], ['wear-history', 'i1']]
 const EVERY_ITEM_WEAR = [['items'], ['item'], ['wear-stats'], ['wear-history']]
 const OUTFIT_AND_LISTS = [
@@ -58,6 +64,7 @@ const OUTFIT_AND_LISTS = [
   ['calendarOutfits'],
   ['pendingOutfits'],
   ['analytics'],
+  ['outfit-group'],
 ]
 
 describe('mutation cache invalidation', () => {

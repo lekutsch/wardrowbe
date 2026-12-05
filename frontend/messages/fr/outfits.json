@@ -35,6 +35,7 @@
   "cards": {
     "ai": "IA",
     "external": "Externe",
+    "lookbook": "Lookbook",
     "lookbookTemplate": "Modèle de lookbook",
     "outfitFallback": "Tenue {occasion}",
     "pairing": "Association",
@@ -58,6 +59,7 @@
     "backToOutfits": "Retour aux tenues",
     "deleteConfirm": "Supprimer cette tenue ? Cette action est irréversible.",
     "deleteError": "Échec de la suppression",
+    "deleteGroupConfirm": "Supprimer cette tenue avec toutes ses étiquettes ? Cela supprime {count} entrées, y compris l'historique de port et le calendrier. Action irréversible.",
     "deleted": "Tenue supprimée",
     "items": "Articles ({count})",
     "lookbookTemplate": "Modèle de lookbook",
@@ -172,5 +174,13 @@
   "totalCount": "{count} au total",
   "viewCalendar": "Calendrier",
   "viewList": "Liste",
-  "viewToggle": "Changer de vue"
+  "viewToggle": "Changer de vue",
+  "tags": {
+    "title": "Étiquettes",
+    "remove": "Retirer l'étiquette {tag}",
+    "removeConfirm": "Retirer l'étiquette « {tag} » ? La tenue et ses autres étiquettes restent.",
+    "removeWornConfirm": "Retirer l'étiquette « {tag} » ? Cela supprime {count, plural, one {# port} other {# ports}} de votre historique et de votre calendrier. La tenue et ses autres étiquettes restent.",
+    "removed": "Étiquette retirée",
+    "removeError": "Impossible de retirer l'étiquette"
+  }
 }

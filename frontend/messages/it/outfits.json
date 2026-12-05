@@ -35,6 +35,7 @@
   "cards": {
     "ai": "IA",
     "external": "Esterno",
+    "lookbook": "Lookbook",
     "lookbookTemplate": "Modello lookbook",
     "outfitFallback": "Outfit {occasion}",
     "pairing": "Abbinamento",
@@ -58,6 +59,7 @@
     "backToOutfits": "Torna agli outfit",
     "deleteConfirm": "Eliminare questo outfit? Questa azione non può essere annullata.",
     "deleteError": "Eliminazione fallita",
+    "deleteGroupConfirm": "Eliminare questo outfit con tutti i tag? Verranno eliminate {count} voci, comprese cronologia e calendario. Non si può annullare.",
     "deleted": "Outfit eliminato",
     "items": "Capi ({count})",
     "lookbookTemplate": "Modello lookbook",
@@ -172,5 +174,13 @@
   "totalCount": "{count} totali",
   "viewCalendar": "Calendario",
   "viewList": "Elenco",
-  "viewToggle": "Cambia vista"
+  "viewToggle": "Cambia vista",
+  "tags": {
+    "title": "Tag",
+    "remove": "Togli il tag {tag}",
+    "removeConfirm": "Togliere il tag \"{tag}\"? L'outfit e gli altri tag restano.",
+    "removeWornConfirm": "Togliere il tag \"{tag}\"? Verranno eliminati {count, plural, one {# utilizzo} other {# utilizzi}} da cronologia e calendario. L'outfit e gli altri tag restano.",
+    "removed": "Tag tolto",
+    "removeError": "Impossibile togliere il tag"
+  }
 }

@@ -35,6 +35,7 @@
   "cards": {
     "ai": "AI",
     "external": "外部",
+    "lookbook": "ルックブック",
     "lookbookTemplate": "ルックブック",
     "outfitFallback": "{occasion}コーデ",
     "pairing": "ペアリング",
@@ -58,6 +59,7 @@
     "backToOutfits": "コーデ一覧に戻る",
     "deleteConfirm": "このコーデを削除しますか？この操作は取り消せません。",
     "deleteError": "削除に失敗しました",
+    "deleteGroupConfirm": "このコーデをすべてのタグごと削除しますか？着用履歴とカレンダーを含む{count}件の記録が削除され、元に戻せません。",
     "deleted": "コーデを削除しました",
     "items": "アイテム（{count}）",
     "lookbookTemplate": "ルックブック",
@@ -172,5 +174,13 @@
   "totalCount": "合計 {count}",
   "viewCalendar": "カレンダー",
   "viewList": "リスト",
-  "viewToggle": "表示切替"
+  "viewToggle": "表示切替",
+  "tags": {
+    "title": "タグ",
+    "remove": "タグ「{tag}」を外す",
+    "removeConfirm": "タグ「{tag}」を外しますか？コーデとほかのタグは残ります。",
+    "removeWornConfirm": "タグ「{tag}」を外しますか？履歴とカレンダーから着用記録が{count}件削除されます。コーデとほかのタグは残ります。",
+    "removed": "タグを外しました",
+    "removeError": "タグを外せませんでした"
+  }
 }

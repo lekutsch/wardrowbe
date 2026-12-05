@@ -25,7 +25,16 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { SourceBadge } from '@/components/shared/source-badge';
 import { LineageCard } from '@/components/shared/lineage-card';
 import { CloneToLookbookDialog } from '@/components/shared/clone-to-lookbook-dialog';
-import { useDeleteOutfit, useOutfit, useOutfits } from '@/lib/hooks/use-outfits';
+import { OutfitTagBadge, useOutfitTagLabel } from '@/components/outfits/outfit-tag-badge';
+import {
+  useBulkDeleteOutfits,
+  useDeleteOutfit,
+  useOutfit,
+  useOutfitGroup,
+  useOutfits,
+  useRemoveOutfitTag,
+  type OutfitTag,
+} from '@/lib/hooks/use-outfits';
 import { useWearToday } from '@/lib/hooks/use-studio';
 import { useUserToday } from '@/lib/hooks/use-user';
 import { useOutfitTitle } from '@/lib/hooks/use-outfit-title';
@@ -47,6 +56,10 @@ export default function OutfitDetailPage() {
 
   const { data: outfit, isLoading } = useOutfit(outfitId);
   const deleteMutation = useDeleteOutfit();
+  const deleteGroupMutation = useBulkDeleteOutfits();
+  const { data: group } = useOutfitGroup(outfitId);
+  const removeTagMutation = useRemoveOutfitTag();
+  const tagLabel = useOutfitTagLabel();
   const wearTodayMutation = useWearToday(outfitId ?? '');
   const getUserToday = useUserToday();
 
@@ -81,7 +94,43 @@ export default function OutfitDetailPage() {
     }
   };
 
+  // Opened from its card, the outfit is every record with the same items, so deleting it
+  // deletes all of them. Opened from one day (for example the calendar), only that day goes.
+  const groupIds = group?.members.map((m) => m.id) ?? [];
+  const deletesGroup = groupIds.length > 1 && group?.representative_id === outfit.id;
+
+  const handleRemoveTag = async (tag: OutfitTag) => {
+    if (!group) return;
+    const wornCount = group.members.filter((m) => m.tags.includes('worn')).length;
+    const message =
+      tag === 'worn'
+        ? t('tags.removeWornConfirm', { tag: tagLabel(tag), count: wornCount })
+        : t('tags.removeConfirm', { tag: tagLabel(tag) });
+    if (!confirm(message)) return;
+    try {
+      const remaining = await removeTagMutation.mutateAsync({ outfitId: outfit.id, tag });
+      toast.success(t('tags.removed'));
+      if (!remaining.members.some((m) => m.id === outfit.id)) {
+        router.replace(`/dashboard/outfits/${remaining.representative_id}`);
+      }
+    } catch (error) {
+      toast.error(describeError(error, t('tags.removeError')));
+    }
+  };
+
   const handleDelete = async () => {
+    if (deletesGroup) {
+      if (!confirm(t('detail.deleteGroupConfirm', { count: groupIds.length }))) return;
+      try {
+        const result = await deleteGroupMutation.mutateAsync({ outfit_ids: groupIds });
+        if (result.failed > 0) throw new Error('partial delete');
+        toast.success(t('detail.deleted'));
+        router.push('/dashboard/outfits');
+      } catch (error) {
+        toast.error(describeError(error, t('detail.deleteError')));
+      }
+      return;
+    }
     if (!confirm(t('detail.deleteConfirm'))) return;
     try {
       await deleteMutation.mutateAsync(outfit.id);
@@ -150,6 +199,28 @@ export default function OutfitDetailPage() {
         )}
 
       </div>
+
+      {group && group.tags.length > 0 && (
+        <Card>
+          <CardContent className="p-4">
+            <h2 className="text-sm font-semibold text-muted-foreground mb-3 uppercase tracking-wide">
+              {t('tags.title')}
+            </h2>
+            <div className="flex flex-wrap gap-2">
+              {group.tags.map((tag) => (
+                <OutfitTagBadge
+                  key={tag}
+                  tag={tag}
+                  size="md"
+                  onRemove={group.tags.length > 1 ? () => handleRemoveTag(tag) : undefined}
+                  removeLabel={t('tags.remove', { tag: tagLabel(tag) })}
+                  disabled={removeTagMutation.isPending}
+                />
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       <LineageCard outfit={outfit} />
 
@@ -221,7 +292,7 @@ export default function OutfitDetailPage() {
           variant="outline"
           className="text-destructive hover:text-destructive"
           onClick={handleDelete}
-          disabled={deleteMutation.isPending}
+          disabled={deleteMutation.isPending || deleteGroupMutation.isPending}
         >
           <Trash2 className="h-4 w-4 mr-2" />
           {tc('delete')}
