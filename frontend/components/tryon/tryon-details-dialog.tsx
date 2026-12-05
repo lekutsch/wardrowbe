@@ -116,7 +116,7 @@ export function TryOnDetailsDialog({ tryOn, onOpenChange, onRetry }: TryOnDetail
                 <img
                   src={tryOn.person_image_url}
                   alt={t('details.original')}
-                  className={cn('mx-auto max-h-[60dvh] w-auto max-w-full object-contain', isRunning(tryOn) && 'opacity-60')}
+                  className={cn('mx-auto max-h-[80dvh] w-auto max-w-full object-contain', isRunning(tryOn) && 'opacity-60')}
                 />
               )}
               <div className="absolute inset-x-0 bottom-0 flex items-center gap-2 bg-black/60 p-3 text-sm text-white">

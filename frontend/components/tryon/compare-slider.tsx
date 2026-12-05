@@ -13,8 +13,8 @@ interface CompareSliderProps {
   className?: string;
 }
 
-// Tallest the frame may get: 60% of the visible screen (vh where dvh is unsupported).
-const MAX_HEIGHT = '60dvh';
+// Tallest the frame may get: 80% of the visible screen (vh where dvh is unsupported).
+const MAX_HEIGHT = '80dvh';
 
 /** Before/after comparison: drag (or use the arrow keys) to reveal the original on the left. */
 export function CompareSlider({
@@ -44,7 +44,7 @@ export function CompareSlider({
       data-testid="compare-slider"
       className={cn(
         // pan-y: a vertical swipe on the photo scrolls the page or dialog; only a sideways drag
-        // moves the slider. The frame is capped at 60% of the screen height (width follows the
+        // moves the slider. The frame is capped at 80% of the screen height (width follows the
         // photo's shape), so there is always room above and below it to scroll.
         'relative mx-auto cursor-ew-resize touch-pan-y select-none overflow-hidden rounded-xl bg-muted',
         className
