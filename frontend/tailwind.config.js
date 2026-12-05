@@ -18,8 +18,7 @@ module.exports = {
     extend: {
       fontFamily: {
         // Inter carries no CJK glyphs, so zh/ja/ko fall through to fonts shipped with the OS.
-        // Bundling Noto CJK instead would add megabytes and make the Docker build depend on
-        // reaching Google Fonts, which a self-hosted build cannot assume.
+        // Bundling Noto CJK instead would add megabytes to every page load.
         sans: [
           'var(--font-inter)',
           'ui-sans-serif',
