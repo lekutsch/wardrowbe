@@ -9,6 +9,7 @@ from httpx import AsyncClient
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.family import Family
 from app.models.item import ClothingItem, ItemStatus
 from app.models.outfit import Outfit, OutfitItem, OutfitSource, OutfitStatus, UserFeedback
 from app.models.user import User
@@ -81,7 +82,7 @@ async def test_same_items_show_as_one_outfit_with_all_tags(
 ):
     ai, template, wear = await _michaels_case(db_session, test_user, items)
 
-    response = await client.get(URL, params={"group_same_items": True}, headers=auth_headers)
+    response = await client.get(URL, params={"group": "outfit"}, headers=auth_headers)
 
     assert response.status_code == 200
     body = response.json()
@@ -124,9 +125,7 @@ async def test_tag_chips_find_the_outfit_and_mark_matching_records(
 ):
     await _michaels_case(db_session, test_user, items)
 
-    response = await client.get(
-        URL, params={**params, "group_same_items": True}, headers=auth_headers
-    )
+    response = await client.get(URL, params={**params, "group": "outfit"}, headers=auth_headers)
 
     body = response.json()
     assert body["total"] == 1
@@ -143,7 +142,7 @@ async def test_chip_without_matching_record_hides_the_outfit(
     await _michaels_case(db_session, test_user, items)
 
     response = await client.get(
-        URL, params={"is_replacement": True, "group_same_items": True}, headers=auth_headers
+        URL, params={"is_replacement": True, "group": "outfit"}, headers=auth_headers
     )
 
     assert response.json()["total"] == 0
@@ -156,11 +155,9 @@ async def test_different_items_stay_separate_and_pages_count_outfits(
     await _michaels_case(db_session, test_user, items)
     await _ai_suggestion(db_session, test_user, [items[0].id, items[3].id], days_ago=3)
 
-    first = await client.get(
-        URL, params={"group_same_items": True, "page_size": 1}, headers=auth_headers
-    )
+    first = await client.get(URL, params={"group": "outfit", "page_size": 1}, headers=auth_headers)
     second = await client.get(
-        URL, params={"group_same_items": True, "page_size": 1, "page": 2}, headers=auth_headers
+        URL, params={"group": "outfit", "page_size": 1, "page": 2}, headers=auth_headers
     )
 
     assert first.json()["total"] == 2
@@ -259,3 +256,215 @@ async def test_group_endpoint_lists_the_records_of_one_outfit(
     assert response.status_code == 200
     assert response.json()["representative_id"] == str(template.id)
     assert response.json()["tags"] == ["lookbook", "worn", "ai"]
+
+
+# --- Calendars, history and the family feed group by day -------------------------------
+
+
+def _month(day: date) -> dict:
+    return {"date_from": day.replace(day=1).isoformat(), "date_to": day.isoformat()}
+
+
+@pytest.mark.asyncio
+async def test_calendar_shows_the_suggestion_and_its_wear_on_the_same_day_once(
+    client: AsyncClient, db_session, test_user, auth_headers, items
+):
+    """Michael's report: AI suggestion for today + Wear today were two calendar cards."""
+    ai = await _ai_suggestion(db_session, test_user, [i.id for i in items[:3]], days_ago=0)
+    studio = StudioService(db_session)
+    template = await studio.clone_to_lookbook(test_user, ai.id, name="Blue weekend")
+    await db_session.commit()
+    wear = await studio.wear_today(test_user, template.id, scheduled_for=date.today())
+    await db_session.commit()
+
+    response = await client.get(
+        URL, params={**_month(date.today()), "group": "day"}, headers=auth_headers
+    )
+
+    body = response.json()
+    assert body["total"] == 1
+    [card] = body["outfits"]
+    assert card["id"] == str(wear.id)  # the day's card opens the wear
+    assert card["group"]["tags"] == ["worn", "ai"]
+    assert {m["id"] for m in card["group"]["members"]} == {str(ai.id), str(wear.id)}
+    assert {m["source"] for m in card["group"]["members"]} == {"on_demand", "manual"}
+
+
+@pytest.mark.asyncio
+async def test_calendar_keeps_wears_on_different_days_apart(
+    client: AsyncClient, db_session, test_user, auth_headers, items
+):
+    ai, template, _ = await _michaels_case(db_session, test_user, items)
+    await StudioService(db_session).wear_today(
+        test_user, template.id, scheduled_for=date.today() - timedelta(days=2)
+    )
+    await db_session.commit()
+
+    response = await client.get(
+        URL,
+        params={
+            "date_from": (date.today() - timedelta(days=10)).isoformat(),
+            "date_to": date.today().isoformat(),
+            "group": "day",
+        },
+        headers=auth_headers,
+    )
+
+    days = sorted(o["scheduled_for"] for o in response.json()["outfits"])
+    # the AI suggestion (yesterday), and one wear each two days ago and today
+    assert days == sorted(
+        {
+            ai.scheduled_for.isoformat(),
+            (date.today() - timedelta(days=2)).isoformat(),
+            date.today().isoformat(),
+        }
+    )
+    assert all(len(o["group"]["members"]) == 1 for o in response.json()["outfits"])
+
+
+@pytest.mark.asyncio
+async def test_history_status_filter_still_finds_the_day(
+    client: AsyncClient, db_session, test_user, auth_headers, items
+):
+    ai = await _ai_suggestion(db_session, test_user, [i.id for i in items[:3]], days_ago=0)
+    template = await StudioService(db_session).clone_to_lookbook(test_user, ai.id, name="L")
+    await db_session.commit()
+    await StudioService(db_session).wear_today(test_user, template.id, date.today())
+    await db_session.commit()
+
+    response = await client.get(
+        URL,
+        params={**_month(date.today()), "status": "accepted", "group": "day"},
+        headers=auth_headers,
+    )
+
+    [card] = response.json()["outfits"]
+    matching = [m for m in card["group"]["members"] if m["matches_filter"]]
+    assert [m["id"] for m in matching] == [str(ai.id)]
+
+
+@pytest.mark.asyncio
+async def test_family_feed_groups_by_day_and_never_shows_the_lookbook(
+    client: AsyncClient, db_session, test_user, auth_headers
+):
+    family = Family(name="Fam", invite_code=f"GRP{uuid4().hex[:6]}", created_by=test_user.id)
+    db_session.add(family)
+    await db_session.flush()
+    test_user.family_id = family.id
+    member = User(
+        id=uuid4(),
+        external_id=f"member-{uuid4()}",
+        email=f"member-{uuid4()}@example.com",
+        display_name="Sister",
+        timezone="UTC",
+        is_active=True,
+        family_id=family.id,
+    )
+    db_session.add(member)
+    await db_session.flush()
+    clothes = []
+    for item_type in ["t-shirt", "jeans"]:
+        clothes.append(
+            ClothingItem(
+                id=uuid4(),
+                user_id=member.id,
+                type=item_type,
+                image_path=f"test/{item_type}.jpg",
+                status=ItemStatus.ready,
+                wear_count=0,
+                wears_since_wash=0,
+                needs_wash=False,
+            )
+        )
+    db_session.add_all(clothes)
+    await db_session.commit()
+    ai = await _ai_suggestion(db_session, member, [c.id for c in clothes], days_ago=0)
+    template = await StudioService(db_session).clone_to_lookbook(member, ai.id, name="Hers")
+    await db_session.commit()
+    await StudioService(db_session).wear_today(member, template.id, date.today())
+    await db_session.commit()
+
+    # Even when asked for the outfit scope, a family member's feed is grouped by day.
+    response = await client.get(
+        URL, params={"family_member_id": str(member.id), "group": "outfit"}, headers=auth_headers
+    )
+
+    body = response.json()
+    assert body["total"] == 1
+    member_ids = {m["id"] for m in body["outfits"][0]["group"]["members"]}
+    assert str(template.id) not in member_ids
+    assert body["outfits"][0]["group"]["tags"] == ["worn", "ai"]
+
+
+# --- The original flow, end to end over the API -----------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_suggest_save_wear_untag_delete_flow(
+    client: AsyncClient, db_session, test_user, auth_headers, items
+):
+    """Suggestion → Save to Lookbook → Wear today → remove Lookbook → delete the outfit."""
+    item_ids = [i.id for i in items[:3]]
+    ai = await _ai_suggestion(db_session, test_user, item_ids, days_ago=0)
+
+    saved = await client.post(
+        f"{URL}/{ai.id}/clone-to-lookbook", json={"name": "Blue weekend"}, headers=auth_headers
+    )
+    assert saved.status_code == 200
+    template_id = saved.json()["id"]
+    worn = await client.post(
+        f"{URL}/{template_id}/wear-today",
+        json={"scheduled_for": date.today().isoformat()},
+        headers=auth_headers,
+    )
+    assert worn.status_code == 200
+    wear_id = worn.json()["id"]
+
+    # The lookbook page still lists the wear of the template, record by record.
+    wears = await client.get(
+        URL, params={"cloned_from_outfit_id": template_id}, headers=auth_headers
+    )
+    assert [o["id"] for o in wears.json()["outfits"]] == [wear_id]
+
+    # List: one card, three tags. Calendar: one card for today, two tags.
+    listed = (await client.get(URL, params={"group": "outfit"}, headers=auth_headers)).json()
+    assert listed["total"] == 1 and listed["outfits"][0]["group"]["tags"] == [
+        "lookbook",
+        "worn",
+        "ai",
+    ]
+    day = (
+        await client.get(URL, params={**_month(date.today()), "group": "day"}, headers=auth_headers)
+    ).json()
+    assert day["total"] == 1 and day["outfits"][0]["group"]["tags"] == ["worn", "ai"]
+
+    # Wear counts on the items were recorded once, by the wear.
+    db_session.expire_all()
+    for item_id in item_ids:
+        assert (await db_session.get(ClothingItem, item_id)).wear_count == 1
+
+    # Remove Lookbook: the template goes, the wear and the suggestion stay.
+    removed = await client.post(
+        f"{URL}/{template_id}/tags/remove", json={"tag": "lookbook"}, headers=auth_headers
+    )
+    assert removed.status_code == 200
+    assert removed.json()["tags"] == ["worn", "ai"]
+    assert removed.json()["representative_id"] in {str(ai.id), wear_id}
+
+    # Delete the whole outfit, the way the outfit page does it.
+    members = [m["id"] for m in removed.json()["members"]]
+    deleted = await client.post(
+        f"{URL}/bulk/delete", json={"outfit_ids": members}, headers=auth_headers
+    )
+    assert deleted.json()["deleted"] == 2
+    assert await _count(db_session, test_user) == 0
+    # The clothes themselves are never touched.
+    for item_id in item_ids:
+        assert await db_session.get(ClothingItem, item_id) is not None
+
+
+@pytest.mark.asyncio
+async def test_unknown_group_scope_is_rejected(client: AsyncClient, auth_headers):
+    response = await client.get(URL, params={"group": "week"}, headers=auth_headers)
+
+    assert response.status_code == 422

@@ -9,7 +9,14 @@ import { useSession } from 'next-auth/react';
 import { api } from '@/lib/api';
 import { BulkBatchResponse, drainCursor } from '@/lib/bulk-batches';
 import { useSetTokenIfAvailable, applySessionToken } from '@/lib/hooks/use-session-token';
-import type { FamilyRating, Outfit, OutfitGroupInfo, OutfitStatus, OutfitTag } from '@/lib/types';
+import type {
+  FamilyRating,
+  Outfit,
+  OutfitGroupInfo,
+  OutfitGroupScope,
+  OutfitStatus,
+  OutfitTag,
+} from '@/lib/types';
 import { formatDateKey } from '@/lib/utils';
 import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE } from '@/lib/pagination';
 import { queryKeys } from '@/lib/hooks/query-keys';
@@ -49,8 +56,9 @@ export interface OutfitFilters {
   search?: string;
   occasions?: string[];
   cloned_from_outfit_id?: string;
-  // One entry per set of items, carrying the tags of all its records.
-  group_same_items?: boolean;
+  // One entry per look, carrying the tags of all its records. 'outfit' groups every record
+  // with the same items (Outfits list), 'day' only those on the same day (calendars, feeds).
+  group?: OutfitGroupScope;
 }
 
 export interface FeedbackData {
@@ -103,7 +111,7 @@ function outfitListParams(filters: OutfitFilters, page: number, pageSize: number
   if (filters.occasions?.length) params.occasions = filters.occasions.join(',');
   if (filters.cloned_from_outfit_id)
     params.cloned_from_outfit_id = filters.cloned_from_outfit_id;
-  if (filters.group_same_items) params.group_same_items = 'true';
+  if (filters.group) params.group = filters.group;
 
   return params;
 }
@@ -323,6 +331,8 @@ export function useCalendarOutfits(year: number, month: number, filters: OutfitF
     page_size: String(MAX_PAGE_SIZE),
     date_from,
     date_to,
+    // One card per day and look: a suggestion and its wear that day show once.
+    group: 'day',
   };
 
   if (filters.status) params.status = filters.status;
@@ -407,6 +417,7 @@ export function useFamilyOutfits(
     page: String(page),
     page_size: String(pageSize),
     family_member_id: memberId || '',
+    group: 'day',
   };
 
   return useQuery({

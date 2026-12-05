@@ -1,6 +1,6 @@
 import logging
 from datetime import date, datetime
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, status
@@ -34,6 +34,7 @@ from app.services.external_outfit_service import ExternalOutfitService
 from app.services.item_service import ItemService
 from app.services.learning_service import LearningService
 from app.services.outfit_groups import (
+    SCOPE_DAY,
     LastTagError,
     OutfitGroup,
     TagNotOnOutfitError,
@@ -171,6 +172,9 @@ class FamilyRatingResponse(BaseModel):
 class OutfitGroupMember(BaseModel):
     id: UUID
     tags: list[str]
+    source: str
+    occasion: str
+    status: str
     scheduled_for: date | None = None
     worn_at: date | None = None
     # Whether this record matched the list's filters; a chip's bulk delete removes only these.
@@ -478,6 +482,9 @@ def group_to_info(group: OutfitGroup) -> OutfitGroupInfo:
             OutfitGroupMember(
                 id=m.id,
                 tags=outfit_tags(m),
+                source=m.source.value,
+                occasion=m.occasion,
+                status=m.status.value,
                 scheduled_for=m.scheduled_for,
                 worn_at=m.feedback.worn_at if m.feedback else None,
                 matches_filter=m.id in group.matched_ids,
@@ -663,9 +670,12 @@ async def list_outfits(
     cloned_from_outfit_id: UUID | None = Query(
         None, description="Filter to wear instances of a specific template"
     ),
-    group_same_items: bool = Query(
-        False,
-        description="One entry per set of items, carrying the tags of all its records",
+    group: Literal["outfit", "day"] | None = Query(
+        None,
+        description=(
+            "One entry per look, carrying the tags of all its records: 'outfit' groups every "
+            "record with the same items, 'day' only those on the same day"
+        ),
     ),
 ) -> OutfitListResponse:
     service = OutfitService(db)
@@ -694,8 +704,13 @@ async def list_outfits(
         cloned_from_outfit_id=cloned_from_outfit_id,
     )
 
-    if group_same_items and family_member_id is None:
-        groups, total = await list_groups(db, filters, pagination.page, pagination.page_size)
+    if group is not None:
+        # A family member's outfits are shown by day only: an outfit-scope group would
+        # reach into their undated lookbook, which the family view does not show.
+        scope = SCOPE_DAY if family_member_id is not None else group
+        groups, total = await list_groups(
+            db, filters, pagination.page, pagination.page_size, scope=scope
+        )
         representatives = [g.representative for g in groups]
         wore_instead_map = await fetch_wore_instead_items_map(
             db, representatives, user_id=current_user.id

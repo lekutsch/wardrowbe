@@ -220,8 +220,8 @@ async def test_outfit_bulk_refuses_unknown_keys_and_deletes_nothing(
         (
             "/api/v1/outfits",
             BulkOutfitFilters,
-            # group_same_items only changes how matches are shown, not which records match.
-            {"page", "page_size", "family_member_id", "source_type", "group_same_items"},
+            # group only changes how matches are shown, not which records match.
+            {"page", "page_size", "family_member_id", "source_type", "group"},
         ),
     ],
 )
