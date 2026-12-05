@@ -610,3 +610,59 @@ class TestOffListStyleAlreadyOnTheItem:
     def test_the_check_accepts_values_the_item_already_has(self):
         cleaned = normalize_tag_edits({"season": ["Monsoon", "summer"]}, {"season": ["monsoon"]})
         assert cleaned == {"season": ["monsoon", "summer"]}
+
+
+class TestDescriptionEdits:
+    @pytest.mark.asyncio
+    async def test_a_person_can_rewrite_the_description(
+        self, client: AsyncClient, test_user, auth_headers, db_session: AsyncSession
+    ):
+        item = await _make_item(db_session, test_user, ai_description="A blue shirt.")
+
+        response = await _patch(
+            client, auth_headers, item.id, {"ai_description": "  My favourite linen shirt.  "}
+        )
+
+        assert response.status_code == 200
+        assert response.json()["ai_description"] == "My favourite linen shirt."
+        saved = await _reload(db_session, item.id)
+        assert saved.ai_description == "My favourite linen shirt."
+        assert saved.tags["user_edited_keys"] == ["ai_description"]
+
+    @pytest.mark.asyncio
+    async def test_resending_the_same_description_records_nothing(
+        self, client: AsyncClient, test_user, auth_headers, db_session: AsyncSession
+    ):
+        item = await _make_item(db_session, test_user, ai_description="A blue shirt.")
+
+        await _patch(client, auth_headers, item.id, {"ai_description": "A blue shirt."})
+
+        assert "user_edited_keys" not in (await _reload(db_session, item.id)).tags
+
+    @pytest.mark.asyncio
+    async def test_emptying_it_hands_it_back_to_the_ai(
+        self, client: AsyncClient, test_user, auth_headers, db_session: AsyncSession
+    ):
+        item = await _make_item(
+            db_session,
+            test_user,
+            ai_description="Mine.",
+            tags={"user_edited_keys": ["ai_description"]},
+        )
+
+        await _patch(client, auth_headers, item.id, {"ai_description": "   "})
+
+        saved = await _reload(db_session, item.id)
+        assert saved.ai_description is None
+        assert "user_edited_keys" not in saved.tags
+
+    @pytest.mark.asyncio
+    async def test_a_too_long_description_is_refused(
+        self, client: AsyncClient, test_user, auth_headers, db_session: AsyncSession
+    ):
+        item = await _make_item(db_session, test_user, ai_description="A blue shirt.")
+
+        response = await _patch(client, auth_headers, item.id, {"ai_description": "x" * 1001})
+
+        assert response.status_code == 422
+        assert (await _reload(db_session, item.id)).ai_description == "A blue shirt."

@@ -118,6 +118,7 @@ interface EditForm {
   brand: string;
   primary_color: string;
   notes: string;
+  ai_description: string;
   favorite: boolean;
   wash_interval: number | undefined;
 }
@@ -137,6 +138,7 @@ function editFormFromItem(item: Item): EditForm {
     brand: item.brand || '',
     primary_color: primaryColorOfItem(item) || '',
     notes: item.notes || '',
+    ai_description: item.ai_description || '',
     favorite: item.favorite,
     wash_interval: item.wash_interval ?? undefined,
   };
@@ -176,6 +178,7 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
     brand: '',
     primary_color: '',
     notes: '',
+    ai_description: '',
     favorite: false,
     wash_interval: undefined,
   });
@@ -262,6 +265,11 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
       data.primary_color = editForm.primary_color || undefined;
     }
     if (editForm.notes !== before.notes) data.notes = editForm.notes || undefined;
+    // An empty description is sent as '' (not left out) so clearing it reaches the server, which
+    // then lets the next analysis write a new one.
+    if (editForm.ai_description.trim() !== before.ai_description.trim()) {
+      data.ai_description = editForm.ai_description.trim();
+    }
     if (editForm.favorite !== before.favorite) data.favorite = editForm.favorite;
     if (editForm.wash_interval !== before.wash_interval) data.wash_interval = editForm.wash_interval;
     const tagChanges = diffTags(
@@ -864,6 +872,18 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                         onColorSelect={(color) => setEditForm({ ...editForm, primary_color: color })}
                       />
                     </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="item-description">{t('description')}</Label>
+                    <Textarea
+                      id="item-description"
+                      value={editForm.ai_description}
+                      onChange={(e) => setEditForm({ ...editForm, ai_description: e.target.value })}
+                      placeholder={t('placeholders.description')}
+                      maxLength={1000}
+                      rows={3}
+                    />
+                    <p className="text-xs text-muted-foreground">{t('descriptionHint')}</p>
                   </div>
                   <div className="space-y-2">
                     <Label>{t('notes')}</Label>

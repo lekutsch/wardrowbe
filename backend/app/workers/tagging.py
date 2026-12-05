@@ -353,9 +353,12 @@ async def tag_item_image(
                     "ai_confidence",
                     "status",
                     "ai_raw_response",
-                    "ai_description",
                 ):
                     setattr(item, field, value)
+                elif field == "ai_description":
+                    # A description the person wrote stays; the AI's own is replaced each run.
+                    if "ai_description" not in kept:
+                        item.ai_description = value
                 elif field == "tags":
                     # Merge, do not replace. The JSONB also carries user-owned
                     # keys the model never emits (size, care_instructions,

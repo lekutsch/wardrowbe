@@ -3,7 +3,14 @@ from decimal import Decimal
 from typing import Any, Literal, NamedTuple
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, computed_field, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    computed_field,
+    field_validator,
+    model_validator,
+)
 
 from app.models.item import ItemStatus, ProcessingKind, TaggingStatus
 from app.schemas.color import ColorList, ColorName
@@ -65,6 +72,16 @@ class ItemUpdate(BaseModel):
     colors: ColorList | None = None
     primary_color: ColorName | None = None
     wash_interval: int | None = None
+    # The short summary the AI writes. A person's version is kept through later analyses; an
+    # empty one hands it back to the AI.
+    ai_description: str | None = Field(None, max_length=1000)
+
+    @field_validator("ai_description")
+    @classmethod
+    def _blank_description_is_none(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        return value.strip() or None
 
 
 class FailureReason(NamedTuple):

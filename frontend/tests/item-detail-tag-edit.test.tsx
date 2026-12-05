@@ -377,3 +377,54 @@ describe('item detail icon-only buttons', () => {
     }
   })
 })
+
+describe('editing the short description', () => {
+  beforeEach(() => {
+    vi.mocked(api.get).mockReset()
+    vi.mocked(api.get).mockResolvedValue([])
+    vi.mocked(api.patch).mockReset()
+    vi.mocked(api.patch).mockResolvedValue(item)
+  })
+
+  const described = { ai_description: 'A navy striped oxford shirt.' } as Partial<Item>
+
+  it('shows the current description in the form', () => {
+    renderDialog(described)
+    startEditing()
+    expect(screen.getByLabelText(labels.description)).toHaveValue('A navy striped oxford shirt.')
+  })
+
+  it('sends a changed description, and nothing else', async () => {
+    renderDialog(described)
+    startEditing()
+    fireEvent.change(screen.getByLabelText(labels.description), {
+      target: { value: '  My go-to office shirt.  ' },
+    })
+
+    const { body } = await save()
+
+    expect(body).toEqual({ ai_description: 'My go-to office shirt.' })
+  })
+
+  it('sends an emptied description so the server clears it', async () => {
+    renderDialog(described)
+    startEditing()
+    fireEvent.change(screen.getByLabelText(labels.description), { target: { value: '' } })
+
+    const { body } = await save()
+
+    expect(body).toEqual({ ai_description: '' })
+  })
+
+  it('sends nothing for the description when it was not touched', async () => {
+    renderDialog(described)
+    startEditing()
+    fireEvent.change(screen.getByPlaceholderText(labels.placeholders.itemName), {
+      target: { value: 'My oxford' },
+    })
+
+    const { body } = await save()
+
+    expect(body).not.toHaveProperty('ai_description')
+  })
+})

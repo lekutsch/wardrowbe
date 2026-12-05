@@ -245,6 +245,8 @@
       "washed": "Capo segnato come lavato"
     },
     "brand": "Marca",
+    "description": "Descrizione breve",
+    "descriptionHint": "Resta invariata se il capo viene analizzato di nuovo. Lasciala vuota perché l'IA ne scriva una nuova.",
     "name": "Nome",
     "neverSuggest": {
       "error": "Impossibile aggiornare questa impostazione",
@@ -255,6 +257,7 @@
     "placeholders": {
       "additionalNotes": "Note aggiuntive...",
       "brandName": "Nome marca",
+      "description": "Una breve descrizione del capo",
       "itemName": "Nome capo",
       "selectColor": "Seleziona colore",
       "subtype": "es. chino, chelsea",

@@ -213,6 +213,35 @@ class TestReplaceInTheWorker:
         assert item.style == ["preppy"]
 
     @pytest.mark.asyncio
+    @pytest.mark.parametrize("replace", [True, False], ids=["replace", "plain"])
+    async def test_keeps_a_description_a_person_wrote(
+        self, db_session, test_user, stub_ai, item_image, replace
+    ):
+        item = await _make_item(
+            db_session,
+            test_user,
+            item_image,
+            ai_description="My favourite shirt.",
+            tags={"user_edited_keys": ["ai_description"]},
+        )
+        stub_ai()
+
+        await _analyse(db_session, item, item_image, replace=replace)
+
+        assert item.ai_description == "My favourite shirt."
+
+    @pytest.mark.asyncio
+    async def test_replaces_the_ais_own_description(
+        self, db_session, test_user, stub_ai, item_image
+    ):
+        item = await _make_item(db_session, test_user, item_image, ai_description="Old guess.")
+        stub_ai()
+
+        await _analyse(db_session, item, item_image, replace=True)
+
+        assert item.ai_description == "A fresh description."
+
+    @pytest.mark.asyncio
     async def test_the_edit_list_and_user_owned_keys_survive(
         self, db_session, test_user, stub_ai, item_image
     ):

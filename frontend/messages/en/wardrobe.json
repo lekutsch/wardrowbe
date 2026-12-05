@@ -245,6 +245,8 @@
       "washed": "Item marked as washed"
     },
     "brand": "Brand",
+    "description": "Short description",
+    "descriptionHint": "Kept when the item is analyzed again. Leave it empty to let the AI write a new one.",
     "name": "Name",
     "neverSuggest": {
       "error": "Couldn't update this setting",
@@ -255,6 +257,7 @@
     "placeholders": {
       "additionalNotes": "Additional notes...",
       "brandName": "Brand name",
+      "description": "A short description of this piece",
       "itemName": "Item name",
       "selectColor": "Select color",
       "subtype": "e.g. chinos, chelsea",

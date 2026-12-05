@@ -245,6 +245,8 @@
       "washed": "洗濯済みにしました"
     },
     "brand": "ブランド",
+    "description": "短い説明",
+    "descriptionHint": "再分析しても保持されます。空欄にするとAIが新しく書きます。",
     "name": "名前",
     "neverSuggest": {
       "error": "この設定を更新できませんでした",
@@ -255,6 +257,7 @@
     "placeholders": {
       "additionalNotes": "メモ...",
       "brandName": "ブランド名",
+      "description": "このアイテムの短い説明",
       "itemName": "アイテム名",
       "selectColor": "色を選択",
       "subtype": "例：チノパン、チェルシー",

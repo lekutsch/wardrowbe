@@ -245,6 +245,8 @@
       "washed": "Article marqué comme lavé"
     },
     "brand": "Marque",
+    "description": "Description courte",
+    "descriptionHint": "Conservée si l'article est analysé à nouveau. Laissez vide pour que l'IA en écrive une nouvelle.",
     "name": "Nom",
     "neverSuggest": {
       "error": "Impossible de mettre à jour ce réglage",
@@ -255,6 +257,7 @@
     "placeholders": {
       "additionalNotes": "Notes supplémentaires...",
       "brandName": "Nom de la marque",
+      "description": "Une courte description de cette pièce",
       "itemName": "Nom de l'article",
       "selectColor": "Sélectionner une couleur",
       "subtype": "ex. chino, chelsea",
