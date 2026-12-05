@@ -135,7 +135,7 @@ function OccasionsDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
+      <DialogContent className="max-h-dialog overflow-y-auto sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{t('setup.title')}</DialogTitle>
           <DialogDescription>{t('setup.body')}</DialogDescription>
@@ -218,7 +218,7 @@ export function GapReportCard() {
             {!report.configured && (
               <p className="text-xs text-muted-foreground">{t('defaultHint')}</p>
             )}
-            <ul className="grid gap-3 md:grid-cols-2">
+            <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
               {report.occasions.map((gap) => (
                 <OccasionRow key={gap.occasion} gap={gap} />
               ))}

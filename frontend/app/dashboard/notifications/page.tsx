@@ -434,7 +434,7 @@ export default function NotificationsPage() {
               <p className="text-sm">{t('channels.noChannelsDesc')}</p>
             </div>
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               {settings?.map((setting) => (
                 <ChannelCard
                   key={setting.id}

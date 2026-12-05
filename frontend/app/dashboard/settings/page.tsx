@@ -554,7 +554,7 @@ export default function SettingsPage() {
         </div>
       </div>
 
-      <div className="grid gap-6">
+      <div className="grid grid-cols-1 gap-6">
         {/* Account Section */}
         <Card>
           <CardHeader>
@@ -562,7 +562,7 @@ export default function SettingsPage() {
             <CardDescription>{t('account.description')}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label>{t('account.name')}</Label>
                 <Input value={userProfile?.display_name || ''} disabled />
@@ -596,7 +596,7 @@ export default function SettingsPage() {
                 placeholder={t('location.cityPlaceholder')}
               />
             </div>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label>{t('location.latitude')}</Label>
                 <Input
@@ -643,7 +643,7 @@ export default function SettingsPage() {
                 </SelectContent>
               </Select>
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Button
                 variant="outline"
                 onClick={handleGetCurrentLocation}
@@ -695,7 +695,7 @@ export default function SettingsPage() {
 
             <div>
               <Label className="text-muted-foreground mb-3 block">{t('body.bodyLabel')}</Label>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {BODY_MEASUREMENT_FIELDS.map((field) => {
                   const unit = unitSystem === 'metric' ? field.unitMetric : field.unitImperial;
                   const placeholder = tc('example', { value: unitSystem === 'metric' ? field.exampleMetric : field.exampleImperial });
@@ -722,7 +722,7 @@ export default function SettingsPage() {
 
             <div>
               <Label className="text-muted-foreground mb-3 block">{t('body.sizesLabel')}</Label>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {Object.entries({
                   shirt_size: t('body.sizeFields.shirtSize'),
                   pants_size: t('body.sizeFields.pantsSize'),
@@ -825,7 +825,7 @@ export default function SettingsPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label>{t('temperature.unit')}</Label>
                 <Select
@@ -862,7 +862,7 @@ export default function SettingsPage() {
                 </Select>
               </div>
             </div>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label>{t('temperature.layering')}</Label>
                 <Select
@@ -882,7 +882,7 @@ export default function SettingsPage() {
                 </Select>
               </div>
             </div>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               {(() => {
                 const unit = formData.temperature_unit || PREFERENCE_DEFAULTS.temperature_unit;
                 const isFahrenheit = unit === 'fahrenheit';
@@ -934,7 +934,7 @@ export default function SettingsPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label>{t('recommendations.defaultOccasion')}</Label>
                 <Select
@@ -972,7 +972,7 @@ export default function SettingsPage() {
                 </Select>
               </div>
             </div>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label>{t('recommendations.avoidRepeatDays')}</Label>
                 <Input
@@ -1151,7 +1151,7 @@ export default function SettingsPage() {
                           {endpointTests[index].error}
                         </div>
                       )}
-                      <div className="grid gap-3 sm:grid-cols-2">
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <div className="space-y-1">
                           <Label className="text-xs">{t('aiEndpoints.fields.name')}</Label>
                           <Input

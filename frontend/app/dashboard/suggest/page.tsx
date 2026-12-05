@@ -766,13 +766,13 @@ function SuggestContent() {
                   <Button
                     type="button"
                     variant="outline"
-                    className="w-full h-16 border-dashed border-2 flex items-center justify-center gap-3 hover:border-primary/60 hover:bg-primary/5 transition-all text-muted-foreground hover:text-foreground"
+                    className="w-full h-auto min-h-16 py-3 whitespace-normal border-dashed border-2 flex items-center justify-center gap-3 hover:border-primary/60 hover:bg-primary/5 transition-all text-muted-foreground hover:text-foreground"
                     onClick={() => setIsItemPickerOpen(true)}
                   >
-                    <div className="p-2 rounded-full bg-muted">
+                    <div className="p-2 rounded-full bg-muted shrink-0">
                       <Plus className="h-4 w-4" />
                     </div>
-                    <div className="text-left">
+                    <div className="text-left min-w-0">
                       <span className="text-sm font-medium block text-foreground">
                         {t('baseItem.chooseItem')}
                       </span>
@@ -896,7 +896,7 @@ function SuggestContent() {
 
       {/* Item Picker Dialog */}
       <Dialog open={isItemPickerOpen} onOpenChange={setIsItemPickerOpen}>
-        <DialogContent className="sm:max-w-xl max-h-[85vh] flex flex-col p-6">
+        <DialogContent className="sm:max-w-xl max-h-dialog flex flex-col p-6">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Sparkles className="h-5 w-5 text-primary" />

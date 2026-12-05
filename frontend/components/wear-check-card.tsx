@@ -85,7 +85,7 @@ function PiecesDialog({
 
   return (
     <Dialog open={open} onOpenChange={(o) => !busy && onOpenChange(o)}>
-      <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="max-h-dialog overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
@@ -239,14 +239,14 @@ export function WearCheckCard() {
 
   return (
     <Card data-testid="wear-check-card">
-      <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0">
-        <div className="space-y-1.5">
+      <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 space-y-0">
+        <div className="min-w-0 space-y-1.5">
           <CardTitle>{t('title')}</CardTitle>
           <CardDescription>
             {outfits.length > 0 ? t('description') : t('allAnswered')}
           </CardDescription>
         </div>
-        <Button variant="outline" size="sm" onClick={() => setLogOpen(true)}>
+        <Button variant="outline" size="sm" className="shrink-0" onClick={() => setLogOpen(true)}>
           <NotebookPen className="mr-1.5 h-4 w-4" aria-hidden="true" />
           {t('log.open')}
         </Button>

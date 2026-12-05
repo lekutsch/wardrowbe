@@ -83,7 +83,7 @@ export function OutfitPreviewDialog({ outfit, open, onClose, isOwner = true }: O
 
   return (
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
-      <DialogContent className="max-w-lg p-0 overflow-hidden max-h-[90vh] flex flex-col [&>button]:hidden">
+      <DialogContent className="max-w-lg p-0 overflow-hidden max-h-dialog flex flex-col [&>button]:hidden">
         {/* Header - sticky */}
         <div className="flex items-center justify-between p-4 pb-2 border-b flex-shrink-0">
           <div>

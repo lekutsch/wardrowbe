@@ -386,9 +386,11 @@ function OutfitsPageContent() {
           <h1 className="text-2xl font-bold tracking-tight">{t('title')}</h1>
           <p className="text-muted-foreground">{t('subtitle')}</p>
         </div>
-        <div className="flex items-center gap-3">
+        {/* Wraps instead of running off a narrow screen; below sm Select and New show only
+            their icons, like the wardrobe header, so the row fits a 320px phone. */}
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
           <div
-            className="inline-flex rounded-full border-2 border-muted overflow-hidden"
+            className="inline-flex shrink-0 rounded-full border-2 border-muted overflow-hidden"
             role="group"
             aria-label={t('viewToggle')}
           >
@@ -397,7 +399,7 @@ function OutfitsPageContent() {
               onClick={() => handleViewChange('list')}
               aria-pressed={view === 'list'}
               className={cn(
-                'inline-flex items-center gap-1.5 px-4 py-1.5 text-sm font-medium transition-colors',
+                'inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 text-sm font-medium transition-colors whitespace-nowrap',
                 view === 'list'
                   ? 'bg-primary text-primary-foreground'
                   : 'bg-background text-muted-foreground hover:text-foreground',
@@ -411,7 +413,7 @@ function OutfitsPageContent() {
               onClick={() => handleViewChange('calendar')}
               aria-pressed={view === 'calendar'}
               className={cn(
-                'inline-flex items-center gap-1.5 px-4 py-1.5 text-sm font-medium transition-colors border-l-2 border-muted',
+                'inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 text-sm font-medium transition-colors whitespace-nowrap border-l-2 border-muted',
                 view === 'calendar'
                   ? 'bg-primary text-primary-foreground'
                   : 'bg-background text-muted-foreground hover:text-foreground',
@@ -425,15 +427,24 @@ function OutfitsPageContent() {
             <Button
               variant={selectMode ? 'secondary' : 'outline'}
               onClick={handleToggleSelectMode}
+              className="px-3 sm:px-4"
+              aria-label={selectMode ? tc('cancel') : t('bulkActions.select')}
+              title={selectMode ? tc('cancel') : t('bulkActions.select')}
             >
-              <CheckSquare className="h-4 w-4 mr-2" />
-              {selectMode ? tc('cancel') : t('bulkActions.select')}
+              <CheckSquare className="h-4 w-4 sm:mr-2" />
+              <span className="hidden sm:inline">
+                {selectMode ? tc('cancel') : t('bulkActions.select')}
+              </span>
             </Button>
           )}
-          <Button asChild>
-            <Link href="/dashboard/outfits/new">
-              <Plus className="h-4 w-4 mr-2" />
-              {t('newOutfit')}
+          <Button asChild className="px-3 sm:px-4">
+            <Link
+              href="/dashboard/outfits/new"
+              aria-label={t('newOutfit')}
+              title={t('newOutfit')}
+            >
+              <Plus className="h-4 w-4 sm:mr-2" />
+              <span className="hidden sm:inline">{t('newOutfit')}</span>
             </Link>
           </Button>
         </div>
@@ -460,7 +471,7 @@ function OutfitsPageContent() {
         </div>
 
         {chip === 'my-looks' && (
-          <div className="relative ml-auto min-w-[220px]">
+          <div className="relative ml-auto w-full sm:w-auto sm:min-w-[220px]">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder={t('search')}
@@ -486,7 +497,7 @@ function OutfitsPageContent() {
           ) : listLoading ? (
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
               {Array.from({ length: 6 }).map((_, i) => (
-                <Skeleton key={i} className="aspect-[5/4] rounded-lg" />
+                <Skeleton key={i} className="aspect-[3/2] rounded-lg" />
               ))}
             </div>
           ) : outfits.length === 0 ? (
@@ -534,7 +545,7 @@ function OutfitsPageContent() {
           )}
         </>
       ) : (
-        <div className="grid lg:grid-cols-[360px_1fr] gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-[360px_1fr] gap-6">
           <Card className="h-fit">
             <CardContent className="p-4">
               {calendarLoading ? (
@@ -569,7 +580,7 @@ function OutfitsPageContent() {
             ) : calendarLoading ? (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {Array.from({ length: 4 }).map((_, i) => (
-                  <Skeleton key={i} className="aspect-[5/4] rounded-lg" />
+                  <Skeleton key={i} className="aspect-[3/2] rounded-lg" />
                 ))}
               </div>
             ) : selectedDate && selectedDayOutfits.length === 0 ? (
@@ -632,7 +643,7 @@ export default function OutfitsPage() {
           <Skeleton className="h-10 w-48" />
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
             {Array.from({ length: 6 }).map((_, i) => (
-              <Skeleton key={i} className="aspect-[5/4] rounded-lg" />
+              <Skeleton key={i} className="aspect-[3/2] rounded-lg" />
             ))}
           </div>
         </div>

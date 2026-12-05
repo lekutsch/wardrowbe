@@ -636,20 +636,20 @@ export default function DashboardPage() {
       <WearCheckCard />
 
       {/* Top row - Weather + Pending + Next Scheduled */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
         <WeatherCard />
         <PendingOutfitsCard />
         <NextScheduledCard />
       </div>
 
       {/* Second row - Weekly Summary + Notification Status */}
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <WeeklySummaryCard />
         <NotificationStatusCard />
       </div>
 
       {/* Third row - Quick Actions + Insights */}
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <QuickActionsCard />
         <InsightsCard />
       </div>

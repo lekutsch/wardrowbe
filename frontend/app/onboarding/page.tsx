@@ -108,7 +108,7 @@ function WelcomeStep({ onNext }: { onNext: () => void }) {
           {t('welcome.description')}
         </p>
       </div>
-      <div className="grid gap-4 text-left max-w-md mx-auto">
+      <div className="grid grid-cols-1 gap-4 text-left max-w-md mx-auto">
         <div className="flex items-start gap-3">
           <div className="w-8 h-8 bg-primary/10 rounded-full flex items-center justify-center shrink-0">
             <Camera className="w-4 h-4 text-primary" />
@@ -191,7 +191,7 @@ function FamilyStep({ onNext, onSkip }: { onNext: () => void; onSkip: () => void
         </p>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 max-w-2xl mx-auto">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 max-w-2xl mx-auto">
         <Card
           className={`cursor-pointer transition-all ${
             mode === 'create' ? 'ring-2 ring-primary' : 'hover:border-primary/50'

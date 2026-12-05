@@ -104,7 +104,9 @@ export function OutfitCard({ outfit, onClick, selectMode, selected, onSelect }: 
   const occasionLabel = useOccasionLabel();
   const getTitle = useOutfitTitle();
   const badge = getSourceBadge(outfit, t);
-  const visibleItems = outfit.items.slice(0, 4);
+  // One row of four tiles: with more than four items the fourth tile becomes "+N", so the
+  // card never grows a second row holding a lone "+N" tile next to empty space.
+  const visibleItems = outfit.items.slice(0, outfit.items.length > 4 ? 3 : 4);
   const overflow = outfit.items.length - visibleItems.length;
 
   const handleCheckboxClick = (e: React.MouseEvent) => {
@@ -125,7 +127,7 @@ export function OutfitCard({ outfit, onClick, selectMode, selected, onSelect }: 
       onClick={handleCardClick}
     >
       <CardContent className="p-0">
-        <div className="relative aspect-[5/4] bg-muted">
+        <div className="relative aspect-[2/1] bg-muted">
           {selectMode && (
             <div
               className="absolute top-2 left-2 z-10"
@@ -138,7 +140,7 @@ export function OutfitCard({ outfit, onClick, selectMode, selected, onSelect }: 
               />
             </div>
           )}
-          <div className="absolute inset-0 grid grid-cols-4 gap-0.5 p-2">
+          <div className="absolute inset-0 grid grid-cols-4 grid-rows-1 gap-0.5 p-2">
             {visibleItems.map((item, idx) => (
               <div
                 key={`${item.id}-${idx}`}
