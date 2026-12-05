@@ -40,8 +40,10 @@ GARMENT_MAX_SIDE = 1024
 MAX_ACTIVE_PER_USER = 2
 URL_EXPIRY_SECONDS = 3600
 
-# Layering order for a whole outfit: what goes on first comes first. Shoes, socks, tights,
-# ties and accessories are skipped, as in Wardrowbe Cloud.
+# Layering order for a whole outfit: what goes on first comes first. By default shoes, socks,
+# tights, ties and accessories are skipped, as in Wardrowbe Cloud: image models dress the torso and
+# legs reliably, but small pieces (a watch, a belt) come out loosely, and shoes only show when the
+# feet are in the photo, because the result keeps the photo's framing for the before/after slider.
 ROLE_LAYER_ORDER = {
     "bottom": 0,
     "full_body": 1,
@@ -50,6 +52,17 @@ ROLE_LAYER_ORDER = {
     "mid_layer": 3,
     "outer_layer": 4,
 }
+# Added when the user asks for the complete look anyway ("include shoes and accessories").
+EXTRA_LAYER_ORDER = {
+    "legwear": -2,
+    "socks": -1,
+    "neckwear": 2.5,
+    "footwear": 5,
+    "accessory": 6,
+}
+EXTRA_ROLES = frozenset(EXTRA_LAYER_ORDER)
+# Nano Banana 2 keeps up to 14 objects faithful; the person photo is one more input.
+MAX_GARMENTS = 10
 SUPPORTED_ASPECT_RATIOS = {
     "1:1": 1.0,
     "2:3": 2 / 3,
@@ -92,6 +105,7 @@ class TryOnGenerationError(Coded, RuntimeError):
 class GarmentInput:
     path: Path
     label: str
+    role: str | None = None
 
 
 # --------------------------------------------------------------------------- files and URLs
@@ -197,16 +211,33 @@ def verify_url(relative_path: str, expires: str | None, signature: str | None) -
 # --------------------------------------------------------------------------- outfit selection
 
 
-def tryable_items(items: list[ClothingItem]) -> tuple[list[ClothingItem], list[ClothingItem]]:
-    """Splits an outfit into the pieces an image model can dress (in layering order) and the rest."""
-    wearable = [i for i in items if ITEM_ROLE.get(i.type) in ROLE_LAYER_ORDER]
-    skipped = [i for i in items if ITEM_ROLE.get(i.type) not in ROLE_LAYER_ORDER]
-    wearable.sort(key=lambda i: ROLE_LAYER_ORDER[ITEM_ROLE[i.type]])
+def tryable_items(
+    items: list[ClothingItem], include_extras: bool = False
+) -> tuple[list[ClothingItem], list[ClothingItem]]:
+    """Splits an outfit into the pieces an image model can dress (in layering order) and the rest.
+
+    With include_extras, shoes, socks, tights, ties and accessories are dressed too. Clothing
+    always comes first, so a very large outfit drops accessories past MAX_GARMENTS, never a top.
+    """
+    order = {**ROLE_LAYER_ORDER, **EXTRA_LAYER_ORDER} if include_extras else ROLE_LAYER_ORDER
+    wearable = [i for i in items if ITEM_ROLE.get(i.type) in order]
+    skipped = [i for i in items if ITEM_ROLE.get(i.type) not in order]
+    if len(wearable) > MAX_GARMENTS:
+        by_priority = sorted(
+            wearable, key=lambda i: ITEM_ROLE[i.type] in EXTRA_ROLES
+        )  # stable: clothing first, then extras in outfit order
+        keep = {i.id for i in by_priority[:MAX_GARMENTS]}
+        skipped += [i for i in wearable if i.id not in keep]
+        wearable = [i for i in wearable if i.id in keep]
+    wearable.sort(key=lambda i: order[ITEM_ROLE[i.type]])
     return wearable, skipped
 
 
 def category_for_items(items: list[ClothingItem]) -> TryOnCategory:
-    roles = {ITEM_ROLE.get(i.type) for i in items}
+    roles = {ITEM_ROLE.get(i.type) for i in items} - EXTRA_ROLES
+    if not roles:
+        # Only shoes and accessories: they can sit anywhere on the body.
+        return TryOnCategory.full_body
     if roles & {"full_body", "suit"} or (
         roles & {"bottom"} and roles & {"base_top", "mid_layer", "outer_layer"}
     ):
@@ -323,11 +354,25 @@ def build_prompt(category: str, garments: list[GarmentInput]) -> str:
             "all the garments shown in images 2 to "
             f"{len(garments) + 1}, layered in this order from inside to outside ({listed})"
         )
+    extras = any(g.role in EXTRA_ROLES for g in garments)
+    if extras:
+        replace = (
+            f"Replace their {region} with the clothing shown, put the shoes on their feet and "
+            "add each accessory where it is normally worn or carried (a bag in the hand or on "
+            "the shoulder, a watch on the wrist, a hat on the head, a belt at the waist, a "
+            "scarf or tie at the neck); keep any other clothing they wear unchanged. "
+            "If a piece would be outside the frame, for example shoes when the feet are not in "
+            "the photo, leave it out rather than change the framing. "
+        )
+    else:
+        replace = (
+            f"Replace only their {region} with the garment"
+            f"{'s' if len(garments) > 1 else ''}; keep any other clothing they wear unchanged. "
+        )
     return (
         "Virtual try-on. Image 1 is a photo of a real person. "
         f"Create a photorealistic photo of exactly this person wearing {wear}. "
-        f"Replace only their {region} with the garment"
-        f"{'s' if len(garments) > 1 else ''}; keep any other clothing they wear unchanged. "
+        f"{replace}"
         "Keep the same face, identity, skin tone, hair, body shape, pose, hands, background, "
         "lighting, camera angle and framing as image 1. "
         "Reproduce each garment faithfully: its exact colour, pattern, fabric, texture, cut, "
@@ -485,7 +530,7 @@ async def _garment_inputs(db: AsyncSession, tryon: TryOn) -> list[GarmentInput]:
             continue
         path = images.get_image_path(item.image_path)
         if path.exists():
-            inputs.append(GarmentInput(path, garment_label(item)))
+            inputs.append(GarmentInput(path, garment_label(item), ITEM_ROLE.get(item.type)))
     return inputs
 
 

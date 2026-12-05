@@ -10,6 +10,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -68,6 +69,7 @@ function TryOnPageContent() {
   const [garmentItem, setGarmentItem] = useState<Item | null>(null);
   const [garmentFile, setGarmentFile] = useState<File | null>(null);
   const [garmentLabel, setGarmentLabel] = useState('');
+  const [includeExtras, setIncludeExtras] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
 
   const personInput = useRef<HTMLInputElement>(null);
@@ -103,7 +105,7 @@ function TryOnPageContent() {
         personPhoto: personFile,
         saveAsProfilePhoto: !!personFile && saveAsProfile,
         ...(outfitId
-          ? { outfitId }
+          ? { outfitId, includeExtras }
           : garmentSource === 'wardrobe'
             ? { itemId: garmentItem!.id, category }
             : {
@@ -269,7 +271,20 @@ function TryOnPageContent() {
                         </div>
                       ))}
                     </div>
-                    <p className="text-xs text-muted-foreground">{t('outfit.skippedNote')}</p>
+                    <label className="flex items-start gap-3 text-sm">
+                      <Switch
+                        checked={includeExtras}
+                        onCheckedChange={setIncludeExtras}
+                        className="mt-0.5"
+                        data-testid="include-extras"
+                      />
+                      <span className="space-y-1">
+                        <span className="block">{t('outfit.includeExtras')}</span>
+                        <span className="block text-xs text-muted-foreground">
+                          {includeExtras ? t('outfit.includeExtrasHint') : t('outfit.skippedNote')}
+                        </span>
+                      </span>
+                    </label>
                     <Button variant="link" size="sm" className="px-0" asChild>
                       <Link href="/dashboard/try-on">{t('outfit.singleInstead')}</Link>
                     </Button>

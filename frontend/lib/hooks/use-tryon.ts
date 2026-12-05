@@ -113,6 +113,8 @@ export interface StartTryOn {
   outfitId?: string;
   garmentPhoto?: File | null;
   garmentLabel?: string;
+  /** Outfit only: also dress shoes, socks, tights, ties and accessories. */
+  includeExtras?: boolean;
 }
 
 export function useStartTryOn() {
@@ -129,6 +131,7 @@ export function useStartTryOn() {
       if (input.outfitId) form.append('outfit_id', input.outfitId);
       if (input.garmentPhoto) form.append('garment_photo', input.garmentPhoto);
       if (input.garmentLabel) form.append('garment_label', input.garmentLabel);
+      if (input.includeExtras) form.append('include_extras', 'true');
       return sendForm<TryOn>('/try-on', 'POST', form, session?.accessToken);
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: tryOnKeys.all }),

@@ -204,12 +204,14 @@ async def create_try_on(
     outfit_id: UUID | None = Form(None),
     garment_label: str | None = Form(None, max_length=100),
     save_as_profile_photo: bool = Form(False),
+    include_extras: bool = Form(False),
     person_photo: UploadFile | None = File(None),
     garment_photo: UploadFile | None = File(None),
 ) -> TryOnResponse:
     """Starts a try-on of one garment (from the wardrobe or uploaded) or of a whole outfit.
 
-    The person photo is the upload if given, otherwise the saved try-on photo.
+    The person photo is the upload if given, otherwise the saved try-on photo. For an outfit,
+    include_extras also dresses shoes, socks, tights, ties and accessories (less reliable).
     """
     sources = sum(x is not None for x in (item_id, outfit_id, garment_photo))
     if sources != 1:
@@ -241,7 +243,7 @@ async def create_try_on(
             raise CodedHTTPException(
                 status.HTTP_404_NOT_FOUND, "OUTFIT_NOT_FOUND", "Outfit not found"
             )
-        wearable, skipped = svc.tryable_items(items)
+        wearable, skipped = svc.tryable_items(items, include_extras)
         if not wearable:
             raise CodedHTTPException(
                 status.HTTP_400_BAD_REQUEST,

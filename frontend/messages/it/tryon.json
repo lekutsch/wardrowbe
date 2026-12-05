@@ -38,6 +38,8 @@
     "title": "Outfit completo",
     "explain": "Ti fa indossare in un'unica immagine tutti i capi che si possono provare.",
     "skippedNote": "Scarpe, borse e accessori non fanno parte dell'anteprima.",
+    "includeExtras": "Includi scarpe e accessori",
+    "includeExtrasHint": "Meno affidabile: i pezzi piccoli come orologi o cinture possono risultare diversi, e le scarpe compaiono solo se i piedi sono nella foto.",
     "singleInstead": "Prova invece un singolo capo",
     "notFound": "Outfit non trovato"
   },

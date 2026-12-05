@@ -38,6 +38,8 @@
     "title": "整套穿搭",
     "explain": "在一張圖片中為你穿上所有可試穿的單品。",
     "skippedNote": "鞋子、包包和配件不包含在預覽中。",
+    "includeExtras": "包含鞋子和配件",
+    "includeExtrasHint": "準確度較低：手錶、皮帶等小件可能與實物不同，只有照片中拍到腳時才會顯示鞋子。",
     "singleInstead": "改為試穿單件衣物",
     "notFound": "找不到該穿搭"
   },

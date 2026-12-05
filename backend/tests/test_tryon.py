@@ -312,6 +312,90 @@ class TestOutfit:
         assert response.status_code == 400
         assert response.json()["error_code"] == "TRYON_NOTHING_TO_WEAR"
 
+    async def test_include_extras_dresses_shoes_and_accessories_too(
+        self,
+        client: AsyncClient,
+        auth_headers,
+        db_session,
+        session_maker,
+        test_user,
+        enabled,
+        started,
+        fake_generate,
+    ):
+        bag = await _item(db_session, test_user, "bag")
+        jacket = await _item(db_session, test_user, "jacket")
+        jeans = await _item(db_session, test_user, "jeans")
+        shoes = await _item(db_session, test_user, "sneakers")
+        shirt = await _item(db_session, test_user, "shirt")
+        outfit = await _outfit(db_session, test_user, [bag, jacket, jeans, shoes, shirt])
+
+        response = await client.post(
+            "/api/v1/try-on",
+            headers=auth_headers,
+            data={"outfit_id": str(outfit.id), "include_extras": "true"},
+            files=_files(person_photo=_jpeg()),
+        )
+        assert response.status_code == 202, response.text
+        body = response.json()
+        assert body["category"] == "full_body"
+        order = ["jeans", "shirt", "jacket", "sneakers", "bag"]
+        assert [g["type"] for g in body["garments"]] == order
+        assert body["skipped"] == []
+
+        await svc.run(started[0], session_maker)
+        garments = fake_generate[0]["garments"]
+        assert [g.label for g in garments] == order
+        assert svc.build_prompt("full_body", garments).count("shoes on their feet") == 1
+
+    async def test_include_extras_makes_accessory_only_outfit_tryable(
+        self, client: AsyncClient, auth_headers, db_session, test_user, enabled, started
+    ):
+        shoes = await _item(db_session, test_user, "sneakers")
+        bag = await _item(db_session, test_user, "bag")
+        outfit = await _outfit(db_session, test_user, [shoes, bag])
+        response = await client.post(
+            "/api/v1/try-on",
+            headers=auth_headers,
+            data={"outfit_id": str(outfit.id), "include_extras": "true"},
+            files=_files(person_photo=_jpeg()),
+        )
+        assert response.status_code == 202, response.text
+        assert response.json()["category"] == "full_body"
+
+
+class TestTryableItems:
+    def _items(self, *types):
+        return [ClothingItem(id=uuid4(), type=t) for t in types]
+
+    def test_default_skips_extras(self):
+        wearable, skipped = svc.tryable_items(self._items("tights", "dress", "boots", "hat"))
+        assert [i.type for i in wearable] == ["dress"]
+        assert [i.type for i in skipped] == ["tights", "boots", "hat"]
+
+    def test_extras_layer_order(self):
+        items = self._items("hat", "blazer", "tie", "shirt", "socks", "pants", "shoes", "tights")
+        wearable, skipped = svc.tryable_items(items, include_extras=True)
+        assert [i.type for i in wearable] == [
+            "tights",
+            "socks",
+            "pants",
+            "shirt",
+            "tie",
+            "blazer",
+            "shoes",
+            "hat",
+        ]
+        assert skipped == []
+
+    def test_cap_drops_accessories_before_clothing(self):
+        clothing = ["jeans", "shirt", "cardigan", "jacket"]
+        extras = ["watch", "bag", "hat", "scarf", "belt", "accessories", "sneakers", "socks"]
+        wearable, skipped = svc.tryable_items(self._items(*extras, *clothing), True)
+        assert len(wearable) == svc.MAX_GARMENTS
+        assert set(clothing) <= {i.type for i in wearable}
+        assert [i.type for i in skipped] == ["sneakers", "socks"]
+
 
 class TestProfilePhoto:
     async def test_saved_photo_prefills_try_ons_and_old_results_keep_their_copy(
@@ -649,6 +733,19 @@ class TestImageModelCall:
         )
         assert "image 2: jeans; image 3: white shirt" in prompt
         assert "images 2 to 3" in prompt
+        assert "Replace only their clothing" in prompt
+        assert "shoes on their feet" not in prompt
+
+    def test_prompt_with_extras_places_them_and_keeps_framing(self):
+        prompt = svc.build_prompt(
+            "full_body",
+            [
+                svc.GarmentInput(None, "jeans", "bottom"),
+                svc.GarmentInput(None, "boots", "footwear"),
+            ],
+        )
+        assert "shoes on their feet" in prompt
+        assert "leave it out rather than change the framing" in prompt
 
 
 def test_session_maker_is_the_app_one():
