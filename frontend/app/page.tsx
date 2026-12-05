@@ -8,7 +8,7 @@ export default async function Home() {
     <main className="flex min-h-screen flex-col items-center justify-center p-24">
       <div className="text-center">
         <div className="flex justify-center mb-6">
-          <img src="/logo.png" alt={t('brandName')} className="h-20 w-20 rounded-2xl" />
+          <img src="/logo.png?v=2" alt={t('brandName')} className="h-20 w-20 rounded-2xl" />
         </div>
         <h1 className="text-4xl font-bold tracking-tight mb-4">
           {t('brandName')}

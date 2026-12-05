@@ -6,6 +6,7 @@
 #                            live data in and registers it with the sign-in service.
 #   staging.sh refresh       replace the test data with a fresh copy of the live data
 #                            (reminders and notifications stay off in the test copy)
+#   staging.sh check         show items and outfits per person, live next to test
 #   staging.sh stop          stop the test copy (frees memory; data is kept)
 #   staging.sh delete        stop it and delete its data
 #   staging.sh link          reconnect test.<your domain> (update.sh does this)
@@ -39,23 +40,78 @@ link() {
   done
 }
 
+# Read-only access to the live database: every statement in this session is refused if it
+# would change anything, so these helpers can only ever look at live data.
+live_sql() {
+  docker exec -e PGOPTIONS='-c default_transaction_read_only=on -c client_min_messages=warning' \
+    wardrobe_postgres psql -X -q -tA -v ON_ERROR_STOP=1 -U wardrobe -d wardrobe -c "$1"
+}
+test_sql() {
+  docker exec -e PGOPTIONS='-c client_min_messages=warning' \
+    staging_postgres psql -X -q -tA -v ON_ERROR_STOP=1 -U wardrobe -d wardrobe -c "$1"
+}
+
+# pg_isready on the socket already answers while the database image is still setting itself
+# up (on a temporary server that is then stopped), so wait for a real query over TCP instead.
+wait_for_test_db() {
+  "${STAGING[@]}" up -d postgres redis >/dev/null
+  for _ in $(seq 1 60); do
+    docker exec staging_postgres psql -X -h 127.0.0.1 -U wardrobe -d wardrobe -tAc 'SELECT 1' >/dev/null 2>&1 && return 0
+    sleep 2
+  done
+  log "STOPPED: the test database did not start."; exit 1
+}
+
+COUNT_SQL="SELECT (SELECT count(*) FROM users) || ' users, ' || (SELECT count(*) FROM clothing_items) || ' items, ' || (SELECT count(*) FROM outfits) || ' outfits'"
+photo_count() { find "$1" -type f | wc -l; }
+
 copy_live_data() {
-  log "Copying the live data into the test copy"
+  log "Copying the live data into the test copy (the live system is only read)"
   "${STAGING[@]}" stop backend worker image-worker frontend >/dev/null 2>&1 || true
-  docker exec -e PGOPTIONS='-c client_min_messages=warning' staging_postgres psql -q -v ON_ERROR_STOP=1 -U wardrobe wardrobe \
-    -c 'DROP SCHEMA public CASCADE; CREATE SCHEMA public;' >/dev/null
+  wait_for_test_db
+  rm -f "$DIR/.data-copied"
+  test_sql 'DROP SCHEMA public CASCADE; CREATE SCHEMA public;' >/dev/null
   docker exec wardrobe_postgres pg_dump -U wardrobe wardrobe \
-    | docker exec -i -e PGOPTIONS='-c client_min_messages=warning' staging_postgres psql -q -v ON_ERROR_STOP=1 -U wardrobe wardrobe >/dev/null
+    | docker exec -i -e PGOPTIONS='-c client_min_messages=warning' staging_postgres psql -X -q -v ON_ERROR_STOP=1 -U wardrobe wardrobe >/dev/null
   # The copy holds everyone's reminder times and notification channels. The test copy must not
   # send anyone a second "outfit of the day" (or spend AI credit on it), so in the TEST database
   # only, reminders are switched off and unsent notifications are dropped. Live is not touched.
-  docker exec -e PGOPTIONS='-c client_min_messages=warning' staging_postgres psql -q -v ON_ERROR_STOP=1 -U wardrobe wardrobe -c "
+  test_sql "
     UPDATE schedules SET enabled = false;
     UPDATE notification_settings SET enabled = false;
     UPDATE notifications SET status = 'failed', error_message = 'Not sent: test copy'
       WHERE status IN ('pending', 'retrying');" >/dev/null
   rm -rf "${VOLUMES}/kleidy-staging_uploads_data/_data/"*
   cp -a "${VOLUMES}/wardrowbe_uploads_data/_data/." "${VOLUMES}/kleidy-staging_uploads_data/_data/"
+
+  # Check that the copy is complete before calling it done.
+  local live_rows test_rows live_photos test_photos
+  live_rows="$(live_sql "$COUNT_SQL")"
+  test_rows="$(test_sql "$COUNT_SQL")"
+  live_photos="$(photo_count "${VOLUMES}/wardrowbe_uploads_data/_data")"
+  test_photos="$(photo_count "${VOLUMES}/kleidy-staging_uploads_data/_data")"
+  log "Live: ${live_rows}, ${live_photos} photo files"
+  log "Test: ${test_rows}, ${test_photos} photo files"
+  if [ "$live_rows" != "$test_rows" ] || [ "$live_photos" != "$test_photos" ]; then
+    log "STOPPED: the test copy differs from the live data (maybe someone was using the app"
+    log "just now). Nothing live was changed. Run this again: staging.sh refresh"
+    exit 1
+  fi
+  touch "$DIR/.data-copied"
+  log "Copy complete and checked."
+}
+
+# Per person: items, outfits and whether onboarding is done, live next to test.
+check() {
+  local q="SELECT rpad(u.email, 36) || ' | ' || lpad((SELECT count(*) FROM clothing_items i WHERE i.user_id = u.id)::text, 5) || ' items | ' || lpad((SELECT count(*) FROM outfits o WHERE o.user_id = u.id)::text, 5) || ' outfits | onboarding ' || CASE WHEN u.onboarding_completed THEN 'done' ELSE 'NOT done' END FROM users u ORDER BY u.email"
+  echo "LIVE (app.${DOMAIN}):"
+  live_sql "$q" | sed 's/^/  /'
+  echo "TEST (test.${DOMAIN}):"
+  if docker exec staging_postgres true 2>/dev/null; then
+    test_sql "$q" | sed 's/^/  /'
+  else
+    echo "  (test copy is not running: staging.sh up main)"
+  fi
 }
 
 register_with_sign_in() {
@@ -102,10 +158,12 @@ ENV
 migrate_and_start() {
   "${STAGING[@]}" up -d
   log "Updating the test database to this version"
+  local migrated=no
   for _ in $(seq 1 30); do
-    "${STAGING[@]}" exec -T backend alembic upgrade head && break
+    if "${STAGING[@]}" exec -T backend alembic upgrade head; then migrated=yes; break; fi
     sleep 5
   done
+  [ "$migrated" = yes ] || { log "STOPPED: the test database could not be updated (see the lines above)."; exit 1; }
   "${STAGING[@]}" restart worker image-worker nginx >/dev/null
   link
 }
@@ -132,16 +190,16 @@ case "${1:-}" in
     "${STAGING[@]}" build
     "${STAGING[@]}" pull --ignore-buildable -q
     "${STAGING[@]}" create
-    "${STAGING[@]}" up -d postgres redis
-    for _ in $(seq 1 30); do docker exec staging_postgres pg_isready -U wardrobe >/dev/null 2>&1 && break; sleep 2; done
+    wait_for_test_db
     if [ "$FIRST_RUN" = yes ] || [ ! -f .data-copied ]; then
       copy_live_data
-      touch .data-copied
     fi
     migrate_and_start
     log "Ready: ${TEST_URL}"
+    log "Its data is from the last copy. For today's live data run: staging.sh refresh"
     ;;
   refresh)
+    [ -f "$DIR/.env" ] || { log "No test copy yet. Run first: staging.sh up main"; exit 1; }
     cd "$DIR"
     copy_live_data
     migrate_and_start
@@ -150,6 +208,9 @@ case "${1:-}" in
   stop)
     cd "$DIR" && "${STAGING[@]}" stop
     log "Stopped. Start it again with: staging.sh up [branch]"
+    ;;
+  check)
+    check
     ;;
   link)
     link
@@ -162,6 +223,6 @@ case "${1:-}" in
     log "Deleted the test copy and its data. The live system is unchanged."
     ;;
   *)
-    sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'
     ;;
 esac

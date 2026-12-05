@@ -53,7 +53,7 @@ export function Sidebar() {
       <div className="flex grow flex-col gap-y-5 overflow-y-auto border-r bg-card px-6 pb-4">
         <div className="flex h-16 shrink-0 items-center">
           <Link href="/dashboard" className="flex items-center gap-3">
-            <img src="/logo.png" alt={t('brandAlt')} className="h-8 w-8 rounded-lg" />
+            <img src="/logo.png?v=2" alt={t('brandAlt')} className="h-8 w-8 rounded-lg" />
             <span className="text-xl font-bold">{t('brandName')}</span>
           </Link>
         </div>
