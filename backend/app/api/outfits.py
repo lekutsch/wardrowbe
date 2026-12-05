@@ -33,6 +33,16 @@ from app.services.ai_service import AIDisabledError
 from app.services.external_outfit_service import ExternalOutfitService
 from app.services.item_service import ItemService
 from app.services.learning_service import LearningService
+from app.services.outfit_groups import (
+    LastTagError,
+    OutfitGroup,
+    TagNotOnOutfitError,
+    TagSharedWithOtherTagError,
+    get_group,
+    list_groups,
+    outfit_tags,
+    remove_tag,
+)
 from app.services.outfit_service import OutfitListFilters, OutfitService, parse_enum_csv
 from app.services.recommendation_service import (
     AIRecommendationError,
@@ -158,6 +168,31 @@ class FamilyRatingResponse(BaseModel):
     created_at: datetime
 
 
+class OutfitGroupMember(BaseModel):
+    id: UUID
+    tags: list[str]
+    scheduled_for: date | None = None
+    worn_at: date | None = None
+    # Whether this record matched the list's filters; a chip's bulk delete removes only these.
+    matches_filter: bool = True
+
+
+class OutfitGroupInfo(BaseModel):
+    """The records with the same items, shown as one outfit with several tags."""
+
+    representative_id: UUID
+    tags: list[str]
+    members: list[OutfitGroupMember]
+    wear_count: int
+    last_worn: date | None = None
+
+
+class RemoveTagRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    tag: str = Field(..., max_length=20)
+
+
 class OutfitResponse(BaseModel):
     id: UUID
     occasion: str
@@ -182,6 +217,7 @@ class OutfitResponse(BaseModel):
     family_rating_count: int | None = None
     is_starter_suggestion: bool = False
     created_at: datetime
+    group: OutfitGroupInfo | None = None
 
 
 class OutfitListResponse(BaseModel):
@@ -433,6 +469,26 @@ def outfit_to_response(
     )
 
 
+def group_to_info(group: OutfitGroup) -> OutfitGroupInfo:
+    wear_dates = group.wear_dates
+    return OutfitGroupInfo(
+        representative_id=group.representative.id,
+        tags=group.tags,
+        members=[
+            OutfitGroupMember(
+                id=m.id,
+                tags=outfit_tags(m),
+                scheduled_for=m.scheduled_for,
+                worn_at=m.feedback.worn_at if m.feedback else None,
+                matches_filter=m.id in group.matched_ids,
+            )
+            for m in group.members
+        ],
+        wear_count=len(wear_dates),
+        last_worn=wear_dates[0] if wear_dates else None,
+    )
+
+
 @router.post("/suggest", response_model=OutfitResponse)
 async def suggest_outfit(
     request: SuggestRequest,
@@ -607,6 +663,10 @@ async def list_outfits(
     cloned_from_outfit_id: UUID | None = Query(
         None, description="Filter to wear instances of a specific template"
     ),
+    group_same_items: bool = Query(
+        False,
+        description="One entry per set of items, carrying the tags of all its records",
+    ),
 ) -> OutfitListResponse:
     service = OutfitService(db)
 
@@ -633,6 +693,25 @@ async def list_outfits(
         else None,
         cloned_from_outfit_id=cloned_from_outfit_id,
     )
+
+    if group_same_items and family_member_id is None:
+        groups, total = await list_groups(db, filters, pagination.page, pagination.page_size)
+        representatives = [g.representative for g in groups]
+        wore_instead_map = await fetch_wore_instead_items_map(
+            db, representatives, user_id=current_user.id
+        )
+        grouped_responses = []
+        for g, rep in zip(groups, representatives, strict=True):
+            response = outfit_to_response(rep, wore_instead_map)
+            response.group = group_to_info(g)
+            grouped_responses.append(response)
+        return OutfitListResponse(
+            outfits=grouped_responses,
+            total=total,
+            page=pagination.page,
+            page_size=pagination.page_size,
+            has_more=pagination.has_more(total),
+        )
 
     outfits, total = await service.list_with_filters(filters, pagination.page, pagination.page_size)
 
@@ -744,6 +823,40 @@ async def get_outfit(
     return outfit_to_response(
         outfit, await fetch_wore_instead_items_map(db, [outfit], user_id=current_user.id)
     )
+
+
+@router.get("/{outfit_id}/group", response_model=OutfitGroupInfo)
+async def get_outfit_group(
+    outfit_id: UUID,
+    db: DbSession,
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> OutfitGroupInfo:
+    group = await get_group(db, current_user.id, outfit_id)
+    if group is None:
+        raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "OUTFIT_NOT_FOUND", "Outfit not found")
+    return group_to_info(group)
+
+
+@router.post("/{outfit_id}/tags/remove", response_model=OutfitGroupInfo)
+async def remove_outfit_tag(
+    outfit_id: UUID,
+    request: RemoveTagRequest,
+    db: DbSession,
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> OutfitGroupInfo:
+    """Take one tag off an outfit by deleting only the records that carry just that tag."""
+    try:
+        group = await remove_tag(db, current_user.id, outfit_id, request.tag)
+    except TagNotOnOutfitError as e:
+        raise http_error(status.HTTP_404_NOT_FOUND, e, "OUTFIT_TAG_NOT_FOUND") from None
+    except (LastTagError, TagSharedWithOtherTagError) as e:
+        raise http_error(status.HTTP_409_CONFLICT, e, "OUTFIT_LAST_TAG") from None
+    except LookupError:
+        raise CodedHTTPException(
+            status.HTTP_404_NOT_FOUND, "OUTFIT_NOT_FOUND", "Outfit not found"
+        ) from None
+    await db.commit()
+    return group_to_info(group)
 
 
 @router.post("/{outfit_id}/accept", response_model=OutfitResponse)

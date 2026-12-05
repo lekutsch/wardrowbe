@@ -1,0 +1,255 @@
+"""One outfit, many tags.
+
+The app stores one row per use of a look: an AI suggestion, its lookbook copy and each
+day it was worn are separate outfits with the same items. The outfit list shows them as one
+card: the rows with the same set of items form a group, and the group carries the tags of
+all its rows. Nothing is merged in the database, so wear history and the calendar keep
+their dated rows.
+
+Removing a tag deletes the rows that carry only that tag. A row that also carries another
+tag (an AI suggestion that was itself marked worn, for example) is never deleted that way,
+so removing a tag can never erase wear history it does not name.
+"""
+
+from collections import defaultdict
+from dataclasses import dataclass, field
+from datetime import date, datetime
+from uuid import UUID
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
+
+from app.models.outfit import (
+    FamilyOutfitRating,
+    Outfit,
+    OutfitItem,
+    OutfitSource,
+)
+from app.services.outfit_service import OutfitListFilters, OutfitService
+from app.utils.errors import Coded
+
+TAG_AI = "ai"
+TAG_LOOKBOOK = "lookbook"
+TAG_WORN = "worn"
+TAG_STUDIO = "studio"
+TAG_PAIRING = "pairing"
+TAG_EXTERNAL = "external"
+TAG_REPLACEMENT = "replacement"
+
+# Display order of a group's tags.
+TAG_ORDER = [TAG_LOOKBOOK, TAG_WORN, TAG_AI, TAG_STUDIO, TAG_PAIRING, TAG_EXTERNAL, TAG_REPLACEMENT]
+
+
+class TagNotOnOutfitError(Coded, ValueError):
+    code = "OUTFIT_TAG_NOT_FOUND"
+
+
+class LastTagError(Coded, ValueError):
+    code = "OUTFIT_LAST_TAG"
+
+
+class TagSharedWithOtherTagError(Coded, ValueError):
+    code = "OUTFIT_TAG_SHARED"
+
+
+def is_worn(outfit: Outfit) -> bool:
+    fb = outfit.feedback
+    return fb is not None and fb.worn_at is not None and fb.actually_worn is not False
+
+
+def outfit_tags(outfit: Outfit) -> list[str]:
+    """The tags of one row. Needs outfit.feedback loaded."""
+    tags: set[str] = set()
+    if outfit.scheduled_for is None:
+        tags.add(TAG_LOOKBOOK)
+    if is_worn(outfit):
+        tags.add(TAG_WORN)
+    if outfit.replaces_outfit_id is not None:
+        tags.add(TAG_REPLACEMENT)
+    elif outfit.source in (OutfitSource.scheduled, OutfitSource.on_demand):
+        tags.add(TAG_AI)
+    elif outfit.source == OutfitSource.pairing:
+        tags.add(TAG_PAIRING)
+    elif outfit.source == OutfitSource.external:
+        tags.add(TAG_EXTERNAL)
+    elif (
+        outfit.source == OutfitSource.manual
+        and outfit.scheduled_for is not None
+        and outfit.cloned_from_outfit_id is None
+    ):
+        # Made in the studio for a date. A dated copy of a lookbook look is just a wear.
+        tags.add(TAG_STUDIO)
+    if not tags:
+        tags.add(TAG_STUDIO)
+    return [t for t in TAG_ORDER if t in tags]
+
+
+def _sorted_tags(tags: set[str]) -> list[str]:
+    return [t for t in TAG_ORDER if t in tags]
+
+
+@dataclass
+class OutfitGroup:
+    key: tuple
+    member_ids: list[UUID]
+    latest: datetime
+    members: list[Outfit] = field(default_factory=list)
+    matched_ids: set[UUID] = field(default_factory=set)
+
+    @property
+    def tags(self) -> list[str]:
+        tags: set[str] = set()
+        for m in self.members:
+            tags.update(outfit_tags(m))
+        return _sorted_tags(tags)
+
+    @property
+    def representative(self) -> Outfit:
+        # The lookbook copy carries the name and has the wear list, so it opens the card.
+        templates = [m for m in self.members if m.scheduled_for is None]
+        pool = templates or self.members
+        return max(pool, key=lambda m: (m.created_at, str(m.id)))
+
+    @property
+    def wear_dates(self) -> list[date]:
+        return sorted(
+            {m.feedback.worn_at for m in self.members if is_worn(m)},  # type: ignore[union-attr]
+            reverse=True,
+        )
+
+
+async def _item_sets(db: AsyncSession, user_id: UUID) -> dict[UUID, tuple]:
+    """Every outfit of the user with the key of its group and its creation time."""
+    rows = await db.execute(
+        select(Outfit.id, Outfit.created_at, OutfitItem.item_id)
+        .outerjoin(OutfitItem, OutfitItem.outfit_id == Outfit.id)
+        .where(Outfit.user_id == user_id)
+    )
+    items: dict[UUID, set[UUID]] = defaultdict(set)
+    created: dict[UUID, datetime] = {}
+    for outfit_id, created_at, item_id in rows.all():
+        created[outfit_id] = created_at
+        if item_id is not None:
+            items[outfit_id].add(item_id)
+    result: dict[UUID, tuple] = {}
+    for outfit_id, created_at in created.items():
+        item_ids = items.get(outfit_id)
+        # An outfit without items matches nothing else.
+        key = tuple(sorted(str(i) for i in item_ids)) if item_ids else ("outfit", str(outfit_id))
+        result[outfit_id] = (key, created_at)
+    return result
+
+
+def _build_groups(item_sets: dict[UUID, tuple]) -> dict[tuple, OutfitGroup]:
+    groups: dict[tuple, OutfitGroup] = {}
+    for outfit_id, (key, created_at) in item_sets.items():
+        group = groups.get(key)
+        if group is None:
+            groups[key] = OutfitGroup(key=key, member_ids=[outfit_id], latest=created_at)
+        else:
+            group.member_ids.append(outfit_id)
+            if created_at > group.latest:
+                group.latest = created_at
+    return groups
+
+
+async def _load_members(db: AsyncSession, groups: list[OutfitGroup]) -> None:
+    ids = [i for g in groups for i in g.member_ids]
+    if not ids:
+        return
+    result = await db.execute(
+        select(Outfit)
+        .where(Outfit.id.in_(ids))
+        .options(
+            selectinload(Outfit.items).selectinload(OutfitItem.item),
+            selectinload(Outfit.feedback),
+            selectinload(Outfit.family_ratings).selectinload(FamilyOutfitRating.user),
+        )
+    )
+    by_id = {o.id: o for o in result.scalars().all()}
+    for g in groups:
+        g.members = sorted(
+            (by_id[i] for i in g.member_ids if i in by_id),
+            key=lambda m: (m.created_at, str(m.id)),
+            reverse=True,
+        )
+
+
+async def list_groups(
+    db: AsyncSession, filters: OutfitListFilters, page: int, page_size: int
+) -> tuple[list[OutfitGroup], int]:
+    """Groups with at least one row matching the filters, newest activity first."""
+    matched = set(await OutfitService(db).get_ids_by_filter(filters))
+    groups = [
+        g
+        for g in _build_groups(await _item_sets(db, filters.user_id)).values()
+        if matched.intersection(g.member_ids)
+    ]
+    groups.sort(key=lambda g: (g.latest, g.key), reverse=True)
+    total = len(groups)
+    page_groups = groups[(page - 1) * page_size : page * page_size]
+    for g in page_groups:
+        g.matched_ids = matched.intersection(g.member_ids)
+    await _load_members(db, page_groups)
+    return page_groups, total
+
+
+async def get_group(db: AsyncSession, user_id: UUID, outfit_id: UUID) -> OutfitGroup | None:
+    item_sets = await _item_sets(db, user_id)
+    entry = item_sets.get(outfit_id)
+    if entry is None:
+        return None
+    group = _build_groups(item_sets)[entry[0]]
+    group.matched_ids = set(group.member_ids)
+    await _load_members(db, [group])
+    return group
+
+
+async def remove_tag(db: AsyncSession, user_id: UUID, outfit_id: UUID, tag: str) -> OutfitGroup:
+    """Delete the rows of the outfit's group that carry only this tag.
+
+    Raises LookupError when the outfit is not the user's.
+    """
+    group = await get_group(db, user_id, outfit_id)
+    if group is None:
+        raise LookupError("outfit not found")
+
+    carriers = [m for m in group.members if tag in outfit_tags(m)]
+    if not carriers:
+        raise TagNotOnOutfitError(f"outfit has no tag {tag}")
+
+    shared = sorted(
+        {t for m in carriers for t in outfit_tags(m) if t != tag},
+        key=TAG_ORDER.index,
+    )
+    if shared:
+        raise TagSharedWithOtherTagError(
+            f"tag {tag} sits on the same record as {', '.join(shared)}"
+        )
+
+    if len(carriers) == len(group.members):
+        raise LastTagError("removing the last tag would delete the outfit")
+
+    for m in carriers:
+        await db.delete(m)
+    await db.flush()
+
+    carrier_ids = {m.id for m in carriers}
+    group.members = [m for m in group.members if m.id not in carrier_ids]
+    group.member_ids = [i for i in group.member_ids if i not in carrier_ids]
+    group.matched_ids -= carrier_ids
+    return group
+
+
+__all__ = [
+    "TAG_ORDER",
+    "LastTagError",
+    "OutfitGroup",
+    "TagNotOnOutfitError",
+    "TagSharedWithOtherTagError",
+    "get_group",
+    "list_groups",
+    "outfit_tags",
+    "remove_tag",
+]

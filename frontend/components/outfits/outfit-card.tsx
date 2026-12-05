@@ -14,6 +14,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
+import { OutfitTagBadge } from '@/components/outfits/outfit-tag-badge';
 import { cn, formatRelativeDate } from '@/lib/utils';
 import type { Outfit } from '@/lib/hooks/use-outfits';
 import { useOutfitTitle } from '@/lib/hooks/use-outfit-title';
@@ -172,7 +173,13 @@ export function OutfitCard({ outfit, onClick, selectMode, selected, onSelect }: 
               </div>
             )}
           </div>
-          {badge && (
+          {outfit.group ? (
+            <div className="absolute top-2 right-2 flex max-w-[60%] flex-wrap justify-end gap-1">
+              {outfit.group.tags.map((tag) => (
+                <OutfitTagBadge key={tag} tag={tag} />
+              ))}
+            </div>
+          ) : badge && (
             <div
               className={cn(
                 'absolute top-2 right-2 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium',

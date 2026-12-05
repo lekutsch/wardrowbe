@@ -56,6 +56,8 @@ export const queryKeys = {
       [...OUTFITS, 'infinite', filters, pageSize] as const,
   },
   outfit: (outfitId: string) => ['outfit', outfitId] as const,
+  outfitGroups: ['outfit-group'] as const,
+  outfitGroup: (outfitId: string) => ['outfit-group', outfitId] as const,
   calendarOutfits: {
     all: CALENDAR_OUTFITS,
     month: (year: number, month: number, filters: OutfitFilters) =>

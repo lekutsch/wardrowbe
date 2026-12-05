@@ -35,6 +35,7 @@
   "cards": {
     "ai": "AI",
     "external": "External",
+    "lookbook": "Lookbook",
     "lookbookTemplate": "Lookbook template",
     "outfitFallback": "{occasion} outfit",
     "pairing": "Pairing",
@@ -58,6 +59,7 @@
     "backToOutfits": "Back to Outfits",
     "deleteConfirm": "Delete this outfit? This cannot be undone.",
     "deleteError": "Failed to delete",
+    "deleteGroupConfirm": "Delete this outfit with all its tags? This deletes {count} entries, including wear history and calendar entries, and cannot be undone.",
     "deleted": "Outfit deleted",
     "items": "Items ({count})",
     "lookbookTemplate": "Lookbook template",
@@ -172,5 +174,13 @@
   "totalCount": "{count} total",
   "viewCalendar": "Calendar",
   "viewList": "List",
-  "viewToggle": "View toggle"
+  "viewToggle": "View toggle",
+  "tags": {
+    "title": "Tags",
+    "remove": "Remove tag {tag}",
+    "removeConfirm": "Remove the tag \"{tag}\"? The outfit and its other tags stay.",
+    "removeWornConfirm": "Remove the tag \"{tag}\"? This deletes {count, plural, one {# wear entry} other {# wear entries}} from your history and calendar. The outfit and its other tags stay.",
+    "removed": "Tag removed",
+    "removeError": "Couldn't remove the tag"
+  }
 }

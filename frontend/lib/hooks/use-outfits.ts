@@ -9,7 +9,7 @@ import { useSession } from 'next-auth/react';
 import { api } from '@/lib/api';
 import { BulkBatchResponse, drainCursor } from '@/lib/bulk-batches';
 import { useSetTokenIfAvailable, applySessionToken } from '@/lib/hooks/use-session-token';
-import type { FamilyRating, Outfit, OutfitStatus } from '@/lib/types';
+import type { FamilyRating, Outfit, OutfitGroupInfo, OutfitStatus, OutfitTag } from '@/lib/types';
 import { formatDateKey } from '@/lib/utils';
 import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE } from '@/lib/pagination';
 import { queryKeys } from '@/lib/hooks/query-keys';
@@ -18,6 +18,9 @@ import { invalidateEveryItemWearCache, invalidateOutfitCaches } from '@/lib/hook
 export type {
   FeedbackSummary,
   Outfit,
+  OutfitGroupInfo,
+  OutfitGroupMember,
+  OutfitTag,
   OutfitItem,
   OutfitSource,
   OutfitStatus,
@@ -46,6 +49,8 @@ export interface OutfitFilters {
   search?: string;
   occasions?: string[];
   cloned_from_outfit_id?: string;
+  // One entry per set of items, carrying the tags of all its records.
+  group_same_items?: boolean;
 }
 
 export interface FeedbackData {
@@ -98,6 +103,7 @@ function outfitListParams(filters: OutfitFilters, page: number, pageSize: number
   if (filters.occasions?.length) params.occasions = filters.occasions.join(',');
   if (filters.cloned_from_outfit_id)
     params.cloned_from_outfit_id = filters.cloned_from_outfit_id;
+  if (filters.group_same_items) params.group_same_items = 'true';
 
   return params;
 }
@@ -202,6 +208,30 @@ export function useDeleteOutfit() {
   });
 }
 
+export function useOutfitGroup(outfitId: string | undefined) {
+  const { status } = useSession();
+  useSetTokenIfAvailable();
+
+  return useQuery({
+    queryKey: queryKeys.outfitGroup(outfitId ?? ''),
+    queryFn: () => api.get<OutfitGroupInfo>(`/outfits/${outfitId}/group`),
+    enabled: !!outfitId && status !== 'loading',
+  });
+}
+
+export function useRemoveOutfitTag() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ outfitId, tag }: { outfitId: string; tag: OutfitTag }) =>
+      api.post<OutfitGroupInfo>(`/outfits/${outfitId}/tags/remove`, { tag }),
+    onSuccess: (_, { outfitId, tag }) => {
+      invalidateOutfitCaches(queryClient, outfitId);
+      if (tag === 'worn') invalidateEveryItemWearCache(queryClient);
+    },
+  });
+}
+
 export interface BulkDeleteOutfitsResponse extends BulkBatchResponse {
   deleted: number;
   failed: number;
@@ -247,13 +277,23 @@ export function useBulkDeleteOutfits() {
         );
       } else if (params.outfit_ids) {
         const deletedSet = new Set(params.outfit_ids);
-        queryClient.setQueriesData<CachedOutfitList>({ queryKey: queryKeys.outfits.all }, (old) =>
-          mapCachedOutfitPages(old, (page) => ({
+        const isDeleted = (outfit: Outfit) =>
+          outfit.group
+            ? outfit.group.members.every((member) => deletedSet.has(member.id))
+            : deletedSet.has(outfit.id);
+        queryClient.setQueriesData<CachedOutfitList>({ queryKey: queryKeys.outfits.all }, (old) => {
+          // total counts the whole list, so every page drops by the cards removed on any page.
+          const pages: OutfitListResponse[] = !old ? [] : 'pages' in old ? old.pages : [old];
+          const removed = pages.reduce(
+            (sum, page) => sum + page.outfits.filter((outfit) => isDeleted(outfit)).length,
+            0,
+          );
+          return mapCachedOutfitPages(old, (page) => ({
             ...page,
-            outfits: page.outfits.filter((outfit) => !deletedSet.has(outfit.id)),
-            total: page.total - deletedSet.size,
-          })),
-        );
+            outfits: page.outfits.filter((outfit) => !isDeleted(outfit)),
+            total: page.total - removed,
+          }));
+        });
       }
 
       return { previousData };

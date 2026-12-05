@@ -35,6 +35,7 @@
   "cards": {
     "ai": "AI",
     "external": "外部",
+    "lookbook": "造型册",
     "lookbookTemplate": "造型册模板",
     "outfitFallback": "{occasion}搭配",
     "pairing": "搭配",
@@ -58,6 +59,7 @@
     "backToOutfits": "返回穿搭列表",
     "deleteConfirm": "删除这套穿搭？此操作不可撤销。",
     "deleteError": "删除失败",
+    "deleteGroupConfirm": "删除此搭配及其所有标签？这会删除 {count} 条记录（包括穿着历史和日历），且无法撤销。",
     "deleted": "穿搭已删除",
     "items": "单品 ({count})",
     "lookbookTemplate": "造型册模板",
@@ -172,5 +174,13 @@
   "totalCount": "共{count}组",
   "viewCalendar": "日历",
   "viewList": "列表",
-  "viewToggle": "切换视图"
+  "viewToggle": "切换视图",
+  "tags": {
+    "title": "标签",
+    "remove": "移除标签 {tag}",
+    "removeConfirm": "移除标签“{tag}”？搭配和其他标签会保留。",
+    "removeWornConfirm": "移除标签“{tag}”？这会从历史和日历中删除 {count} 条穿着记录。搭配和其他标签会保留。",
+    "removed": "标签已移除",
+    "removeError": "无法移除标签"
+  }
 }
