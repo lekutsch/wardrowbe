@@ -9,11 +9,11 @@ export default function manifest(): MetadataRoute.Manifest {
     description: 'AI-powered wardrobe management and outfit recommendations',
     start_url: '/dashboard',
     display: 'standalone',
-    background_color: '#ffffff',
+    background_color: '#510118',
     theme_color: '#ffffff',
     icons: [
-      { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
-      { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
+      { src: '/icon-192.png?v=2', sizes: '192x192', type: 'image/png' },
+      { src: '/icon-512.png?v=2', sizes: '512x512', type: 'image/png' },
     ],
   };
 }
