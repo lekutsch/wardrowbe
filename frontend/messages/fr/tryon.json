@@ -38,6 +38,8 @@
     "title": "Tenue complète",
     "explain": "Vous habille de toutes les pièces essayables en une seule image.",
     "skippedNote": "Les chaussures, sacs et accessoires ne font pas partie de l'aperçu.",
+    "includeExtras": "Inclure chaussures et accessoires",
+    "includeExtrasHint": "Moins fiable : les petites pièces comme les montres ou les ceintures peuvent différer, et les chaussures n'apparaissent que si tes pieds sont sur la photo.",
     "singleInstead": "Essayer plutôt un seul vêtement",
     "notFound": "Tenue introuvable"
   },

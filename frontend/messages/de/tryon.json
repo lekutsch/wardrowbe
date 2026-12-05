@@ -38,6 +38,8 @@
     "title": "Ganzes Outfit",
     "explain": "Zieht dir alle anprobierbaren Teile in einem Bild an.",
     "skippedNote": "Schuhe, Taschen und Accessoires sind nicht Teil der Vorschau.",
+    "includeExtras": "Schuhe und Accessoires einbeziehen",
+    "includeExtrasHint": "Weniger zuverlässig: Kleine Teile wie Uhren oder Gürtel können abweichen, und Schuhe erscheinen nur, wenn deine Füße auf dem Foto sind.",
     "singleInstead": "Stattdessen ein einzelnes Kleidungsstück anprobieren",
     "notFound": "Outfit nicht gefunden"
   },

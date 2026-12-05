@@ -38,6 +38,8 @@
     "title": "Whole outfit",
     "explain": "Puts every piece that can be tried on onto you in one image.",
     "skippedNote": "Shoes, bags and accessories are not part of the preview.",
+    "includeExtras": "Include shoes and accessories",
+    "includeExtrasHint": "Less reliable: small pieces such as watches or belts may come out differently, and shoes only appear if your feet are in the photo.",
     "singleInstead": "Try on a single garment instead",
     "notFound": "Outfit not found"
   },
