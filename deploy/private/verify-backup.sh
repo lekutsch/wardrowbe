@@ -35,15 +35,22 @@ log "Loading it into a throwaway database (the live app is not touched)"
 IMAGE="$(docker inspect -f '{{.Config.Image}}' wardrobe_postgres)"
 docker run -d --name "$CHECK" -e POSTGRES_USER=wardrobe -e POSTGRES_PASSWORD=check \
   -e POSTGRES_DB=wardrobe "$IMAGE" >/dev/null
-for _ in $(seq 1 60); do
-  docker exec "$CHECK" pg_isready -U wardrobe -d wardrobe >/dev/null 2>&1 && break
+# pg_isready on the socket already answers while the image is still setting the database
+# up on a temporary server that it then restarts, so wait for a real query over TCP:
+# only the final server listens there.
+READY=no
+for _ in $(seq 1 90); do
+  if docker exec "$CHECK" psql -X -h 127.0.0.1 -U wardrobe -d wardrobe -tAc 'SELECT 1' >/dev/null 2>&1; then
+    READY=yes; break
+  fi
   sleep 1
 done
-sleep 2
+[ "$READY" = yes ] || { log "FAILED: the throwaway database did not start. Nothing live was touched. Run this again."; exit 1; }
 docker exec -i -e PGOPTIONS='-c client_min_messages=warning' "$CHECK" \
   psql -q -v ON_ERROR_STOP=1 -U wardrobe wardrobe < "$DUMP" >/dev/null
 
-count() { docker exec "$1" psql -tA -U wardrobe wardrobe -c "SELECT count(*) FROM $2"; }
+# Read-only sessions: counting can never change the live database.
+count() { docker exec -e PGOPTIONS='-c default_transaction_read_only=on' "$1" psql -X -tA -U wardrobe wardrobe -c "SELECT count(*) FROM $2"; }
 FAILED=0
 for table in users clothing_items outfits; do
   restored="$(count "$CHECK" "$table")"
