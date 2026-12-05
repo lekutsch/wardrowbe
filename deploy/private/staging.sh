@@ -197,6 +197,7 @@ case "${1:-}" in
     migrate_and_start
     log "Ready: ${TEST_URL}"
     log "Its data is from the last copy. For today's live data run: staging.sh refresh"
+    log "When the test is good, put exactly this version live with: update.sh"
     ;;
   refresh)
     [ -f "$DIR/.env" ] || { log "No test copy yet. Run first: staging.sh up main"; exit 1; }
