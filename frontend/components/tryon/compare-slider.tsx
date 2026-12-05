@@ -13,6 +13,9 @@ interface CompareSliderProps {
   className?: string;
 }
 
+// Tallest the frame may get: 60% of the visible screen (vh where dvh is unsupported).
+const MAX_HEIGHT = '60dvh';
+
 /** Before/after comparison: drag (or use the arrow keys) to reveal the original on the left. */
 export function CompareSlider({
   beforeSrc,
@@ -24,6 +27,7 @@ export function CompareSlider({
 }: CompareSliderProps) {
   const [position, setPosition] = useState(50);
   const [aspect, setAspect] = useState<number | null>(null);
+  const ratio = aspect ?? 3 / 4;
   const containerRef = useRef<HTMLDivElement>(null);
   const dragging = useRef(false);
 
@@ -39,19 +43,29 @@ export function CompareSlider({
       ref={containerRef}
       data-testid="compare-slider"
       className={cn(
-        'relative w-full touch-none select-none overflow-hidden rounded-xl bg-muted',
+        // pan-y: a vertical swipe on the photo scrolls the page or dialog; only a sideways drag
+        // moves the slider. The frame is capped at 60% of the screen height (width follows the
+        // photo's shape), so there is always room above and below it to scroll.
+        'relative mx-auto cursor-ew-resize touch-pan-y select-none overflow-hidden rounded-xl bg-muted',
         className
       )}
-      style={{ aspectRatio: aspect ? String(aspect) : '3 / 4' }}
+      style={{
+        aspectRatio: String(ratio),
+        width: `min(100%, calc(${MAX_HEIGHT} * ${ratio}))`,
+      }}
       onPointerDown={(e) => {
         dragging.current = true;
+        // A finger may be starting a scroll, so touch waits for a move or a tap; the browser
+        // cancels the pointer when it turns into a vertical scroll.
+        if (e.pointerType === 'touch') return;
         e.currentTarget.setPointerCapture?.(e.pointerId);
         moveTo(e.clientX);
       }}
       onPointerMove={(e) => {
         if (dragging.current) moveTo(e.clientX);
       }}
-      onPointerUp={() => {
+      onPointerUp={(e) => {
+        if (dragging.current && e.pointerType === 'touch') moveTo(e.clientX);
         dragging.current = false;
       }}
       onPointerCancel={() => {
@@ -102,7 +116,9 @@ export function CompareSlider({
         value={Math.round(position)}
         aria-label={sliderLabel}
         onChange={(e) => setPosition(Number(e.target.value))}
-        className="peer absolute inset-0 h-full w-full cursor-ew-resize opacity-0"
+        // Keyboard only: as a full-size touch target the range input grabbed every swipe on
+        // iOS, so the frame's own pointer handlers do the dragging.
+        className="peer pointer-events-none absolute inset-0 h-full w-full opacity-0"
       />
     </div>
   );

@@ -46,4 +46,21 @@ describe('CompareSlider', () => {
     fireEvent.pointerMove(container, { clientX: 100, pointerId: 1 });
     expect(before.style.clipPath).toBe('inset(0 0% 0 0)');
   });
+
+  it('lets a finger scroll past the photo: touch only moves the slider on a drag or tap', () => {
+    const { before, container } = renderSlider();
+    container.getBoundingClientRect = () =>
+      ({ left: 100, width: 200, top: 0, height: 300, right: 300, bottom: 300, x: 100, y: 0, toJSON: () => ({}) }) as DOMRect;
+    expect(container.className).toContain('touch-pan-y');
+    fireEvent.pointerDown(container, { clientX: 150, pointerId: 2, pointerType: 'touch' });
+    expect(before.style.clipPath).toBe('inset(0 50% 0 0)');
+    // The browser cancels the pointer when the swipe becomes a scroll.
+    fireEvent.pointerCancel(container, { pointerId: 2, pointerType: 'touch' });
+    fireEvent.pointerUp(container, { clientX: 150, pointerId: 2, pointerType: 'touch' });
+    expect(before.style.clipPath).toBe('inset(0 50% 0 0)');
+    // A tap sets the position.
+    fireEvent.pointerDown(container, { clientX: 250, pointerId: 3, pointerType: 'touch' });
+    fireEvent.pointerUp(container, { clientX: 250, pointerId: 3, pointerType: 'touch' });
+    expect(before.style.clipPath).toBe('inset(0 25% 0 0)');
+  });
 });
