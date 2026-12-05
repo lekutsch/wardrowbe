@@ -5,6 +5,7 @@
 #                            (default main). The first time it also copies your
 #                            live data in and registers it with the sign-in service.
 #   staging.sh refresh       replace the test data with a fresh copy of the live data
+#                            (reminders and notifications stay off in the test copy)
 #   staging.sh stop          stop the test copy (frees memory; data is kept)
 #   staging.sh delete        stop it and delete its data
 #   staging.sh link          reconnect test.<your domain> (update.sh does this)
@@ -45,6 +46,14 @@ copy_live_data() {
     -c 'DROP SCHEMA public CASCADE; CREATE SCHEMA public;' >/dev/null
   docker exec wardrobe_postgres pg_dump -U wardrobe wardrobe \
     | docker exec -i -e PGOPTIONS='-c client_min_messages=warning' staging_postgres psql -q -v ON_ERROR_STOP=1 -U wardrobe wardrobe >/dev/null
+  # The copy holds everyone's reminder times and notification channels. The test copy must not
+  # send anyone a second "outfit of the day" (or spend AI credit on it), so in the TEST database
+  # only, reminders are switched off and unsent notifications are dropped. Live is not touched.
+  docker exec -e PGOPTIONS='-c client_min_messages=warning' staging_postgres psql -q -v ON_ERROR_STOP=1 -U wardrobe wardrobe -c "
+    UPDATE schedules SET enabled = false;
+    UPDATE notification_settings SET enabled = false;
+    UPDATE notifications SET status = 'failed', error_message = 'Not sent: test copy'
+      WHERE status IN ('pending', 'retrying');" >/dev/null
   rm -rf "${VOLUMES}/kleidy-staging_uploads_data/_data/"*
   cp -a "${VOLUMES}/wardrowbe_uploads_data/_data/." "${VOLUMES}/kleidy-staging_uploads_data/_data/"
 }
@@ -153,6 +162,6 @@ case "${1:-}" in
     log "Deleted the test copy and its data. The live system is unchanged."
     ;;
   *)
-    sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'
     ;;
 esac

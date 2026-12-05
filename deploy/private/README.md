@@ -118,6 +118,8 @@ New features go through three steps, so your family never sees a broken app.
 ```
 The first time takes about 15 minutes. Then open **https://test.your-domain.com** and sign in with Face ID as usual. It has a copy of your real clothes and outfits, but its own database: whatever you do there never reaches the real app. Nobody else sees it unless you send them the address.
 
+**Letting someone else test (for example a beta tester).** Everyone signs in on the test copy with the same Face ID / passkey as in the real app and lands in their own wardrobe, with the data as it was at the last copy. To give them their current data, run `staging.sh refresh` first. The test copy holds the same private photos as the real app, so only send the address to people who already use the real app.
+
 **2. Happy? Put it live.** Merge the change on GitHub, then run:
 ```
 /opt/wardrowbe/deploy/private/update.sh
@@ -139,7 +141,7 @@ It downloads the newest backup into a throwaway database, compares it with the l
 It returns the app and the database to the moment before the last update. Anything saved in the app since that update is lost, so roll back soon. (The database as it was right before the rollback is saved in `/var/backups/wardrowbe-rollback/history` too.)
 
 **Other test copy commands:**
-- `staging.sh refresh`: give the test copy a fresh copy of your real data.
+- `staging.sh refresh`: give the test copy a fresh copy of your real data (everyone's clothes, outfits and photos, as they are right now). It only reads from the live system. In the test copy, reminders and notifications are switched off, so nobody gets a message twice.
 - `staging.sh stop`: switch it off to free memory (recommended when you're done testing).
 - `staging.sh delete`: remove it and its data completely.
 
