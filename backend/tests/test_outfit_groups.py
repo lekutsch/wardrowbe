@@ -314,3 +314,70 @@ async def test_removing_a_tag_keeps_its_try_ons_with_the_outfit(
     assert response.status_code == 200
     db_session.expire_all()
     assert (await db_session.get(TryOn, tryon_id)).outfit_id == template_id
+
+
+async def _wear_counts(db: AsyncSession, items) -> list[tuple[int, object, int]]:
+    from sqlalchemy import inspect
+
+    from app.models.item import ItemHistory
+
+    # Identity keys: reading item.id on an expired object would reload it outside await.
+    ids = [inspect(item).identity[0] for item in items[:3]]
+    db.expire_all()
+    result = []
+    for item_id in ids:
+        fresh = await db.get(ClothingItem, item_id)
+        history = (
+            await db.execute(
+                select(func.count()).select_from(ItemHistory).where(ItemHistory.item_id == item_id)
+            )
+        ).scalar_one()
+        result.append((fresh.wear_count, fresh.last_worn_at, history))
+    return result
+
+
+@pytest.mark.asyncio
+async def test_removing_worn_takes_back_the_pieces_wears(
+    client: AsyncClient, db_session, test_user, auth_headers, items
+):
+    _ai, _template, wear = await _michaels_case(db_session, test_user, items)
+    wear_id = wear.id
+    assert await _wear_counts(db_session, items) == [(1, date.today(), 1)] * 3
+
+    response = await client.post(
+        f"{URL}/{wear_id}/tags/remove", json={"tag": "worn"}, headers=auth_headers
+    )
+
+    assert response.status_code == 200
+    assert await _wear_counts(db_session, items) == [(0, None, 0)] * 3
+
+
+@pytest.mark.asyncio
+async def test_deleting_a_worn_day_keeps_the_other_wears(
+    client: AsyncClient, db_session, test_user, auth_headers, items
+):
+    _ai, template, wear = await _michaels_case(db_session, test_user, items)
+    wear_id = wear.id
+    earlier = date.today() - timedelta(days=3)
+    await StudioService(db_session).wear_today(test_user, template.id, scheduled_for=earlier)
+    await db_session.commit()
+    assert await _wear_counts(db_session, items) == [(2, date.today(), 2)] * 3
+
+    response = await client.delete(f"{URL}/{wear_id}", headers=auth_headers)
+
+    assert response.status_code == 204
+    assert await _wear_counts(db_session, items) == [(1, earlier, 1)] * 3
+
+
+@pytest.mark.asyncio
+async def test_bulk_delete_takes_back_the_pieces_wears(
+    client: AsyncClient, db_session, test_user, auth_headers, items
+):
+    _ai, _template, wear = await _michaels_case(db_session, test_user, items)
+
+    response = await client.post(
+        f"{URL}/bulk/delete", json={"outfit_ids": [str(wear.id)]}, headers=auth_headers
+    )
+
+    assert response.json()["deleted"] == 1
+    assert await _wear_counts(db_session, items) == [(0, None, 0)] * 3

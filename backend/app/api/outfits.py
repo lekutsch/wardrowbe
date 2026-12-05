@@ -780,6 +780,7 @@ async def bulk_delete_outfits(
                 failed += 1
                 continue
 
+            await ItemService(db).forget_outfit_wears(current_user.id, [outfit.id])
             await db.delete(outfit)
             deleted += 1
         except Exception as e:
@@ -953,6 +954,8 @@ async def delete_outfit(
     if not outfit:
         raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "OUTFIT_NOT_FOUND", "Outfit not found")
 
+    # The pieces' wear counts and history follow the deleted day.
+    await ItemService(db).forget_outfit_wears(current_user.id, [outfit.id])
     await db.delete(outfit)
     await db.commit()
 

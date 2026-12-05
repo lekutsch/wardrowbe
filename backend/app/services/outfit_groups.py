@@ -27,6 +27,7 @@ from app.models.outfit import (
     OutfitSource,
 )
 from app.models.tryon import TryOn
+from app.services.item_service import ItemService
 from app.services.outfit_service import OutfitListFilters, OutfitService
 from app.utils.errors import Coded
 
@@ -241,6 +242,8 @@ async def remove_tag(db: AsyncSession, user_id: UUID, outfit_id: UUID, tag: str)
         .where(TryOn.user_id == user_id, TryOn.outfit_id.in_(carrier_ids))
         .values(outfit_id=keeper.representative.id)
     )
+    # The pieces' wear counts and history follow the removed days.
+    await ItemService(db).forget_outfit_wears(user_id, list(carrier_ids))
     for m in carriers:
         await db.delete(m)
     await db.flush()
