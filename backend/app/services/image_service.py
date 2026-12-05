@@ -1,3 +1,4 @@
+import asyncio
 import logging
 import shutil
 import uuid
@@ -155,6 +156,20 @@ class ImageService:
             "image_hash": "c3d4...",
         }
         """
+        # Decoding and re-encoding a phone photo takes seconds of CPU. Run in a
+        # thread so it doesn't freeze the API's event loop: during a bulk upload
+        # that froze every other request (and the upload's own siblings) for the
+        # whole chunk, which is what made Cloudflare give up on them.
+        return await asyncio.to_thread(
+            self._process_and_store_sync, user_id, image_data, original_filename
+        )
+
+    def _process_and_store_sync(
+        self,
+        user_id: uuid.UUID,
+        image_data: bytes,
+        original_filename: str,
+    ) -> dict[str, str]:
         # Validate file extension
         ext = Path(original_filename).suffix.lower()
         if ext not in ALLOWED_EXTENSIONS:

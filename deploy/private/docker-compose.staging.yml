@@ -17,10 +17,14 @@ services:
     container_name: staging_backend
     image: kleidy/backend:staging
     build: ./backend
+    environment:
+      AI_TAGGING_CONCURRENCY: ${AI_TAGGING_CONCURRENCY:-8}
   worker:
     container_name: staging_worker
     image: kleidy/backend:staging
     build: ./backend
+    environment:
+      AI_TAGGING_CONCURRENCY: ${AI_TAGGING_CONCURRENCY:-8}
   image-worker:
     container_name: staging_image_worker
     image: kleidy/backend:staging

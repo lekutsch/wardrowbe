@@ -14,9 +14,19 @@ services:
   backend:
     image: kleidy/backend:local
     build: ./backend
+    environment:
+      # Same value as the worker below: the app uses it to show which photos
+      # are being analysed right now.
+      AI_TAGGING_CONCURRENCY: ${AI_TAGGING_CONCURRENCY:-8}
   worker:
     image: kleidy/backend:local
     build: ./backend
+    environment:
+      # Photos tagged at the same time. The upstream default of 1 is meant for a
+      # local Ollama that answers one request at a time; a cloud API such as
+      # OpenRouter handles several at once, so bulk uploads finish several times faster.
+      # Set AI_TAGGING_CONCURRENCY in .env to change it.
+      AI_TAGGING_CONCURRENCY: ${AI_TAGGING_CONCURRENCY:-8}
   image-worker:
     image: kleidy/backend:local
     build: ./backend
