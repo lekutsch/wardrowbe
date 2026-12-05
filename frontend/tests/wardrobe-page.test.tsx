@@ -14,6 +14,7 @@ vi.mock('@/lib/hooks/use-items', async (importOriginal) => {
   return {
     ...actual,
     useItems: () => ({ ...query, data: { items: [], total: 0 } }),
+    useItemPages: () => ({ items: [], total: 0, hasMore: false, isLoading: false, isFetching: false, error: null }),
     useItem: () => query,
     useItemTypes: () => query,
     useTaggingProgress: () => query,
