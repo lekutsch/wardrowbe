@@ -258,6 +258,128 @@ async def test_group_endpoint_lists_the_records_of_one_outfit(
     assert response.json()["tags"] == ["lookbook", "worn", "ai"]
 
 
+async def _try_on(db: AsyncSession, user: User, outfit: Outfit):
+    from app.models.tryon import TryOn, TryOnStatus
+
+    tryon = TryOn(
+        user_id=user.id,
+        status=TryOnStatus.completed,
+        category="upper_body",
+        person_image_path=f"tryon/{user.id}/person.jpg",
+        outfit_id=outfit.id,
+    )
+    db.add(tryon)
+    await db.commit()
+    return tryon
+
+
+@pytest.mark.asyncio
+async def test_outfit_page_finds_try_ons_of_every_record_of_the_outfit(
+    client: AsyncClient, db_session, test_user, auth_headers, items
+):
+    # Tried on as an AI suggestion, then saved to the lookbook: the card opens the lookbook copy.
+    ai, template, _wear = await _michaels_case(db_session, test_user, items)
+    tryon = await _try_on(db_session, test_user, ai)
+
+    grouped = await client.get(
+        "/api/v1/try-on",
+        params={"outfit_id": str(template.id), "same_items": True},
+        headers=auth_headers,
+    )
+    single = await client.get(
+        "/api/v1/try-on", params={"outfit_id": str(template.id)}, headers=auth_headers
+    )
+
+    assert [t["id"] for t in grouped.json()["items"]] == [str(tryon.id)]
+    assert single.json()["items"] == []
+
+
+@pytest.mark.asyncio
+async def test_removing_a_tag_keeps_its_try_ons_with_the_outfit(
+    client: AsyncClient, db_session, test_user, auth_headers, items
+):
+    from app.models.tryon import TryOn
+
+    ai, template, _wear = await _michaels_case(db_session, test_user, items)
+    tryon = await _try_on(db_session, test_user, ai)
+    tryon_id, template_id = tryon.id, template.id
+
+    response = await client.post(
+        f"{URL}/{ai.id}/tags/remove", json={"tag": "ai"}, headers=auth_headers
+    )
+
+    assert response.status_code == 200
+    db_session.expire_all()
+    assert (await db_session.get(TryOn, tryon_id)).outfit_id == template_id
+
+
+async def _wear_counts(db: AsyncSession, items) -> list[tuple[int, object, int]]:
+    from sqlalchemy import inspect
+
+    from app.models.item import ItemHistory
+
+    # Identity keys: reading item.id on an expired object would reload it outside await.
+    ids = [inspect(item).identity[0] for item in items[:3]]
+    db.expire_all()
+    result = []
+    for item_id in ids:
+        fresh = await db.get(ClothingItem, item_id)
+        history = (
+            await db.execute(
+                select(func.count()).select_from(ItemHistory).where(ItemHistory.item_id == item_id)
+            )
+        ).scalar_one()
+        result.append((fresh.wear_count, fresh.last_worn_at, history))
+    return result
+
+
+@pytest.mark.asyncio
+async def test_removing_worn_takes_back_the_pieces_wears(
+    client: AsyncClient, db_session, test_user, auth_headers, items
+):
+    _ai, _template, wear = await _michaels_case(db_session, test_user, items)
+    wear_id = wear.id
+    assert await _wear_counts(db_session, items) == [(1, date.today(), 1)] * 3
+
+    response = await client.post(
+        f"{URL}/{wear_id}/tags/remove", json={"tag": "worn"}, headers=auth_headers
+    )
+
+    assert response.status_code == 200
+    assert await _wear_counts(db_session, items) == [(0, None, 0)] * 3
+
+
+@pytest.mark.asyncio
+async def test_deleting_a_worn_day_keeps_the_other_wears(
+    client: AsyncClient, db_session, test_user, auth_headers, items
+):
+    _ai, template, wear = await _michaels_case(db_session, test_user, items)
+    wear_id = wear.id
+    earlier = date.today() - timedelta(days=3)
+    await StudioService(db_session).wear_today(test_user, template.id, scheduled_for=earlier)
+    await db_session.commit()
+    assert await _wear_counts(db_session, items) == [(2, date.today(), 2)] * 3
+
+    response = await client.delete(f"{URL}/{wear_id}", headers=auth_headers)
+
+    assert response.status_code == 204
+    assert await _wear_counts(db_session, items) == [(1, earlier, 1)] * 3
+
+
+@pytest.mark.asyncio
+async def test_bulk_delete_takes_back_the_pieces_wears(
+    client: AsyncClient, db_session, test_user, auth_headers, items
+):
+    _ai, _template, wear = await _michaels_case(db_session, test_user, items)
+
+    response = await client.post(
+        f"{URL}/bulk/delete", json={"outfit_ids": [str(wear.id)]}, headers=auth_headers
+    )
+
+    assert response.json()["deleted"] == 1
+    assert await _wear_counts(db_session, items) == [(0, None, 0)] * 3
+
+
 # --- Calendars, history and the family feed group by day -------------------------------
 
 

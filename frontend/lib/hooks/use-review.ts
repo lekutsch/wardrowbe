@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSession } from 'next-auth/react';
 import { api } from '@/lib/api';
 import { useSetTokenIfAvailable } from '@/lib/hooks/use-session-token';
-import { queryKeys } from '@/lib/hooks/query-keys';
+import { invalidateWardrobeSummaries } from '@/lib/hooks/cache-invalidation';
 import type { Item } from '@/lib/types';
 
 export type ReviewDecision = 'keep' | 'unsure' | 'let_go';
@@ -53,7 +53,7 @@ export function useReviewDecision() {
       reason?: LetGoReason | null;
     }) => api.post(`/review/${itemId}`, { decision, reason: reason ?? null }),
     onSuccess: (_data, { decision }) => {
-      if (decision === 'let_go') queryClient.invalidateQueries({ queryKey: queryKeys.items.all });
+      if (decision === 'let_go') invalidateWardrobeSummaries(queryClient);
     },
   });
 }
@@ -63,7 +63,7 @@ export function useUndoReview() {
   return useMutation({
     meta: { toastsOwnErrors: true },
     mutationFn: (itemId: string) => api.delete<void>(`/review/${itemId}`),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.items.all }),
+    onSuccess: () => invalidateWardrobeSummaries(queryClient),
   });
 }
 
@@ -73,7 +73,7 @@ export function useRestoreItem() {
     meta: { toastsOwnErrors: true },
     mutationFn: (itemId: string) => api.post<Item>(`/items/${itemId}/restore`),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.items.all });
+      invalidateWardrobeSummaries(queryClient);
       queryClient.invalidateQueries({ queryKey: reviewKeys.queue });
     },
   });

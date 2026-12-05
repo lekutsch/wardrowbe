@@ -21,7 +21,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -31,6 +31,8 @@ from app.models.outfit import (
     OutfitItem,
     OutfitSource,
 )
+from app.models.tryon import TryOn
+from app.services.item_service import ItemService
 from app.services.outfit_service import OutfitListFilters, OutfitService
 from app.utils.errors import Coded
 
@@ -261,11 +263,21 @@ async def remove_tag(db: AsyncSession, user_id: UUID, outfit_id: UUID, tag: str)
     if len(carriers) == len(group.members):
         raise LastTagError("removing the last tag would delete the outfit")
 
+    # Try-ons made on a removed record stay with the outfit: they move to a record that stays.
+    carrier_ids = {m.id for m in carriers}
+    remaining = [m for m in group.members if m.id not in carrier_ids]
+    keeper = OutfitGroup(key=group.key, member_ids=[], latest=group.latest, members=remaining)
+    await db.execute(
+        update(TryOn)
+        .where(TryOn.user_id == user_id, TryOn.outfit_id.in_(carrier_ids))
+        .values(outfit_id=keeper.representative.id)
+    )
+    # The pieces' wear counts and history follow the removed days.
+    await ItemService(db).forget_outfit_wears(user_id, list(carrier_ids))
     for m in carriers:
         await db.delete(m)
     await db.flush()
 
-    carrier_ids = {m.id for m in carriers}
     group.members = [m for m in group.members if m.id not in carrier_ids]
     group.member_ids = [i for i in group.member_ids if i not in carrier_ids]
     group.matched_ids -= carrier_ids

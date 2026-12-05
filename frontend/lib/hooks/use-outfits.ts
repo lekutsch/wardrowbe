@@ -236,6 +236,8 @@ export function useRemoveOutfitTag() {
     onSuccess: (_, { outfitId, tag }) => {
       invalidateOutfitCaches(queryClient, outfitId);
       if (tag === 'worn') invalidateEveryItemWearCache(queryClient);
+      // The removed records' try-ons now belong to a record that stays.
+      queryClient.invalidateQueries({ queryKey: queryKeys.tryOns });
     },
   });
 }

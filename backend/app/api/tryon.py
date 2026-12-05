@@ -18,6 +18,7 @@ from app.models.tryon import TryOn, TryOnCategory, TryOnProfile, TryOnStatus
 from app.models.user import User
 from app.services import tryon_service as svc
 from app.services.image_service import ImageService
+from app.services.outfit_groups import get_group
 from app.utils.auth import get_current_user, get_current_user_optional
 from app.utils.errors import CodedHTTPException, http_error
 from app.utils.signed_urls import sign_image_url
@@ -324,13 +325,22 @@ async def list_try_ons(
     db: DbSession,
     current_user: Annotated[User, Depends(get_current_user)],
     outfit_id: UUID | None = Query(None),
+    same_items: bool = Query(
+        False,
+        description="With outfit_id: also try-ons of the outfit's other records with the same "
+        "items (its AI suggestion, lookbook copy and worn days), as the outfit list groups them",
+    ),
     limit: int = Query(30, ge=1, le=MAX_PAGE),
     offset: int = Query(0, ge=0),
 ) -> TryOnList:
     await svc.expire_stale(db, current_user.id)
     where = [TryOn.user_id == current_user.id]
     if outfit_id is not None:
-        where.append(TryOn.outfit_id == outfit_id)
+        group = await get_group(db, current_user.id, outfit_id) if same_items else None
+        if group is not None:
+            where.append(TryOn.outfit_id.in_(group.member_ids))
+        else:
+            where.append(TryOn.outfit_id == outfit_id)
     total = await db.scalar(select(func.count()).select_from(TryOn).where(and_(*where)))
     rows = await db.execute(
         select(TryOn)

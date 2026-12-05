@@ -17,7 +17,8 @@ export function OutfitTryOn({ outfitId }: { outfitId: string }) {
   const [open, setOpen] = useState(false);
 
   if (!config?.enabled) return null;
-  const latest = data?.items.find((item) => item.outfit_id === outfitId) ?? null;
+  // Newest first, across every record of this outfit (see useTryOns).
+  const latest = data?.items[0] ?? null;
 
   return (
     <div className="flex flex-wrap items-center gap-3">
