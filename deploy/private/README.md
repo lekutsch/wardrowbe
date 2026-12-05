@@ -103,27 +103,28 @@ Everyone gets their own separate wardrobe. AI costs go to your OpenRouter key, s
 
 ## Trying changes safely: test copy, updates and rollback
 
-New features go through three steps, so your family never sees a broken app.
+New features go through three steps, so your family never sees a broken app. Only a version that ran on the test copy can go live: `staging.sh` is always **test**, `update.sh` is always **live**.
 
-**One-time setup (5 minutes):**
-1. In Cloudflare: **Zero Trust → Networks → Tunnels** → `wardrobe` → ⋯ → **Add route → Published application**. Subdomain `test`, your domain, Service URL `http://staging_nginx:80`. Save.
-2. On your Mac, with Tailscale on: `ssh root@100.122.117.21`, then:
-   ```
-   cd /opt/wardrowbe && git pull
-   ```
+**One-time setup (5 minutes):** in Cloudflare: **Zero Trust → Networks → Tunnels** → `wardrobe` → ⋯ → **Add route → Published application**. Subdomain `test`, your domain, Service URL `http://staging_nginx:80`. Save.
 
-**1. Try it on the test copy.** I tell you the name of the change (a branch), then you run:
-```
-/opt/wardrowbe/deploy/private/staging.sh up BRANCH-NAME
-```
-The first time takes about 15 minutes. Then open **https://test.your-domain.com** and sign in with Face ID as usual. It has a copy of your real clothes and outfits, but its own database: whatever you do there never reaches the real app. Nobody else sees it unless you send them the address.
+**The order, every time** (on your Mac, with Tailscale on, after `ssh root@100.122.117.21`):
 
-**Letting someone else test (for example a beta tester).** Everyone signs in on the test copy with the same Face ID / passkey as in the real app and lands in their own wardrobe, with the data as it was at the last copy. To give them their current data, run `staging.sh refresh` first. The test copy holds the same private photos as the real app, so only send the address to people who already use the real app.
+| Step | Where | Command |
+|---|---|---|
+| 0. Merge the change on GitHub | GitHub only, the server doesn't change | |
+| 1. Put it on test | test | `/opt/wardrowbe/deploy/private/staging.sh up main` |
+| 2. Copy today's real data to test | test (live is only read) | `/opt/wardrowbe/deploy/private/staging.sh refresh` |
+| 3. Check the copy | both, read only | `/opt/wardrowbe/deploy/private/staging.sh check` |
+| 4. Try it on **https://test.your-domain.com** | test | |
+| 5. Happy? Put exactly that version live | **live** | `/opt/wardrowbe/deploy/private/update.sh` |
+| 6. Check the backup | live, read only | `/opt/wardrowbe/deploy/private/verify-backup.sh` |
 
-**2. Happy? Put it live.** Merge the change on GitHub, then run:
-```
-/opt/wardrowbe/deploy/private/update.sh
-```
+The first `staging.sh up` takes about 15 minutes. On test everyone signs in with Face ID as usual and lands in their own wardrobe. Whatever is done there never reaches the real app. Problems found on test: I fix them, you merge, and it starts again at step 1.
+
+**Letting someone else test (for example a beta tester).** Everyone signs in on the test copy with the same Face ID / passkey as in the real app and lands in their own wardrobe, with the data as it was at the last copy (step 2 gives them their current data). The test copy holds the same private photos as the real app, so only send the address to people who already use the real app.
+
+**What `update.sh` does.** It takes the version that runs on test (not simply the newest one on GitHub), shows it and asks `yes/no`. It stops if there is no test copy or the version on test isn't merged into main yet. Changes merged after the test stay off the live app until they were on test too. In an emergency only: `update.sh --untested` puts main live without the test step.
+
 Before it changes anything, it saves the current version and a copy of the database (the last 10 copies are kept in `/var/backups/wardrowbe-rollback/history`), and makes an encrypted off-site backup of the database and all photos. If either copy fails, it stops without changing anything.
 
 **Your data is never part of an update.** Photos and the database live in Docker volumes (`wardrowbe_postgres_data`, `wardrowbe_uploads_data`) that `update.sh` doesn't remove: it only replaces the program. Database changes in an update only ever add tables or columns; an automatic check (`backend/tests/test_migration_data_safety.py`) blocks any change that would delete tables, columns or rows. The test copy has its own volumes, so nothing done there reaches the real data. The one command that would delete the data is `docker compose down -v` in `/opt/wardrowbe`: never run it.
