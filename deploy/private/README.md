@@ -142,6 +142,7 @@ It returns the app and the database to the moment before the last update. Anythi
 
 **Other test copy commands:**
 - `staging.sh refresh`: give the test copy a fresh copy of your real data (everyone's clothes, outfits and photos, as they are right now). It only reads from the live system. In the test copy, reminders and notifications are switched off, so nobody gets a message twice.
+- `staging.sh check`: list every person with their number of items and outfits, live next to test, to see that the copy is complete.
 - `staging.sh stop`: switch it off to free memory (recommended when you're done testing).
 - `staging.sh delete`: remove it and its data completely.
 
