@@ -22,6 +22,8 @@ import {
   useSubmitFeedback,
 } from '@/lib/hooks/use-outfits'
 import { useCreateStudioOutfit, useCreateWoreInstead, useWearToday } from '@/lib/hooks/use-studio'
+import { useAnswerWearCheck, useLogWorn } from '@/lib/hooks/use-wear-check'
+import { useReviewDecision, useRestoreItem, useUndoReview } from '@/lib/hooks/use-review'
 
 vi.mock('@/lib/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/api')>()),
@@ -55,6 +57,7 @@ const OUTFIT_LISTS = [
   ['pendingOutfits'],
   ['analytics'],
   ['outfit-group'],
+  ['wear-check'],
 ]
 const ITEM_WEAR = [['items'], ['item', 'i1'], ['wear-stats', 'i1'], ['wear-history', 'i1']]
 const EVERY_ITEM_WEAR = [['items'], ['item'], ['wear-stats'], ['wear-history']]
@@ -65,6 +68,7 @@ const OUTFIT_AND_LISTS = [
   ['pendingOutfits'],
   ['analytics'],
   ['outfit-group'],
+  ['wear-check'],
 ]
 
 describe('mutation cache invalidation', () => {
@@ -162,5 +166,32 @@ describe('mutation cache invalidation', () => {
     ],
   ])('%s invalidates the same keys', async (_name, run, expected) => {
     expect(await run()).toEqual(expected)
+  })
+
+  // "Did you wear it?" and "Log what I wore" change what the calendar, history, outfit tags and
+  // analytics show, not only the outfit list.
+  it.each([
+    [
+      'useAnswerWearCheck',
+      () => invalidatedKeys(useAnswerWearCheck, { outfitId: 'o1', answer: 'wore' as const }),
+    ],
+    ['useLogWorn', () => invalidatedKeys(useLogWorn, { worn_on: '2026-12-05', items: ['i1'] })],
+  ])('%s refreshes every view of outfits and wears', async (_name, run) => {
+    const keys = await run()
+    for (const key of [...OUTFIT_LISTS, ...EVERY_ITEM_WEAR, ['gap-report']]) {
+      expect(keys).toContainEqual(key)
+    }
+  })
+
+  // Letting a piece go (or bringing it back) changes the gap report and analytics counts.
+  it.each([
+    ['useReviewDecision', () => invalidatedKeys(useReviewDecision, { itemId: 'i1', decision: 'let_go' as const })],
+    ['useUndoReview', () => invalidatedKeys(useUndoReview, 'i1')],
+    ['useRestoreItem', () => invalidatedKeys(useRestoreItem, 'i1')],
+  ])('%s refreshes the gap report and analytics', async (_name, run) => {
+    const keys = await run()
+    expect(keys).toContainEqual(['gap-report'])
+    expect(keys).toContainEqual(['analytics'])
+    expect(keys).toContainEqual(['items'])
   })
 })

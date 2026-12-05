@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSession } from 'next-auth/react';
 import { api } from '@/lib/api';
 import { useSetTokenIfAvailable } from '@/lib/hooks/use-session-token';
+import { queryKeys } from '@/lib/hooks/query-keys';
 
 export type GapSlot = 'top' | 'bottom' | 'one_piece' | 'shoes';
 export type GapStatus = 'missing' | 'thin' | 'covered';
@@ -32,7 +33,7 @@ export interface OccasionSetting {
   days_per_week: number;
 }
 
-export const gapReportKey = ['gap-report'] as const;
+export const gapReportKey = queryKeys.gapReport;
 
 /** Counted on the server from type and formality; no AI, so it is cheap to refetch. */
 export function useGapReport() {

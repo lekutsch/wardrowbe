@@ -259,3 +259,58 @@ async def test_group_endpoint_lists_the_records_of_one_outfit(
     assert response.status_code == 200
     assert response.json()["representative_id"] == str(template.id)
     assert response.json()["tags"] == ["lookbook", "worn", "ai"]
+
+
+async def _try_on(db: AsyncSession, user: User, outfit: Outfit):
+    from app.models.tryon import TryOn, TryOnStatus
+
+    tryon = TryOn(
+        user_id=user.id,
+        status=TryOnStatus.completed,
+        category="upper_body",
+        person_image_path=f"tryon/{user.id}/person.jpg",
+        outfit_id=outfit.id,
+    )
+    db.add(tryon)
+    await db.commit()
+    return tryon
+
+
+@pytest.mark.asyncio
+async def test_outfit_page_finds_try_ons_of_every_record_of_the_outfit(
+    client: AsyncClient, db_session, test_user, auth_headers, items
+):
+    # Tried on as an AI suggestion, then saved to the lookbook: the card opens the lookbook copy.
+    ai, template, _wear = await _michaels_case(db_session, test_user, items)
+    tryon = await _try_on(db_session, test_user, ai)
+
+    grouped = await client.get(
+        "/api/v1/try-on",
+        params={"outfit_id": str(template.id), "same_items": True},
+        headers=auth_headers,
+    )
+    single = await client.get(
+        "/api/v1/try-on", params={"outfit_id": str(template.id)}, headers=auth_headers
+    )
+
+    assert [t["id"] for t in grouped.json()["items"]] == [str(tryon.id)]
+    assert single.json()["items"] == []
+
+
+@pytest.mark.asyncio
+async def test_removing_a_tag_keeps_its_try_ons_with_the_outfit(
+    client: AsyncClient, db_session, test_user, auth_headers, items
+):
+    from app.models.tryon import TryOn
+
+    ai, template, _wear = await _michaels_case(db_session, test_user, items)
+    tryon = await _try_on(db_session, test_user, ai)
+    tryon_id, template_id = tryon.id, template.id
+
+    response = await client.post(
+        f"{URL}/{ai.id}/tags/remove", json={"tag": "ai"}, headers=auth_headers
+    )
+
+    assert response.status_code == 200
+    db_session.expire_all()
+    assert (await db_session.get(TryOn, tryon_id)).outfit_id == template_id

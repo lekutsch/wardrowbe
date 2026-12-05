@@ -57,6 +57,10 @@ export const queryKeys = {
   },
   outfit: (outfitId: string) => ['outfit', outfitId] as const,
   outfitGroups: ['outfit-group'] as const,
+  // "Did you wear it?" on the dashboard; also stale when an outfit is worn or deleted elsewhere.
+  wearCheck: ['wear-check'] as const,
+  gapReport: ['gap-report'] as const,
+  tryOns: ['try-on'] as const,
   outfitGroup: (outfitId: string) => ['outfit-group', outfitId] as const,
   calendarOutfits: {
     all: CALENDAR_OUTFITS,

@@ -99,6 +99,35 @@ export default function OutfitDetailPage() {
   const groupIds = group?.members.map((m) => m.id) ?? [];
   const deletesGroup = groupIds.length > 1 && group?.representative_id === outfit.id;
 
+  // The days this look was worn: dated copies made from this lookbook entry, plus every other
+  // worn record with the same items (an AI suggestion worn before it was saved, a logged day).
+  // The card's "Worn" tag counts the same records, so the two never disagree.
+  const wearEntries: { id: string; date: string | null; rating: number | null }[] = [];
+  if (isTemplate && wearInstancesData) {
+    const seen = new Set<string>();
+    for (const wear of wearInstancesData.outfits) {
+      seen.add(wear.id);
+      wearEntries.push({
+        id: wear.id,
+        date: wear.scheduled_for,
+        rating: wear.feedback?.rating ?? null,
+      });
+    }
+    for (const member of group?.members ?? []) {
+      if (member.id === outfit.id || seen.has(member.id) || !member.tags.includes('worn')) continue;
+      seen.add(member.id);
+      wearEntries.push({
+        id: member.id,
+        date: member.worn_at ?? member.scheduled_for,
+        rating: null,
+      });
+    }
+    wearEntries.sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''));
+  }
+  const wearTotal = wearInstancesData
+    ? wearInstancesData.total + wearEntries.length - wearInstancesData.outfits.length
+    : 0;
+
   const handleRemoveTag = async (tag: OutfitTag) => {
     if (!group) return;
     const wornCount = group.members.filter((m) => m.tags.includes('worn')).length;
@@ -299,32 +328,32 @@ export default function OutfitDetailPage() {
         </Button>
       </div>
 
-      {isTemplate && wearInstancesData && wearInstancesData.total > 0 && (
+      {isTemplate && wearInstancesData && wearTotal > 0 && (
         <Card>
           <CardContent className="p-4">
             <h2 className="text-sm font-semibold text-muted-foreground mb-3 uppercase tracking-wide">
-              {t('detail.wornCount', { count: wearInstancesData.total })}
+              {t('detail.wornCount', { count: wearTotal })}
             </h2>
             <div className="space-y-2">
-              {wearInstancesData.outfits.map((wear) => (
+              {wearEntries.map((wear) => (
                 <Link
                   key={wear.id}
                   href={`/dashboard/outfits/${wear.id}`}
                   className="flex items-center justify-between rounded-lg border px-3 py-2 hover:bg-muted/50"
                 >
                   <span className="text-sm">
-                    {wear.scheduled_for
-                      ? formatDate(wear.scheduled_for, locale, {
+                    {wear.date
+                      ? formatDate(wear.date, locale, {
                           month: 'short',
                           day: 'numeric',
                           year: 'numeric',
                         })
                       : t('detail.undated')}
                   </span>
-                  {wear.feedback?.rating && (
+                  {wear.rating && (
                     <div className="flex items-center gap-1 text-xs text-muted-foreground">
                       <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />
-                      {wear.feedback.rating}
+                      {wear.rating}
                     </div>
                   )}
                 </Link>
@@ -341,7 +370,7 @@ export default function OutfitDetailPage() {
         </Card>
       )}
 
-      {isTemplate && wearInstancesData && wearInstancesData.total === 0 && (
+      {isTemplate && wearInstancesData && wearTotal === 0 && (
         <Alert className="border-muted">
           <AlertDescription className="text-sm text-muted-foreground">
             {t('detail.notWornYet')}

@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSession } from 'next-auth/react';
 import { api, API_BASE_PATH, apiErrorFromBody, getAccessToken, networkErrorNow } from '@/lib/api';
 import { useSetTokenIfAvailable } from '@/lib/hooks/use-session-token';
+import { queryKeys } from '@/lib/hooks/query-keys';
 
 export type TryOnCategory = 'upper_body' | 'lower_body' | 'full_body';
 export type TryOnStatus = 'pending' | 'processing' | 'completed' | 'failed';
@@ -46,7 +47,7 @@ interface TryOnList {
 export const tryOnKeys = {
   config: ['try-on', 'config'] as const,
   list: (outfitId?: string) => ['try-on', 'list', outfitId ?? 'all'] as const,
-  all: ['try-on'] as const,
+  all: queryKeys.tryOns,
 };
 
 export function isRunning(tryOn: Pick<TryOn, 'status'>): boolean {
@@ -89,7 +90,11 @@ export function useTryOnConfig() {
   });
 }
 
-/** Try-ons, newest first. Polls every 3 seconds while one is still generating. */
+/**
+ * Try-ons, newest first. Polls every 3 seconds while one is still generating.
+ * For an outfit this includes the try-ons of its other records with the same items (its AI
+ * suggestion, lookbook copy and worn days), since the outfit list shows them as one outfit.
+ */
 export function useTryOns(outfitId?: string) {
   const { status } = useSession();
   useSetTokenIfAvailable();
@@ -97,7 +102,10 @@ export function useTryOns(outfitId?: string) {
     queryKey: tryOnKeys.list(outfitId),
     queryFn: () =>
       api.get<TryOnList>('/try-on', {
-        params: { limit: '60', ...(outfitId ? { outfit_id: outfitId } : {}) },
+        params: {
+          limit: '60',
+          ...(outfitId ? { outfit_id: outfitId, same_items: 'true' } : {}),
+        },
       }),
     enabled: status !== 'loading',
     refetchInterval: (query) =>

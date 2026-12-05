@@ -5,13 +5,16 @@ import { useSession } from 'next-auth/react';
 import { api } from '@/lib/api';
 import { useSetTokenIfAvailable } from '@/lib/hooks/use-session-token';
 import { queryKeys } from '@/lib/hooks/query-keys';
-import { invalidateEveryItemWearCache } from '@/lib/hooks/cache-invalidation';
+import {
+  invalidateEveryItemWearCache,
+  invalidateOutfitCaches,
+} from '@/lib/hooks/cache-invalidation';
 import { gapReportKey } from '@/lib/hooks/use-gap-report';
 import type { Outfit } from '@/lib/types';
 
 export type WearAnswer = 'wore' | 'not_this' | 'something_else';
 
-export const wearCheckKey = ['wear-check'] as const;
+export const wearCheckKey = queryKeys.wearCheck;
 
 /** Chosen outfits from the last days still waiting for "Did you wear it?". */
 export function useWearChecks() {
@@ -27,8 +30,8 @@ export function useWearChecks() {
 function useAfterWear() {
   const queryClient = useQueryClient();
   return () => {
-    queryClient.invalidateQueries({ queryKey: wearCheckKey });
-    queryClient.invalidateQueries({ queryKey: queryKeys.outfits.all });
+    // Calendar, history, outfit tags, analytics and the wear check itself all show this answer.
+    invalidateOutfitCaches(queryClient);
     queryClient.invalidateQueries({ queryKey: gapReportKey });
     invalidateEveryItemWearCache(queryClient);
   };
