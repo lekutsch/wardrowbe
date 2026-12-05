@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# Proves the off-site backup can really be restored, without touching the live app:
+#   ssh root@100.122.117.21            (with Tailscale on)
+#   /opt/wardrowbe/deploy/private/verify-backup.sh
+#
+# It downloads the newest backup from Cloudflare R2, loads its database into a
+# throwaway database container, compares the numbers with the live app and
+# checks that every photo is in the backup. Then it removes the throwaway copy.
+set -euo pipefail
+
+# shellcheck disable=SC1091
+set -a; . "${BACKUP_ENV:-/etc/wardrowbe-backup.env}"; set +a
+VOLUMES="${VOLUMES:-/var/lib/docker/volumes}"
+PROJECT="${COMPOSE_PROJECT:-wardrowbe}"
+UPLOADS="$VOLUMES/${PROJECT}_uploads_data/_data"
+WORK="$(mktemp -d /var/tmp/wardrowbe-verify.XXXXXX)"
+CHECK=wardrobe_backup_check
+cleanup() {
+  docker rm -f "$CHECK" >/dev/null 2>&1 || true
+  rm -rf "$WORK"
+}
+trap cleanup EXIT
+log() { echo "[verify] $*"; }
+
+log "Newest backups:"
+restic snapshots --host wardrobe --latest 3 --compact
+SNAP_TIME="$(restic snapshots --host wardrobe --json | python3 -c 'import json,sys; print(max(s["time"] for s in json.load(sys.stdin))[:19].replace("T"," "))')"
+
+log "Downloading the newest database copy"
+restic restore latest --host wardrobe --target "$WORK" --include /var/backups/wardrowbe/wardrobe.sql >/dev/null
+DUMP="$WORK/var/backups/wardrowbe/wardrobe.sql"
+[ -s "$DUMP" ] || { log "FAILED: the backup has no database copy."; exit 1; }
+
+log "Loading it into a throwaway database (the live app is not touched)"
+IMAGE="$(docker inspect -f '{{.Config.Image}}' wardrobe_postgres)"
+docker run -d --name "$CHECK" -e POSTGRES_USER=wardrobe -e POSTGRES_PASSWORD=check \
+  -e POSTGRES_DB=wardrobe "$IMAGE" >/dev/null
+for _ in $(seq 1 60); do
+  docker exec "$CHECK" pg_isready -U wardrobe -d wardrobe >/dev/null 2>&1 && break
+  sleep 1
+done
+sleep 2
+docker exec -i -e PGOPTIONS='-c client_min_messages=warning' "$CHECK" \
+  psql -q -v ON_ERROR_STOP=1 -U wardrobe wardrobe < "$DUMP" >/dev/null
+
+count() { docker exec "$1" psql -tA -U wardrobe wardrobe -c "SELECT count(*) FROM $2"; }
+FAILED=0
+for table in users clothing_items outfits; do
+  restored="$(count "$CHECK" "$table")"
+  live="$(count wardrobe_postgres "$table")"
+  log "$table: backup $restored, live now $live"
+  # Numbers can differ a little (things added or deleted since the backup), but an
+  # empty table in the backup while the live app has data means the backup is broken.
+  if [ "$restored" -eq 0 ] && [ "$live" -gt 0 ]; then FAILED=1; fi
+done
+
+log "Checking the photos"
+restic ls latest --host wardrobe | awk -v p="$UPLOADS/" 'index($0, p) == 1 { print substr($0, length(p) + 1) }' | sort > "$WORK/backed-up"
+OLDER="$(TZ=UTC find "$UPLOADS" -type f ! -newermt "$SNAP_TIME" -printf '%P\n' | sort)"
+MISSING="$(comm -23 <(printf '%s\n' "$OLDER" | sed '/^$/d') "$WORK/backed-up" | wc -l)"
+log "Photos checked: $(printf '%s\n' "$OLDER" | sed '/^$/d' | wc -l), missing from the backup: $MISSING"
+[ "$MISSING" -eq 0 ] || FAILED=1
+
+if [ "$FAILED" -ne 0 ]; then
+  log "FAILED: the backup from $SNAP_TIME is not complete. Send me this output."
+  exit 1
+fi
+log "OK: the backup from $SNAP_TIME (UTC) can be restored and has all data and photos."

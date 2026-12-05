@@ -122,13 +122,21 @@ The first time takes about 15 minutes. Then open **https://test.your-domain.com*
 ```
 /opt/wardrowbe/deploy/private/update.sh
 ```
-Before it changes anything, it saves the current version and a copy of the database.
+Before it changes anything, it saves the current version and a copy of the database (the last 10 copies are kept in `/var/backups/wardrowbe-rollback/history`), and makes an encrypted off-site backup of the database and all photos. If either copy fails, it stops without changing anything.
+
+**Your data is never part of an update.** Photos and the database live in Docker volumes (`wardrowbe_postgres_data`, `wardrowbe_uploads_data`) that `update.sh` doesn't remove: it only replaces the program. Database changes in an update only ever add tables or columns; an automatic check (`backend/tests/test_migration_data_safety.py`) blocks any change that would delete tables, columns or rows. The test copy has its own volumes, so nothing done there reaches the real data. The one command that would delete the data is `docker compose down -v` in `/opt/wardrowbe`: never run it.
+
+**Check that the backup can be restored** (takes a minute, safe to run any time, recommended once a month):
+```
+/opt/wardrowbe/deploy/private/verify-backup.sh
+```
+It downloads the newest backup into a throwaway database, compares it with the live app and checks that every photo is in it. It ends with `OK` or `FAILED`.
 
 **3. Something wrong after an update? Go back.**
 ```
 /opt/wardrowbe/deploy/private/rollback.sh
 ```
-It returns the app and the database to the moment before the last update. Anything saved in the app since that update is lost, so roll back soon.
+It returns the app and the database to the moment before the last update. Anything saved in the app since that update is lost, so roll back soon. (The database as it was right before the rollback is saved in `/var/backups/wardrowbe-rollback/history` too.)
 
 **Other test copy commands:**
 - `staging.sh refresh`: give the test copy a fresh copy of your real data.
@@ -150,6 +158,7 @@ It returns the app and the database to the moment before the last update. Anythi
 | Sign-in service (Pocket ID, passkeys, invite-only) and Cloudflare Tunnel | `deploy/private/docker-compose.private.yml` |
 | One-shot installer | `deploy/private/install.sh` |
 | Update with rollback point, rollback | `deploy/private/update.sh`, `deploy/private/rollback.sh` |
+| Test that the backup can be restored | `deploy/private/verify-backup.sh` |
 | Test copy at test.DOMAIN | `deploy/private/staging.sh`, `deploy/private/docker-compose.staging.yml` |
 
 The installer:

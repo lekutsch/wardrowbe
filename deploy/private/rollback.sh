@@ -28,6 +28,10 @@ echo "[rollback] Building the previous version"
 
 echo "[rollback] Restoring the database"
 "${COMPOSE[@]}" stop backend worker image-worker frontend
+# Keep the current state too, so the rollback itself can be undone.
+mkdir -p "$SAVE/history"
+docker exec wardrobe_postgres pg_dump -U wardrobe --clean --if-exists wardrobe \
+  | gzip > "$SAVE/history/before-rollback-$(date +%Y%m%d-%H%M%S).sql.gz"
 # Start from an empty schema so tables a newer version added can't block the restore.
 docker exec -e PGOPTIONS='-c client_min_messages=warning' wardrobe_postgres psql -q -v ON_ERROR_STOP=1 -U wardrobe wardrobe \
   -c 'DROP SCHEMA public CASCADE; CREATE SCHEMA public;' >/dev/null
