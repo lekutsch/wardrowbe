@@ -11,8 +11,7 @@
     "confirmTitleAll": "すべての{count, plural, one {# 件のコーデ} other {# 件のコーデ}}を削除しますか？"
   },
   "calendar": {
-    "legendOnDemand": "オンデマンド",
-    "legendScheduled": "スケジュール",
+    "legendWorn": "着用済み",
     "monthlyCount": "今月{count, plural, one {# 件のコーデ} other {# 件のコーデ}}",
     "nextMonth": "次の月",
     "noOutfitsOnDay": "この日のコーデはありません",
@@ -39,6 +38,7 @@
     "lookbookTemplate": "ルックブック",
     "outfitFallback": "{occasion}コーデ",
     "pairing": "ペアリング",
+    "planned": "予定",
     "replacement": "差し替え",
     "studio": "スタジオ",
     "woreInsteadFallback": "{occasion}(代わりに着用)",
@@ -99,7 +99,7 @@
     "myLooks": "ルックブックのテンプレートはまだありません。",
     "pairings": "ペアリングはまだありません。",
     "replacements": "差し替えコーデはまだありません。",
-    "worn": "着用したコーデはまだありません。"
+    "worn": "着用済み・予定のコーデはまだありません。"
   },
   "filters": {
     "ai": "AI",
@@ -107,7 +107,7 @@
     "lookbook": "ルックブック",
     "pairings": "ペアリング",
     "replacements": "差し替え",
-    "worn": "着用済み"
+    "worn": "着用済み / 予定"
   },
   "itemPicker": {
     "loadingMore": "読み込み中...",
@@ -181,6 +181,7 @@
     "remove": "タグ「{tag}」を外す",
     "removeConfirm": "タグ「{tag}」を外しますか？コーデとほかのタグは残ります。",
     "removeWornConfirm": "タグ「{tag}」を外しますか？履歴とカレンダーから着用記録が{count}件削除されます。コーデとほかのタグは残ります。",
+    "removePlannedConfirm": "タグ「{tag}」を外しますか?このコーデはカレンダーから外れます({count, plural, other {#日分の予定}})。コーデとほかのタグは残ります。",
     "removed": "タグを外しました",
     "removeError": "タグを外せませんでした"
   },

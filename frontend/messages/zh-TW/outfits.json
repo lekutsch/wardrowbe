@@ -11,8 +11,7 @@
     "confirmTitleAll": "刪除全部 {count, plural, one {# 套穿搭} other {# 套穿搭}}？"
   },
   "calendar": {
-    "legendOnDemand": "隨選",
-    "legendScheduled": "已排程",
+    "legendWorn": "已穿過",
     "monthlyCount": "本月 {count, plural, one {# 套穿搭} other {# 套穿搭}}",
     "nextMonth": "下個月",
     "noOutfitsOnDay": "這天沒有穿搭",
@@ -39,6 +38,7 @@
     "lookbookTemplate": "造型冊範本",
     "outfitFallback": "{occasion} 穿搭",
     "pairing": "搭配",
+    "planned": "已計畫",
     "replacement": "替換",
     "studio": "工作室",
     "woreInsteadFallback": "{occasion}(改穿)",
@@ -99,7 +99,7 @@
     "myLooks": "還沒有造型冊範本。",
     "pairings": "還沒有搭配。",
     "replacements": "還沒有替換穿搭。",
-    "worn": "還沒有穿著記錄。"
+    "worn": "還沒有已穿或已計畫的穿搭。"
   },
   "filters": {
     "ai": "AI",
@@ -107,7 +107,7 @@
     "lookbook": "造型冊",
     "pairings": "搭配",
     "replacements": "替換",
-    "worn": "已穿過"
+    "worn": "已穿 / 已計畫"
   },
   "itemPicker": {
     "loadingMore": "載入更多...",
@@ -181,6 +181,7 @@
     "remove": "移除標籤 {tag}",
     "removeConfirm": "移除標籤「{tag}」？穿搭和其他標籤會保留。",
     "removeWornConfirm": "移除標籤「{tag}」？這會從歷史和行事曆中刪除 {count} 筆穿著紀錄。穿搭和其他標籤會保留。",
+    "removePlannedConfirm": "移除標籤「{tag}」?這套穿搭會從日曆中移除({count, plural, other {# 個計畫日}})。穿搭和其他標籤會保留。",
     "removed": "標籤已移除",
     "removeError": "無法移除標籤"
   },

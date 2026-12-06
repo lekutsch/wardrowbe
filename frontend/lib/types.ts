@@ -368,6 +368,7 @@ export interface Outfit {
 export type OutfitTag =
   | 'lookbook'
   | 'worn'
+  | 'planned'
   | 'ai'
   | 'studio'
   | 'pairing'
@@ -393,7 +394,7 @@ export interface OutfitGroupInfo {
   members: OutfitGroupMember[];
   wear_count: number;
   last_worn: string | null;
-  // Days this look is planned for; a plan is not a tag and never counts as worn.
+  // Days this look is planned for (today and later); the card then carries the 'planned' tag.
   planned_days?: string[];
 }
 

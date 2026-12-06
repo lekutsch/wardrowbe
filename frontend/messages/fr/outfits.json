@@ -11,8 +11,7 @@
     "confirmTitleAll": "{count, plural, one {Supprimer # tenue ?} other {Supprimer toutes les # tenues ?}}"
   },
   "calendar": {
-    "legendOnDemand": "À la demande",
-    "legendScheduled": "Planifié",
+    "legendWorn": "Portées",
     "monthlyCount": "{count, plural, one {# tenue} other {# tenues}} ce mois-ci",
     "nextMonth": "Mois suivant",
     "noOutfitsOnDay": "Aucune tenue ce jour-là",
@@ -39,6 +38,7 @@
     "lookbookTemplate": "Modèle de lookbook",
     "outfitFallback": "Tenue {occasion}",
     "pairing": "Association",
+    "planned": "Prévue",
     "replacement": "Remplacement",
     "studio": "Studio",
     "woreInsteadFallback": "{occasion} (porté à la place)",
@@ -99,7 +99,7 @@
     "myLooks": "Pas encore de modèles dans le lookbook.",
     "pairings": "Pas encore d'associations.",
     "replacements": "Pas encore de tenues de remplacement.",
-    "worn": "Pas encore de tenues portées."
+    "worn": "Aucune tenue portée ou prévue pour l'instant."
   },
   "filters": {
     "ai": "IA",
@@ -107,7 +107,7 @@
     "lookbook": "Lookbook",
     "pairings": "Associations",
     "replacements": "Remplacements",
-    "worn": "Portées"
+    "worn": "Portées / Prévues"
   },
   "itemPicker": {
     "loadingMore": "Chargement...",
@@ -181,6 +181,7 @@
     "remove": "Retirer l'étiquette {tag}",
     "removeConfirm": "Retirer l'étiquette « {tag} » ? La tenue et ses autres étiquettes restent.",
     "removeWornConfirm": "Retirer l'étiquette « {tag} » ? Cela supprime {count, plural, one {# port} other {# ports}} de votre historique et de votre calendrier. La tenue et ses autres étiquettes restent.",
+    "removePlannedConfirm": "Retirer le tag « {tag} » ? La tenue sort du calendrier ({count, plural, one {# jour prévu} other {# jours prévus}}). La tenue et ses autres tags restent.",
     "removed": "Étiquette retirée",
     "removeError": "Impossible de retirer l'étiquette"
   },

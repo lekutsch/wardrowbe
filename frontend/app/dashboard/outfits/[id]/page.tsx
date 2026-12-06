@@ -7,7 +7,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import {
   BookmarkPlus,
-  CalendarClock,
+  Bookmark,
   CalendarPlus,
   ChevronLeft,
   Loader2,
@@ -23,7 +23,6 @@ import { Button } from '@/components/ui/button';
 import { OutfitTryOn } from '@/components/tryon/outfit-try-on';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { SourceBadge } from '@/components/shared/source-badge';
 import { LineageCard } from '@/components/shared/lineage-card';
 import { CloneToLookbookDialog } from '@/components/shared/clone-to-lookbook-dialog';
 import { OutfitTagBadge, useOutfitTagLabel } from '@/components/outfits/outfit-tag-badge';
@@ -138,7 +137,12 @@ export default function OutfitDetailPage() {
     const message =
       tag === 'worn'
         ? t('tags.removeWornConfirm', { tag: tagLabel(tag), count: wornCount })
-        : t('tags.removeConfirm', { tag: tagLabel(tag) });
+        : tag === 'planned'
+          ? t('tags.removePlannedConfirm', {
+              tag: tagLabel(tag),
+              count: group.planned_days?.length ?? 0,
+            })
+          : t('tags.removeConfirm', { tag: tagLabel(tag) });
     if (!confirm(message)) return;
     try {
       const remaining = await removeTagMutation.mutateAsync({ outfitId: outfit.id, tag });
@@ -194,15 +198,18 @@ export default function OutfitDetailPage() {
           <Badge variant="outline" className="capitalize">
             {occasionLabel(outfit.occasion)}
           </Badge>
-          <SourceBadge source={outfit.source} />
           <span className="text-sm text-muted-foreground">
             {outfit.scheduled_for
               ? formatRelativeDate(outfit.scheduled_for, locale, getUserToday())
               : t('detail.lookbookTemplate')}
           </span>
           {plannedDays.length > 0 && (
-            <Badge variant="outline" data-testid="planned-days">
-              <CalendarClock className="h-3 w-3 mr-1" aria-hidden="true" />
+            <Badge
+              variant="outline"
+              data-testid="planned-days"
+              className="border-dashed border-green-300 bg-green-50 text-green-700"
+            >
+              <Bookmark className="h-3 w-3 mr-1" aria-hidden="true" />
               {tp('plannedFor', { days: plannedLabel })}
             </Badge>
           )}

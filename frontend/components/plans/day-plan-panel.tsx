@@ -4,9 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { addDays } from 'date-fns';
 import {
-  CalendarClock,
   CalendarDays,
-  CheckCircle2,
   Droplets,
   History,
   Repeat,
@@ -18,7 +16,7 @@ import {
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
-import { Badge } from '@/components/ui/badge';
+import { OutfitTagBadge } from '@/components/outfits/outfit-tag-badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { LookPickerDialog } from '@/components/plans/look-picker-dialog';
@@ -238,10 +236,9 @@ export function DayPlanPanel({
           {worn.map((outfit) => (
             <div key={outfit.id} className="flex items-center justify-between gap-2">
               <OutfitLine outfit={outfit} href={`/dashboard/outfits/${outfit.id}`} />
-              <Badge variant="secondary" className="shrink-0">
-                <CheckCircle2 className="mr-1 h-3 w-3" aria-hidden="true" />
-                {t('worn')}
-              </Badge>
+              <span className="shrink-0">
+                <OutfitTagBadge tag="worn" />
+              </span>
             </div>
           ))}
         </div>
@@ -249,10 +246,9 @@ export function DayPlanPanel({
         <div className="space-y-3">
           <div className="flex items-center justify-between gap-2">
             <OutfitLine outfit={plan.outfit} href={`/dashboard/outfits/${plan.outfit.id}`} />
-            <Badge variant="outline" className="shrink-0">
-              <CalendarClock className="mr-1 h-3 w-3" aria-hidden="true" />
-              {t('planned_badge')}
-            </Badge>
+            <span className="shrink-0">
+              <OutfitTagBadge tag="planned" />
+            </span>
           </div>
           {plan.outfit.items.length === 0 && (
             <p className="text-sm text-destructive">{t('emptyLook')}</p>

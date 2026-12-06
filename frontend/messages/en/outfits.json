@@ -11,8 +11,7 @@
     "confirmTitleAll": "Delete all {count, plural, one {# outfit} other {# outfits}}?"
   },
   "calendar": {
-    "legendOnDemand": "On-demand",
-    "legendScheduled": "Scheduled",
+    "legendWorn": "Worn",
     "monthlyCount": "{count, plural, one {# outfit} other {# outfits}} this month",
     "nextMonth": "Next month",
     "noOutfitsOnDay": "No outfits on this day",
@@ -39,6 +38,7 @@
     "lookbookTemplate": "Lookbook template",
     "outfitFallback": "{occasion} outfit",
     "pairing": "Pairing",
+    "planned": "Planned",
     "replacement": "Replacement",
     "studio": "Studio",
     "woreInsteadFallback": "{occasion} (wore instead)",
@@ -99,7 +99,7 @@
     "myLooks": "No lookbook templates yet.",
     "pairings": "No pairings yet.",
     "replacements": "No replacement outfits yet.",
-    "worn": "No worn outfits yet."
+    "worn": "No worn or planned outfits yet."
   },
   "filters": {
     "ai": "AI",
@@ -107,7 +107,7 @@
     "lookbook": "Lookbook",
     "pairings": "Pairings",
     "replacements": "Replacements",
-    "worn": "Worn"
+    "worn": "Worn / Planned"
   },
   "itemPicker": {
     "loadingMore": "Loading more...",
@@ -181,6 +181,7 @@
     "remove": "Remove tag {tag}",
     "removeConfirm": "Remove the tag \"{tag}\"? The outfit and its other tags stay.",
     "removeWornConfirm": "Remove the tag \"{tag}\"? This deletes {count, plural, one {# wear entry} other {# wear entries}} from your history and calendar. The outfit and its other tags stay.",
+    "removePlannedConfirm": "Remove the tag \"{tag}\"? This takes the outfit out of the calendar for {count, plural, one {# planned day} other {# planned days}}. The outfit and its other tags stay.",
     "removed": "Tag removed",
     "removeError": "Couldn't remove the tag"
   },

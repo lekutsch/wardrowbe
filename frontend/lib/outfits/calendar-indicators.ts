@@ -1,35 +1,44 @@
-import type { Outfit, OutfitSource } from '@/lib/hooks/use-outfits';
+import type { Outfit } from '@/lib/hooks/use-outfits';
 
-const ON_DEMAND_SOURCES: OutfitSource[] = ['on_demand', 'manual', 'external'];
+/** What a calendar day shows: one dot, worn (filled) or planned (ring), or nothing. */
+export type DayMark = 'worn' | 'planned';
 
-export interface DayIndicators {
-  scheduled: boolean;
-  onDemand: boolean;
+type DayRecord = {
+  scheduled_for: string | null;
+  tags?: string[];
+  worn_at?: string | null;
+  feedback?: { worn_at: string | null; actually_worn: boolean | null } | null;
+};
+
+function isWorn(record: DayRecord): boolean {
+  if (record.tags) return record.tags.includes('worn');
+  const fb = record.feedback;
+  return !!fb?.worn_at && fb.actually_worn !== false;
 }
 
-// Pairings are anchored to a source item, not to a day; they carry scheduled_for only
-// as a creation artifact, so they must not contribute a day indicator. Keyed on occasion
-// because both internally-generated and externally-authored pairings have to be excluded
-// and they do not share a source value.
-export function buildCalendarIndicators(outfits: Outfit[]): Map<string, DayIndicators> {
-  const map = new Map<string, DayIndicators>();
+/**
+ * Days with something worn. Suggestions that were not worn, pairings and lookbook looks put
+ * no mark on a day: the calendar only answers "what did I wear / what do I wear" (Michael,
+ * 2026-12-06). A grouped card stands for several records of the day; any worn one counts.
+ */
+export function buildWornDays(outfits: Outfit[]): Set<string> {
+  const days = new Set<string>();
+  const records = outfits.flatMap(
+    (outfit): DayRecord[] => (outfit.group?.members as DayRecord[] | undefined) ?? [outfit],
+  );
+  for (const record of records) {
+    if (record.scheduled_for && isWorn(record)) days.add(record.scheduled_for);
+  }
+  return days;
+}
 
-  // A grouped card stands for several records of the day; each one counts.
-  type DayRecord = { scheduled_for: string | null; occasion: string; source: OutfitSource };
-  const records = outfits.flatMap((outfit): DayRecord[] => outfit.group?.members ?? [outfit]);
-
-  records.forEach((record) => {
-    const dateKey = record.scheduled_for;
-    if (!dateKey || record.occasion === 'pairing') return;
-
-    const entry = map.get(dateKey) ?? { scheduled: false, onDemand: false };
-    if (record.source === 'scheduled') {
-      entry.scheduled = true;
-    } else if (ON_DEMAND_SOURCES.includes(record.source)) {
-      entry.onDemand = true;
-    }
-    map.set(dateKey, entry);
-  });
-
-  return map;
+/** A worn day shows worn; otherwise a planned day shows planned. */
+export function dayMark(
+  day: string,
+  wornDays: Set<string>,
+  plannedDays?: Set<string>,
+): DayMark | null {
+  if (wornDays.has(day)) return 'worn';
+  if (plannedDays?.has(day)) return 'planned';
+  return null;
 }

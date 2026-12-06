@@ -49,7 +49,9 @@ function messages(locale: string, namespace: string) {
 }
 
 describe('outfit detail source label', () => {
-  it('shows the translated source on the German locale', () => {
+  // The header shows no "Scheduled" / "On demand" source any more; the tags say what an
+  // outfit is (Michael, 2026-12-06).
+  it('shows no source label in the header', () => {
     const de = {
       outfits: messages('de', 'outfits'),
       common: messages('de', 'common'),
@@ -61,8 +63,8 @@ describe('outfit detail source label', () => {
         <OutfitDetailPage />
       </NextIntlClientProvider>,
     )
-    expect(screen.getByText(de.constants.outfitSources.onDemand)).toBeInTheDocument()
-    expect(screen.queryByText('on demand')).not.toBeInTheDocument()
+    expect(screen.queryByText(de.constants.outfitSources.onDemand)).not.toBeInTheDocument()
+    expect(screen.queryByText(de.constants.outfitSources.scheduled)).not.toBeInTheDocument()
   })
 
   it('shows the translated wore-instead title for an unnamed replacement', () => {

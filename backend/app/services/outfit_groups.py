@@ -21,7 +21,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime
 from uuid import UUID
 
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -31,6 +31,7 @@ from app.models.outfit import (
     OutfitItem,
     OutfitSource,
 )
+from app.models.plan import OutfitPlan
 from app.models.tryon import TryOn
 from app.services.item_service import ItemService
 from app.services.outfit_service import OutfitListFilters, OutfitService
@@ -44,13 +45,25 @@ TAG_STUDIO = "studio"
 TAG_PAIRING = "pairing"
 TAG_EXTERNAL = "external"
 TAG_REPLACEMENT = "replacement"
+# Not a record's tag: the look is planned for today or a coming day (outfit_plans). Once the
+# day is over the plan becomes a wear record and the card shows "worn" instead.
+TAG_PLANNED = "planned"
 
 SCOPE_OUTFIT = "outfit"
 SCOPE_DAY = "day"
 SCOPES = (SCOPE_OUTFIT, SCOPE_DAY)
 
 # Display order of a group's tags.
-TAG_ORDER = [TAG_LOOKBOOK, TAG_WORN, TAG_AI, TAG_STUDIO, TAG_PAIRING, TAG_EXTERNAL, TAG_REPLACEMENT]
+TAG_ORDER = [
+    TAG_LOOKBOOK,
+    TAG_WORN,
+    TAG_PLANNED,
+    TAG_AI,
+    TAG_STUDIO,
+    TAG_PAIRING,
+    TAG_EXTERNAL,
+    TAG_REPLACEMENT,
+]
 
 
 class TagNotOnOutfitError(Coded, ValueError):
@@ -109,7 +122,7 @@ class OutfitGroup:
     scope: str = SCOPE_OUTFIT
     members: list[Outfit] = field(default_factory=list)
     matched_ids: set[UUID] = field(default_factory=set)
-    # Days this look is planned for (on any of its records); a plan is not a tag.
+    # Days this look is planned for (on any of its records), today and later.
     planned_days: list[date] = field(default_factory=list)
 
     @property
@@ -117,6 +130,9 @@ class OutfitGroup:
         tags: set[str] = set()
         for m in self.members:
             tags.update(outfit_tags(m))
+        # The look as a whole is planned; a day card shows what happened on that day.
+        if self.planned_days and self.scope == SCOPE_OUTFIT:
+            tags.add(TAG_PLANNED)
         return _sorted_tags(tags)
 
     @property
@@ -256,6 +272,19 @@ async def remove_tag(db: AsyncSession, user_id: UUID, outfit_id: UUID, tag: str)
     if group is None:
         raise LookupError("outfit not found")
 
+    if tag == TAG_PLANNED:
+        # Taking "planned" off takes the look out of the calendar; no record goes.
+        if not group.planned_days:
+            raise TagNotOnOutfitError("outfit is not planned")
+        await db.execute(
+            delete(OutfitPlan).where(
+                OutfitPlan.user_id == user_id, OutfitPlan.outfit_id.in_(group.member_ids)
+            )
+        )
+        await db.flush()
+        group.planned_days = []
+        return group
+
     carriers = [m for m in group.members if tag in outfit_tags(m)]
     if not carriers:
         raise TagNotOnOutfitError(f"outfit has no tag {tag}")
@@ -300,6 +329,7 @@ __all__ = [
     "SCOPE_DAY",
     "SCOPE_OUTFIT",
     "TAG_ORDER",
+    "TAG_PLANNED",
     "LastTagError",
     "OutfitGroup",
     "TagNotOnOutfitError",

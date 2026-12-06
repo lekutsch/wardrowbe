@@ -11,8 +11,7 @@
     "confirmTitleAll": "{count, plural, other {코디 #개 전체를 삭제하시겠어요?}}"
   },
   "calendar": {
-    "legendOnDemand": "즉시",
-    "legendScheduled": "예약됨",
+    "legendWorn": "착용함",
     "monthlyCount": "이번 달 {count, plural, other {코디 #개}}",
     "nextMonth": "다음 달",
     "noOutfitsOnDay": "이 날에는 코디가 없어요",
@@ -39,6 +38,7 @@
     "lookbookTemplate": "룩북 템플릿",
     "outfitFallback": "{occasion} 코디",
     "pairing": "페어링",
+    "planned": "계획됨",
     "replacement": "대체",
     "studio": "스튜디오",
     "woreInsteadFallback": "{occasion} (대신 착용)",
@@ -99,7 +99,7 @@
     "myLooks": "아직 룩북 템플릿이 없어요.",
     "pairings": "아직 페어링이 없어요.",
     "replacements": "아직 대체 코디가 없어요.",
-    "worn": "아직 착용한 코디가 없어요."
+    "worn": "아직 입었거나 계획한 코디가 없어요."
   },
   "filters": {
     "ai": "AI",
@@ -107,7 +107,7 @@
     "lookbook": "룩북",
     "pairings": "페어링",
     "replacements": "대체",
-    "worn": "착용함"
+    "worn": "입음 / 계획됨"
   },
   "itemPicker": {
     "loadingMore": "더 불러오는 중...",
@@ -181,6 +181,7 @@
     "remove": "{tag} 태그 없애기",
     "removeConfirm": "'{tag}' 태그를 없앨까요? 코디와 다른 태그는 그대로 남아요.",
     "removeWornConfirm": "'{tag}' 태그를 없앨까요? 기록과 캘린더에서 착용 기록 {count}개가 삭제돼요. 코디와 다른 태그는 그대로 남아요.",
+    "removePlannedConfirm": "“{tag}” 태그를 삭제할까요? 이 코디가 캘린더에서 빠져요({count, plural, other {계획된 날 #일}}). 코디와 다른 태그는 남아요.",
     "removed": "태그를 없앴어요",
     "removeError": "태그를 없애지 못했어요"
   },
