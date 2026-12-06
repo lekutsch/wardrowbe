@@ -13,7 +13,11 @@ The rules, in one place:
   Once the day is over (the user's midnight) it counts as worn: wear_past_plans turns it into a
   dated wear record of the look, with one wear per piece for that day. There is no "Did you
   wear it?" step (Michael, 2026-12-06); a wrong day is undone by removing its "Worn" tag.
-- Whatever records a wear on a day settles that day's plan ("Log what I wore", feedback).
+- A day holds one outfit, worn or planned, whichever way it gets there. Everything that
+  records a wear on a day (Log what I wore, feedback "worn", wore-instead, studio, wear today)
+  goes through claim_day_for_wear: another outfit on that day -> PLAN_DAY_TAKEN unless the
+  caller says to replace. Wearing the planned look itself (or the same pieces) is no conflict
+  and settles the plan.
 - A plan follows its look: edits show, and when the look's record is deleted the plan moves to
   another record with the same pieces, or goes when none is left.
 """
@@ -220,13 +224,20 @@ class PlanService:
             await self.unwear_day(user.id, worn)
 
     async def unwear_day(self, user_id: UUID, worn: list[Outfit]) -> None:
-        """Take back what was worn on a day: a record that is only the wear goes, others stay
-        as not worn. The pieces' wear counts follow, as when the "Worn" tag is removed."""
-        from app.services.outfit_groups import TAG_WORN, outfit_tags
+        """Take back what was worn on a day so another outfit can take its place. The pieces'
+        wear counts follow, as when the "Worn" tag is removed."""
+        from app.services.outfit_groups import (
+            TAG_REPLACEMENT,
+            TAG_STUDIO,
+            TAG_WORN,
+            outfit_tags,
+        )
 
         await ItemService(self.db).forget_outfit_wears(user_id, [o.id for o in worn])
         for outfit in worn:
-            if outfit_tags(outfit) == [TAG_WORN]:
+            # A record that only says "this was worn" (a logged or wore-instead outfit, or a
+            # dated copy of a look) goes; a suggestion or lookbook look stays, not worn.
+            if set(outfit_tags(outfit)) <= {TAG_WORN, TAG_STUDIO, TAG_REPLACEMENT}:
                 await self.release_looks(user_id, [outfit.id])
                 await self.db.delete(outfit)
             else:
@@ -295,6 +306,36 @@ class PlanService:
         await self.db.delete(plan)
         await self.db.flush()
 
+    async def claim_day_for_wear(
+        self,
+        user: User,
+        day: date,
+        item_ids: list[UUID],
+        *,
+        replace: bool,
+        outfit_id: UUID | None = None,
+        look_id: UUID | None = None,
+    ) -> None:
+        """Before a wear is recorded on a day: make sure no other outfit holds the day.
+
+        The planned look itself (outfit_id or look_id, or the same pieces) fulfils the plan.
+        Anything else planned or worn on that day raises PlanDayTakenError, or with replace the
+        plan goes and the other wears are taken back.
+        """
+        await self._lock_user(user.id)
+        pieces = frozenset(item_ids)
+        plan = await self.plan_for_day(user.id, day)
+        plan_conflict = (
+            plan is not None
+            and plan.outfit_id not in {outfit_id, look_id}
+            and frozenset(oi.item_id for oi in plan.outfit.items) != pieces
+        )
+        worn = [o for o in await self.worn_on_day(user.id, day) if o.id != outfit_id]
+        if (plan_conflict or worn) and not replace:
+            raise PlanDayTakenError("the day already has another outfit")
+        if worn:
+            await self.unwear_day(user.id, worn)
+
     # ---- the day came --------------------------------------------------------------------
 
     async def wear_past_plans(self, user: User) -> list[UUID]:
@@ -325,7 +366,8 @@ class PlanService:
             look, day = plan.outfit, plan.day
             await self.db.delete(plan)
             await self.db.flush()
-            if look.items:
+            # Something else was recorded for that day already: that is what was worn.
+            if look.items and not await self.worn_on_day(user.id, day):
                 wear = await studio.wear_copy(user, look, day)
                 wear_ids.append(wear.id)
         return wear_ids

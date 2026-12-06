@@ -25,6 +25,7 @@
     "planned": "이 날에는 “{name}”이(가) 계획되어 있어요.",
     "worn": "이 날에는 이미 “{name}”을(를) 입었어요.",
     "replacePlanned": "바꾸기를 누르면 “{name}”(으)로 바뀌어요.",
+    "replacePlannedAny": "바꾸기를 누르면 이 날의 계획이 삭제돼요.",
     "replaceWorn": "바꾸기를 누르면 그 코디의 “입음”과 옷의 착용 횟수가 취소돼요.",
     "cancel": "취소",
     "replace": "바꾸기"

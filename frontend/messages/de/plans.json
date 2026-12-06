@@ -25,6 +25,7 @@
     "planned": "Für diesen Tag ist „{name}“ geplant.",
     "worn": "An diesem Tag hast du schon „{name}“ getragen.",
     "replacePlanned": "Ersetzen tauscht es gegen „{name}“.",
+    "replacePlannedAny": "Ersetzen nimmt diesen Plan für den Tag heraus.",
     "replaceWorn": "Ersetzen nimmt „Getragen“ für dieses Outfit zurück, auch bei den Teilen.",
     "cancel": "Abbrechen",
     "replace": "Ersetzen"

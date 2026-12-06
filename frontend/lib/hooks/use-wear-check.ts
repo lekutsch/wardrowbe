@@ -24,7 +24,7 @@ export function useLogWorn() {
   const after = useAfterWear();
   return useMutation({
     meta: { toastsOwnErrors: true },
-    mutationFn: (input: { worn_on: string; items: string[]; occasion?: string }) =>
+    mutationFn: (input: { worn_on: string; items: string[]; occasion?: string; replace?: boolean }) =>
       api.post<Outfit>('/wear-check/log', input),
     onSuccess: after,
   });

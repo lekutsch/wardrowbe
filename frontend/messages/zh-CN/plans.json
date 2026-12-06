@@ -25,6 +25,7 @@
     "planned": "这一天已计划“{name}”。",
     "worn": "这一天你已经穿了“{name}”。",
     "replacePlanned": "替换会把它换成“{name}”。",
+    "replacePlannedAny": "替换会移除这一天的计划。",
     "replaceWorn": "替换会撤销该穿搭的“已穿”,包括其衣物的穿着次数。",
     "cancel": "取消",
     "replace": "替换"

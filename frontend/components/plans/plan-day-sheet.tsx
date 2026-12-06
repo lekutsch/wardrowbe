@@ -26,13 +26,10 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { OutfitThumbs } from '@/components/wear-check-card';
-import { ApiError } from '@/lib/api';
 import { useDescribeError } from '@/lib/errors';
 import {
-  type DayOutfits,
   type Plan,
   PLAN_DAYS_AHEAD,
-  fetchDayOutfits,
   useCreatePlan,
   usePlans,
   useUpdatePlan,
@@ -42,20 +39,11 @@ import { useUserToday } from '@/lib/hooks/use-user';
 import type { Outfit } from '@/lib/types';
 import { cn, formatDate, formatDateKey, parseDateString } from '@/lib/utils';
 
+import { DayTakenView, useDayConflict, usePlanDayLabel } from '@/components/plans/day-taken';
+
 const WEEKDAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const;
 
-/** Which day a plan is for: "today", "tomorrow" or a weekday with date. */
-export function usePlanDayLabel() {
-  const t = useTranslations('plans');
-  const locale = useLocale();
-  const today = useUserToday();
-  return (day: string) => {
-    const now = today();
-    if (day === now) return t('today');
-    if (day === formatDateKey(addDays(parseDateString(now), 1))) return t('tomorrow');
-    return formatDate(day, locale, { weekday: 'short', day: 'numeric', month: 'short' });
-  };
-}
+export { usePlanDayLabel };
 
 interface PlanDaySheetProps {
   open: boolean;
@@ -93,7 +81,7 @@ export function PlanDaySheet({
   const firstDay = initialDay && initialDay >= todayKey ? initialDay : todayKey;
   const [selected, setSelected] = useState<string>(firstDay);
   const [month, setMonth] = useState<Date>(() => startOfMonth(parseDateString(firstDay)));
-  const [conflict, setConflict] = useState<DayOutfits | null>(null);
+  const { conflict, catchTaken, clear } = useDayConflict();
 
   const create = useCreatePlan();
   const update = useUpdatePlan();
@@ -116,18 +104,11 @@ export function PlanDaySheet({
         ? await update.mutateAsync({ planId, day: selected, replace })
         : await create.mutateAsync({ outfit_id: outfit.id, day: selected, replace });
       toast.success(t('planned', { day: dayLabel(selected) }));
-      setConflict(null);
+      clear();
       onOpenChange(false);
       onPlanned?.(plan);
     } catch (err) {
-      if (err instanceof ApiError && err.code === 'PLAN_DAY_TAKEN' && !replace) {
-        try {
-          setConflict(await fetchDayOutfits(selected));
-          return;
-        } catch {
-          // fall through to the generic message
-        }
-      }
+      if (!replace && (await catchTaken(err, selected))) return;
       toast.error(describeError(err, t('error')));
     }
   };
@@ -136,41 +117,18 @@ export function PlanDaySheet({
   const canGoForward = endOfMonth(month) < parseDateString(lastKey);
   const outfitName = outfit.name || occasionLabel(outfit.occasion);
 
-  const taken = conflict?.plan?.outfit ?? conflict?.worn[0] ?? null;
-  const takenIsWorn = !conflict?.plan && !!conflict?.worn.length;
 
   return (
     <Dialog open={open} onOpenChange={(o) => !busy && onOpenChange(o)}>
       <DialogContent className="max-h-dialog grid-cols-1 overflow-y-auto sm:max-w-md">
-        {conflict && taken ? (
-          <>
-            <DialogHeader>
-              <DialogTitle>{t('taken.title', { day: dayLabel(selected) })}</DialogTitle>
-              <DialogDescription>
-                {takenIsWorn
-                  ? t('taken.worn', { name: taken.name || occasionLabel(taken.occasion) })
-                  : t('taken.planned', { name: taken.name || occasionLabel(taken.occasion) })}
-              </DialogDescription>
-            </DialogHeader>
-            <div className="flex items-center gap-3 rounded-lg border p-3">
-              <OutfitThumbs outfit={taken} />
-              <span className="min-w-0 truncate text-sm">
-                {taken.name || occasionLabel(taken.occasion)}
-              </span>
-            </div>
-            <p className="text-sm text-muted-foreground">
-              {takenIsWorn ? t('taken.replaceWorn') : t('taken.replacePlanned', { name: outfitName })}
-            </p>
-            <DialogFooter className="gap-2">
-              <Button variant="outline" disabled={busy} onClick={() => setConflict(null)}>
-                {t('taken.cancel')}
-              </Button>
-              <Button disabled={busy} onClick={() => save(true)}>
-                {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
-                {t('taken.replace')}
-              </Button>
-            </DialogFooter>
-          </>
+        {conflict ? (
+          <DayTakenView
+            conflict={conflict}
+            newName={outfitName}
+            busy={busy}
+            onCancel={clear}
+            onReplace={() => save(true)}
+          />
         ) : (
           <>
             <DialogHeader>

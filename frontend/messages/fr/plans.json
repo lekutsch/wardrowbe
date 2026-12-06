@@ -25,6 +25,7 @@
     "planned": "« {name} » est prévue ce jour-là.",
     "worn": "Vous avez déjà porté « {name} » ce jour-là.",
     "replacePlanned": "Remplacer l'échange contre « {name} ».",
+    "replacePlannedAny": "Remplacer retire cette prévision pour ce jour.",
     "replaceWorn": "Remplacer retire « Portée » de cette tenue, y compris les ports de ses pièces.",
     "cancel": "Annuler",
     "replace": "Remplacer"

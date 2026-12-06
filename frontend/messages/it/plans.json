@@ -25,6 +25,7 @@
     "planned": "Per questo giorno è pianificato “{name}”.",
     "worn": "In questo giorno hai già indossato “{name}”.",
     "replacePlanned": "Sostituisci lo scambia con “{name}”.",
+    "replacePlannedAny": "Sostituisci toglie questo piano per il giorno.",
     "replaceWorn": "Sostituisci toglie “Indossato” a quell'outfit, anche gli utilizzi dei suoi capi.",
     "cancel": "Annulla",
     "replace": "Sostituisci"

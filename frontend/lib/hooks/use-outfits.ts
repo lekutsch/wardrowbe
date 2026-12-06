@@ -73,6 +73,8 @@ export interface FeedbackData {
   modification_notes?: string;
   actually_worn?: boolean;
   wore_instead_items?: string[];
+  /** The day holds another outfit: replace it (else 409 PLAN_DAY_TAKEN). */
+  replace?: boolean;
 }
 
 export interface FeedbackResponse {
@@ -197,6 +199,8 @@ export function useSubmitFeedback() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    // The feedback dialog shows its own error, or the Cancel / Replace question for a taken day.
+    meta: { toastsOwnErrors: true },
     mutationFn: ({ outfitId, feedback }: { outfitId: string; feedback: FeedbackData }) =>
       api.post<FeedbackResponse>(`/outfits/${outfitId}/feedback`, feedback),
     onSuccess: (_, { outfitId, feedback }) => {

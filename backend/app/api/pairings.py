@@ -14,12 +14,14 @@ from app.models.user import User
 from app.schemas.outfit import MAX_AUTHORING_TEXT_LENGTH, OutfitAttributeFields
 from app.services.ai_service import AIDisabledError
 from app.services.external_outfit_service import ExternalOutfitService
+from app.services.item_service import ItemService
 from app.services.pairing_service import (
     PAIRING_SOURCE_CLAUSE,
     AIGenerationError,
     InsufficientItemsError,
     PairingService,
 )
+from app.services.plan_service import PlanService
 from app.services.studio_service import ItemOwnershipError
 from app.utils.auth import get_current_user
 from app.utils.errors import CodedHTTPException, http_error
@@ -390,5 +392,9 @@ async def delete_pairing(
             status.HTTP_404_NOT_FOUND, "PAIRING_NOT_FOUND", "Pairing not found"
         )
 
+    # As for any outfit: its pieces' wears go with it, and a plan moves to a record with the
+    # same pieces, or goes with it.
+    await ItemService(db).forget_outfit_wears(current_user.id, [pairing.id])
+    await PlanService(db).release_looks(current_user.id, [pairing.id])
     await db.delete(pairing)
     await db.commit()

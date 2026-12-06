@@ -1,6 +1,7 @@
 """Log What I Wore: an outfit that was not planned, for today or one of the five days before.
 
-It settles that day's plan, as anything recorded as worn on a day does. Planned days need no
+A day holds one outfit: if another outfit is planned or worn that day the answer is 409
+PLAN_DAY_TAKEN, and the same request with replace takes its place. Planned days need no
 answer: once a planned day is over it counts as worn (app/services/plan_service.py).
 """
 
@@ -12,8 +13,10 @@ from fastapi import APIRouter, Depends, status
 from pydantic import BaseModel, Field
 
 from app.api.outfits import OutfitResponse, _run_learning_safely, outfit_to_response
+from app.api.plan_errors import plan_error
 from app.database import DbSession
 from app.models.user import User
+from app.services.plan_service import PlanDayTakenError
 from app.services.studio_service import ItemOwnershipError, StudioService
 from app.services.suggestion_cache import clear_suggestions
 from app.utils.auth import get_current_user
@@ -29,6 +32,7 @@ class LogWornRequest(BaseModel):
     worn_on: date
     items: list[UUID] = Field(min_length=1, max_length=30)
     occasion: str = Field("casual", max_length=50)
+    replace: bool = False
 
 
 @router.post("/log", response_model=OutfitResponse, status_code=status.HTTP_201_CREATED)
@@ -48,8 +52,14 @@ async def log_worn(
     service = StudioService(db)
     try:
         outfit = await service.log_worn(
-            current_user, list(dict.fromkeys(request.items)), request.worn_on, request.occasion
+            current_user,
+            list(dict.fromkeys(request.items)),
+            request.worn_on,
+            request.occasion,
+            replace=request.replace,
         )
+    except PlanDayTakenError as e:
+        raise plan_error(e) from None
     except ItemOwnershipError:
         raise CodedHTTPException(
             status.HTTP_403_FORBIDDEN,

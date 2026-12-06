@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { NotebookPen, Shirt } from 'lucide-react';
+import { NotebookPen } from 'lucide-react';
 import { toast } from 'sonner';
 import { useFormatter, useTranslations } from 'next-intl';
 
@@ -18,10 +18,11 @@ import {
 import { ItemPicker } from '@/components/shared/item-picker';
 import { useDescribeError } from '@/lib/errors';
 import { useUserToday } from '@/lib/hooks/use-user';
-import { useTypeLabel } from '@/lib/hooks/use-translated-constants';
 import { useLogWorn } from '@/lib/hooks/use-wear-check';
 import type { Item, Outfit } from '@/lib/types';
 import { cn } from '@/lib/utils';
+import { OutfitThumbs } from '@/components/outfit-thumbs';
+import { DayTakenView, useDayConflict } from '@/components/plans/day-taken';
 
 const LOG_DAYS_BACK = 5;
 
@@ -105,32 +106,7 @@ export function PiecesDialog({
   );
 }
 
-/** Small photo stack of an outfit's pieces. */
-export function OutfitThumbs({ outfit, size = 12 }: { outfit: Outfit; size?: 10 | 12 }) {
-  const typeLabel = useTypeLabel();
-  const box = size === 10 ? 'h-10 w-10' : 'h-12 w-12';
-  return (
-    <div className="flex shrink-0 -space-x-3">
-      {outfit.items.slice(0, 4).map((item) => (
-        <div
-          key={item.id}
-          className={cn(box, 'overflow-hidden rounded-md border-2 border-background bg-muted')}
-        >
-          {item.thumbnail_url || item.image_url ? (
-            // eslint-disable-next-line @next/next/no-img-element -- signed private URL
-            <img
-              src={item.thumbnail_url || item.image_url || ''}
-              alt={item.name || typeLabel(item.type)}
-              className="h-full w-full object-cover"
-            />
-          ) : (
-            <Shirt className="m-3 h-5 w-5 text-muted-foreground" aria-hidden="true" />
-          )}
-        </div>
-      ))}
-    </div>
-  );
-}
+export { OutfitThumbs };
 
 function LogWornDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   const t = useTranslations('wearCheck');
@@ -138,43 +114,67 @@ function LogWornDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o
   const today = useUserToday();
   const describeError = useDescribeError();
   const log = useLogWorn();
+  const { conflict, catchTaken, clear } = useDayConflict();
   const days = Array.from({ length: LOG_DAYS_BACK + 1 }, (_, i) => shiftDay(today(), -i));
   const [day, setDay] = useState(days[0]);
+  const [pending, setPending] = useState<string[]>([]);
+
+  // A day holds one outfit: if another is planned or worn that day, ask before replacing it.
+  const save = async (items: string[], replace: boolean) => {
+    try {
+      await log.mutateAsync({ worn_on: day, items, replace });
+      toast.success(t('log.saved'));
+      clear();
+      onOpenChange(false);
+    } catch (err) {
+      if (!replace && (await catchTaken(err, day))) {
+        setPending(items);
+        return;
+      }
+      toast.error(describeError(err, t('error')));
+    }
+  };
 
   return (
-    <PiecesDialog
-      open={open}
-      onOpenChange={onOpenChange}
-      title={t('log.title')}
-      description={t('log.body')}
-      confirmLabel={t('log.save')}
-      busy={log.isPending}
-      onConfirm={async (items) => {
-        try {
-          await log.mutateAsync({ worn_on: day, items });
-          toast.success(t('log.saved'));
-          onOpenChange(false);
-        } catch (err) {
-          toast.error(describeError(err, t('error')));
-        }
-      }}
-    >
-      <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={t('log.day')}>
-        {days.map((d) => (
-          <Button
-            key={d}
-            size="sm"
-            role="radio"
-            aria-checked={d === day}
-            variant={d === day ? 'default' : 'outline'}
-            className={cn('h-8')}
-            onClick={() => setDay(d)}
-          >
-            {dayLabel(d)}
-          </Button>
-        ))}
-      </div>
-    </PiecesDialog>
+    <>
+      <PiecesDialog
+        open={open && !conflict}
+        onOpenChange={onOpenChange}
+        title={t('log.title')}
+        description={t('log.body')}
+        confirmLabel={t('log.save')}
+        busy={log.isPending}
+        onConfirm={(items) => save(items, false)}
+      >
+        <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={t('log.day')}>
+          {days.map((d) => (
+            <Button
+              key={d}
+              size="sm"
+              role="radio"
+              aria-checked={d === day}
+              variant={d === day ? 'default' : 'outline'}
+              className={cn('h-8')}
+              onClick={() => setDay(d)}
+            >
+              {dayLabel(d)}
+            </Button>
+          ))}
+        </div>
+      </PiecesDialog>
+      <Dialog open={open && !!conflict} onOpenChange={(o) => !o && !log.isPending && clear()}>
+        <DialogContent className="max-h-dialog grid-cols-1 overflow-y-auto sm:max-w-md">
+          {conflict && (
+            <DayTakenView
+              conflict={conflict}
+              busy={log.isPending}
+              onCancel={clear}
+              onReplace={() => save(pending, true)}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 

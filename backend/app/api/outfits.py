@@ -48,6 +48,7 @@ from app.services.outfit_groups import (
 from app.services.outfit_service import OutfitListFilters, OutfitService, parse_enum_csv
 from app.services.plan_service import (
     PLAN_DAYS_AHEAD,
+    PlanDayTakenError,
     PlanService,
     WearInFutureError,
     ensure_not_future,
@@ -347,6 +348,11 @@ class FeedbackRequest(BaseModel):
     )
     wore_instead_items: list[UUID] | None = Field(
         None, description="Item IDs user wore instead of recommendation"
+    )
+    replace: bool = Field(
+        False,
+        description="The day holds another outfit (planned or worn): replace it. "
+        "Without this a taken day answers 409 PLAN_DAY_TAKEN.",
     )
 
 
@@ -1068,22 +1074,36 @@ async def submit_feedback(
         feedback.style_rating = request.style_rating
     if request.comment is not None:
         feedback.comment = request.comment
+    worn_copy: Outfit | None = None
     if request.worn and not feedback.worn_at:
-        # Worn on the outfit's own day; a lookbook look has none, so today.
-        worn_on = outfit.scheduled_for or get_user_today(current_user)
         try:
-            ensure_not_future(current_user, worn_on)
+            if outfit.scheduled_for is None:
+                # A look without a day (lookbook, pairing) is worn today as a dated copy, as
+                # "Wear or plan" does, so the day shows it and holds one outfit.
+                worn_copy = await StudioService(db).wear_copy(
+                    current_user,
+                    outfit,
+                    get_user_today(current_user),
+                    replace=request.replace,
+                )
+            else:
+                # Worn on the outfit's own day.
+                worn_on = outfit.scheduled_for
+                ensure_not_future(current_user, worn_on)
+                await record_day_wears(
+                    db,
+                    current_user,
+                    [outfit_item.item_id for outfit_item in outfit.items],
+                    worn_on,
+                    outfit.occasion,
+                    outfit.id,
+                    replace=request.replace,
+                )
+                feedback.worn_at = worn_on
         except WearInFutureError as e:
             raise http_error(status.HTTP_400_BAD_REQUEST, e, "WEAR_DATE_IN_FUTURE") from None
-        feedback.worn_at = worn_on
-        await record_day_wears(
-            db,
-            current_user,
-            [outfit_item.item_id for outfit_item in outfit.items],
-            worn_on,
-            outfit.occasion,
-            outfit.id,
-        )
+        except PlanDayTakenError as e:
+            raise plan_error(e) from None
     if request.worn_with_modifications is not None:
         feedback.worn_with_modifications = request.worn_with_modifications
     if request.modification_notes is not None:
@@ -1103,7 +1123,12 @@ async def submit_feedback(
                     rating=request.rating,
                     comment=request.comment,
                     scheduled_for=None,
+                    replace=request.replace,
                 )
+            except WearInFutureError as e:
+                raise http_error(status.HTTP_400_BAD_REQUEST, e, "WEAR_DATE_IN_FUTURE") from None
+            except PlanDayTakenError as e:
+                raise plan_error(e) from None
             except ItemOwnershipError:
                 raise CodedHTTPException(
                     status.HTTP_403_FORBIDDEN,
@@ -1117,6 +1142,8 @@ async def submit_feedback(
     await _run_learning_safely(db, outfit_id, current_user.id)
     if replacement is not None:
         await _run_learning_safely(db, replacement.id, current_user.id)
+    if worn_copy is not None:
+        await _run_learning_safely(db, worn_copy.id, current_user.id)
 
     return FeedbackResponse(
         id=feedback.id,
@@ -1315,6 +1342,7 @@ class StudioCreateRequest(OutfitAttributeFields):
     scheduled_for: date | None = None
     mark_worn: bool = False
     source_item_id: UUID | None = None
+    replace: bool = False
 
 
 class WoreInsteadRequest(BaseModel):
@@ -1324,6 +1352,7 @@ class WoreInsteadRequest(BaseModel):
     rating: Annotated[int | None, Field(ge=RATING_MIN, le=RATING_MAX)] = None
     comment: Annotated[str | None, Field(max_length=1000)] = None
     scheduled_for: date | None = None
+    replace: bool = False
 
 
 class CloneToLookbookRequest(BaseModel):
@@ -1336,6 +1365,7 @@ class WearTodayRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     scheduled_for: date | None = None
+    replace: bool = False
 
 
 class PatchOutfitRequest(BaseModel):
@@ -1377,9 +1407,12 @@ async def create_studio_outfit(
             formality=request.formality,
             palette=request.palette,
             notes=request.notes,
+            replace=request.replace,
         )
     except WearInFutureError as e:
         raise http_error(status.HTTP_400_BAD_REQUEST, e, "WEAR_DATE_IN_FUTURE") from None
+    except PlanDayTakenError as e:
+        raise plan_error(e) from None
     except ItemOwnershipError:
         raise CodedHTTPException(
             status.HTTP_403_FORBIDDEN,
@@ -1416,7 +1449,10 @@ async def create_wore_instead_outfit(
             rating=request.rating,
             comment=request.comment,
             scheduled_for=request.scheduled_for,
+            replace=request.replace,
         )
+    except PlanDayTakenError as e:
+        raise plan_error(e) from None
     except LookupError:
         raise CodedHTTPException(
             status.HTTP_404_NOT_FOUND, "OUTFIT_NOT_FOUND", "Outfit not found"
@@ -1485,9 +1521,12 @@ async def wear_outfit_today(
             user=current_user,
             template_id=outfit_id,
             scheduled_for=request.scheduled_for,
+            replace=request.replace,
         )
     except WearInFutureError as e:
         raise http_error(status.HTTP_400_BAD_REQUEST, e, "WEAR_DATE_IN_FUTURE") from None
+    except PlanDayTakenError as e:
+        raise plan_error(e) from None
     except LookupError:
         raise CodedHTTPException(
             status.HTTP_404_NOT_FOUND, "OUTFIT_NOT_FOUND", "Outfit not found"

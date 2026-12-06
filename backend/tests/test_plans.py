@@ -111,12 +111,21 @@ async def _wear_count(db: AsyncSession, item_id) -> int:
     return (await db.get(ClothingItem, item_id)).wear_count
 
 
-async def _log(client, headers, day: date, item_ids):
+async def _log(client, headers, day: date, item_ids, replace=False):
     return await client.post(
         f"{API}/wear-check/log",
         headers=headers,
-        json={"worn_on": day.isoformat(), "items": [str(i) for i in item_ids]},
+        json={
+            "worn_on": day.isoformat(),
+            "items": [str(i) for i in item_ids],
+            "replace": replace,
+        },
     )
+
+
+async def _taken(response) -> None:
+    assert response.status_code == 409, response.text
+    assert response.json()["error_code"] == "PLAN_DAY_TAKEN"
 
 
 async def _day_cards(client, headers, day: date) -> list[dict]:
@@ -481,7 +490,7 @@ class TestPastDaysCountAsWorn:
         assert result["worn"] >= 1  # other tests leave plans in the shared test database
         assert await _wears(db_session, [items[0].id]) == [(items[0].id, TODAY)]
 
-    async def test_logging_a_planned_day_replaces_the_plan(
+    async def test_logging_a_planned_day_asks_then_replaces_the_plan(
         self, client, db_session, test_user, auth_headers, clock
     ):
         look, items = await _look(db_session, test_user)
@@ -489,7 +498,9 @@ class TestPastDaysCountAsWorn:
         await db_session.commit()
         dress_id = dress.id
         await _plan(client, auth_headers, look.id, TODAY)
-        r = await _log(client, auth_headers, TODAY, [dress_id])
+        await _taken(await _log(client, auth_headers, TODAY, [dress_id]))
+        assert await _plans(client, auth_headers) == [(TODAY.isoformat(), str(look.id))]
+        r = await _log(client, auth_headers, TODAY, [dress_id], replace=True)
         assert r.status_code == 201, r.text
         assert await _plans(client, auth_headers) == []
         clock(TODAY + timedelta(days=1))
@@ -502,7 +513,7 @@ class TestPastDaysCountAsWorn:
     ):
         look, items = await _look(db_session, test_user)
         await _log(client, auth_headers, TODAY, [items[1].id])
-        await _log(client, auth_headers, TODAY, [items[1].id])
+        await _log(client, auth_headers, TODAY, [items[1].id], replace=True)
         assert await _wear_count(db_session, items[1].id) == 1
 
     async def test_a_coming_day_cannot_be_logged(
@@ -526,6 +537,180 @@ class TestPastDaysCountAsWorn:
         clock(TODAY + timedelta(days=1))
         assert await _plans(client, auth_headers) == []
         assert await _day_cards(client, auth_headers, TODAY) == []
+
+
+class TestEveryWayToADayHoldsOneOutfit:
+    """Planned or worn, from any screen: a day holds one outfit, a second one asks to replace
+    (Michael, 2026-12-06: no double planning, swapping always possible)."""
+
+    async def _one_card(self, client, headers, day):
+        """The day shows one worn outfit (a turned-down suggestion of that day may stay)."""
+        cards = await _day_cards(client, headers, day)
+        worn = [c for c in cards if "worn" in c["group"]["tags"]]
+        assert len(worn) == 1, cards
+        assert all(c["status"] == "rejected" for c in cards if c not in worn), cards
+        return worn[0]
+
+    async def test_logging_twice_asks_and_replacing_keeps_one(
+        self, client, db_session, test_user, auth_headers, clock
+    ):
+        look, items = await _look(db_session, test_user)
+        dress = await _item(db_session, test_user, "dress")
+        await db_session.commit()
+        dress_id = dress.id
+        await _log(client, auth_headers, TODAY, [items[0].id, items[1].id])
+        await _taken(await _log(client, auth_headers, TODAY, [dress_id]))
+        r = await _log(client, auth_headers, TODAY, [dress_id], replace=True)
+        assert r.status_code == 201, r.text
+        card = await self._one_card(client, auth_headers, TODAY)
+        assert [i["id"] for i in card["items"]] == [str(dress_id)]
+        assert await _wears(db_session, [i.id for i in items]) == []
+        assert await _wear_count(db_session, items[0].id) == 0
+
+    async def test_a_past_planned_day_can_be_corrected_by_logging(
+        self, client, db_session, test_user, auth_headers, clock
+    ):
+        look, items = await _look(db_session, test_user)
+        dress = await _item(db_session, test_user, "dress")
+        await db_session.commit()
+        dress_id = dress.id
+        await _plan(client, auth_headers, look.id, TODAY)
+        clock(TODAY + timedelta(days=1))
+        await _plans(client, auth_headers)  # the plan became worn
+        await _taken(await _log(client, auth_headers, TODAY, [dress_id]))
+        r = await _log(client, auth_headers, TODAY, [dress_id], replace=True)
+        assert r.status_code == 201, r.text
+        await self._one_card(client, auth_headers, TODAY)
+        assert await _wears(db_session, [i.id for i in items]) == []
+        assert await _wears(db_session, [dress_id]) == [(dress_id, TODAY)]
+        # The look stays in the lookbook.
+        assert "lookbook" in (await _outfit_card(client, auth_headers, look.id))["tags"]
+
+    async def test_logging_the_planned_pieces_fulfils_the_plan(
+        self, client, db_session, test_user, auth_headers, clock
+    ):
+        look, items = await _look(db_session, test_user)
+        await _plan(client, auth_headers, look.id, TODAY)
+        r = await _log(client, auth_headers, TODAY, [i.id for i in items])
+        assert r.status_code == 201, r.text
+        assert await _plans(client, auth_headers) == []
+        clock(TODAY + timedelta(days=1))
+        await _plans(client, auth_headers)
+        await self._one_card(client, auth_headers, TODAY)
+        assert await _wear_count(db_session, items[0].id) == 1
+
+    async def test_feedback_worn_on_the_planned_suggestion_fulfils_it(
+        self, client, db_session, test_user, auth_headers, clock
+    ):
+        suggestion, items = await _suggestion(db_session, test_user, TODAY)
+        await _plan(client, auth_headers, suggestion.id, TODAY)
+        r = await client.post(
+            f"{API}/outfits/{suggestion.id}/feedback", headers=auth_headers, json={"worn": True}
+        )
+        assert r.status_code == 200, r.text
+        assert await _plans(client, auth_headers) == []
+        await self._one_card(client, auth_headers, TODAY)
+
+    async def test_feedback_worn_on_another_outfit_of_a_planned_day_asks(
+        self, client, db_session, test_user, auth_headers, clock
+    ):
+        look, _ = await _look(db_session, test_user)
+        other, other_items = await _suggestion(db_session, test_user, TODAY)
+        await _plan(client, auth_headers, look.id, TODAY)
+        url = f"{API}/outfits/{other.id}/feedback"
+        await _taken(await client.post(url, headers=auth_headers, json={"worn": True}))
+        assert await _wears(db_session, [other_items[0].id]) == []
+        r = await client.post(url, headers=auth_headers, json={"worn": True, "replace": True})
+        assert r.status_code == 200, r.text
+        assert await _plans(client, auth_headers) == []
+        await self._one_card(client, auth_headers, TODAY)
+
+    async def test_wore_instead_on_a_day_with_another_outfit_asks(
+        self, client, db_session, test_user, auth_headers, clock
+    ):
+        yesterday = TODAY - timedelta(days=1)
+        suggestion, items = await _suggestion(db_session, test_user, yesterday)
+        dress = await _item(db_session, test_user, "dress")
+        await db_session.commit()
+        dress_id = dress.id
+        await _log(client, auth_headers, yesterday, [items[0].id])
+        url = f"{API}/outfits/{suggestion.id}/wore-instead"
+        await _taken(await client.post(url, headers=auth_headers, json={"items": [str(dress_id)]}))
+        r = await client.post(
+            url, headers=auth_headers, json={"items": [str(dress_id)], "replace": True}
+        )
+        assert r.status_code == 200, r.text
+        card = await self._one_card(client, auth_headers, yesterday)
+        assert [i["id"] for i in card["items"]] == [str(dress_id)]
+
+    async def test_studio_and_wear_today_ask_too(
+        self, client, db_session, test_user, auth_headers, clock
+    ):
+        look, items = await _look(db_session, test_user)
+        other, _ = await _look(db_session, test_user, name="Other")
+        await _plan(client, auth_headers, look.id, TODAY)
+        await _taken(
+            await client.post(f"{API}/outfits/{other.id}/wear-today", headers=auth_headers, json={})
+        )
+        await _taken(
+            await client.post(
+                f"{API}/outfits/studio",
+                headers=auth_headers,
+                json={"items": [str(items[0].id)], "occasion": "casual", "mark_worn": True},
+            )
+        )
+        # Wearing the planned look itself is no conflict.
+        r = await client.post(f"{API}/outfits/{look.id}/wear-today", headers=auth_headers, json={})
+        assert r.status_code == 200, r.text
+        assert await _plans(client, auth_headers) == []
+        await self._one_card(client, auth_headers, TODAY)
+
+    async def test_feedback_worn_on_a_lookbook_look_is_a_dated_copy(
+        self, client, db_session, test_user, auth_headers, clock
+    ):
+        look, items = await _look(db_session, test_user)
+        r = await client.post(
+            f"{API}/outfits/{look.id}/feedback", headers=auth_headers, json={"worn": True}
+        )
+        assert r.status_code == 200, r.text
+        card = await self._one_card(client, auth_headers, TODAY)
+        assert card["id"] != str(look.id)
+        assert card["scheduled_for"] == TODAY.isoformat()
+        assert await _wear_count(db_session, items[0].id) == 1
+        # The look itself stays undated in the lookbook.
+        assert (await client.get(f"{API}/outfits/{look.id}", headers=auth_headers)).json()[
+            "scheduled_for"
+        ] is None
+
+    async def test_a_day_already_logged_does_not_get_the_plan_as_well(
+        self, client, db_session, test_user, auth_headers, clock
+    ):
+        """Should a plan and a wear ever meet on a past day, the wear is what was worn."""
+        look, items = await _look(db_session, test_user)
+        dress = await _item(db_session, test_user, "dress")
+        await db_session.commit()
+        dress_id = dress.id
+        await _log(client, auth_headers, TODAY, [dress_id])
+        db_session.add(OutfitPlan(user_id=test_user.id, day=TODAY, outfit_id=look.id))
+        await db_session.commit()
+        clock(TODAY + timedelta(days=1))
+        assert await _plans(client, auth_headers) == []
+        await self._one_card(client, auth_headers, TODAY)
+        assert await _wears(db_session, [i.id for i in items]) == []
+
+    async def test_deleting_a_planned_pairing_keeps_the_plan_on_its_twin(
+        self, client, db_session, test_user, auth_headers, clock
+    ):
+        look, items = await _look(db_session, test_user)
+        pairing, _ = await _look(
+            db_session, test_user, items, source=OutfitSource.pairing, name=None
+        )
+        await _plan(client, auth_headers, pairing.id, TODAY + timedelta(days=2))
+        r = await client.delete(f"{API}/pairings/{pairing.id}", headers=auth_headers)
+        assert r.status_code in (200, 204), r.text
+        assert await _plans(client, auth_headers) == [
+            ((TODAY + timedelta(days=2)).isoformat(), str(look.id))
+        ]
 
 
 class TestNothingInTheFutureIsWorn:
