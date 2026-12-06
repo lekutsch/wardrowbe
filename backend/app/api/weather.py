@@ -1,13 +1,17 @@
 import logging
+from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, status
 from pydantic import BaseModel, Field
 
 from app.models.user import User
+from app.services import day_weather
+from app.services.plan_service import PLAN_DAYS_AHEAD
 from app.services.weather_service import GeocodingServiceError, WeatherService, WeatherServiceError
 from app.utils.auth import get_current_user
 from app.utils.errors import CodedHTTPException
+from app.utils.timezone import get_user_today
 
 logger = logging.getLogger(__name__)
 
@@ -165,4 +169,71 @@ async def get_weather_forecast(
             )
             for day in forecast
         ],
+    )
+
+
+class DayWeatherResponse(BaseModel):
+    date: str = Field(description="Date in YYYY-MM-DD format")
+    temp_min: float
+    temp_max: float
+    precipitation_chance: int
+    condition: str
+    condition_code: int
+    source: str = Field(description='"forecast" (up to 7 days ahead) or "history" (usual weather)')
+    umbrella: bool = Field(description="Rain is likely: take an umbrella")
+
+
+async def _user_location(user: User) -> tuple[float, float]:
+    lat, lon = user.location_lat, user.location_lon
+    if (lat is None and lon is None) and user.location_name:
+        try:
+            geocoded = await WeatherService().geocode_location_name(user.location_name)
+        except GeocodingServiceError as e:
+            logger.error(f"Geocoding service error: {e}")
+            raise CodedHTTPException(
+                status.HTTP_503_SERVICE_UNAVAILABLE,
+                "LOCATION_UNRESOLVED",
+                GEOCODING_FAILURE_DETAIL,
+            ) from None
+        if geocoded:
+            lat, lon, _ = geocoded
+    if lat is None or lon is None:
+        raise CodedHTTPException(
+            status.HTTP_400_BAD_REQUEST,
+            "LOCATION_NOT_SET",
+            "Location not set. Please provide coordinates or set your location in settings.",
+        )
+    return float(lat), float(lon)
+
+
+@router.get("/day/{day}", response_model=DayWeatherResponse | None)
+async def get_weather_for_day(
+    day: date,
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> DayWeatherResponse | None:
+    """Weather of a day from today on: live forecast up to 7 days ahead, usual weather later."""
+    today = get_user_today(current_user)
+    if (day - today).days < 0 or (day - today).days > PLAN_DAYS_AHEAD:
+        return None
+    lat, lon = await _user_location(current_user)
+    try:
+        weather = await day_weather.get_day_weather(lat, lon, day, today)
+    except (WeatherServiceError, ValueError) as e:
+        logger.error(f"Weather service error: {e}")
+        raise CodedHTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            "WEATHER_UNAVAILABLE",
+            "Weather service temporarily unavailable",
+        ) from None
+    if weather is None:
+        return None
+    return DayWeatherResponse(
+        date=weather.date,
+        temp_min=weather.temp_min,
+        temp_max=weather.temp_max,
+        precipitation_chance=weather.precipitation_chance,
+        condition=weather.condition,
+        condition_code=weather.condition_code,
+        source=weather.source,
+        umbrella=weather.umbrella,
     )

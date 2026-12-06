@@ -1,0 +1,66 @@
+{
+  "today": "今天",
+  "tomorrow": "明天",
+  "wearOrPlan": "穿 / 計畫",
+  "planned": "計畫於{day}",
+  "plannedShort": "已計畫",
+  "planned_badge": "已計畫",
+  "worn": "已穿",
+  "swapped": "已更換穿搭",
+  "removed": "已移除計畫",
+  "error": "操作失敗,請再試一次。",
+  "emptyLook": "這套穿搭已經沒有衣物了,請換一套。",
+  "nothingPlanned": "還沒有計畫。",
+  "nothingThatDay": "這一天沒有計畫或記錄。",
+  "legendPlanned": "已計畫",
+  "plannedFor": "計畫於{days}",
+  "sheet": {
+    "title": "穿 / 計畫",
+    "moveTitle": "選擇其他日期",
+    "body": "選擇你想穿的日期。每天一套穿搭。當天結束後自動記為已穿;在此之前可以更換或移除。",
+    "confirm": "計畫在{day}"
+  },
+  "taken": {
+    "title": "{day}已有穿搭",
+    "planned": "這一天已計畫「{name}」。",
+    "worn": "這一天你已經穿了「{name}」。",
+    "replacePlanned": "取代會把它換成「{name}」。",
+    "replacePlannedAny": "取代會移除這一天的計畫。",
+    "replaceWorn": "取代會撤銷該穿搭的「已穿」,包括其衣物的穿著次數。",
+    "cancel": "取消",
+    "replace": "取代"
+  },
+  "actions": {
+    "move": "其他日期",
+    "swap": "更換",
+    "remove": "移除",
+    "suggest": "取得建議",
+    "fromLookbook": "從造型冊選擇"
+  },
+  "picker": {
+    "title": "選擇穿搭",
+    "body": "你造型冊中的造型。選中的會計畫在這一天。",
+    "suggest": "為這一天產生新建議",
+    "search": "搜尋造型冊",
+    "empty": "沒有找到造型。請先把穿搭儲存到造型冊。"
+  },
+  "dashboard": {
+    "today": "今日穿搭",
+    "tomorrow": "明日穿搭",
+    "setLocation": "設定位置以查看天氣預報"
+  },
+  "suggestFor": {
+    "label": "哪一天穿?",
+    "today": "今天",
+    "tomorrow": "明天",
+    "pick": "其他日期",
+    "hint": "7 天以內使用你所在地的即時天氣預報,之後使用該日期的往年天氣。"
+  },
+  "deleteWarning": "這套穿搭計畫於{days}。刪除後也會從日曆中移除。",
+  "weather": {
+    "usual": "往年天氣",
+    "usualHint": "7 天以後:該日期前後過去 5 年的平均值。提前 7 天會換成即時預報。",
+    "umbrella": "預計有雨:記得帶傘",
+    "umbrellaUsual": "這個日期常下雨:記得帶傘"
+  }
+}

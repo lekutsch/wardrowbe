@@ -26,7 +26,14 @@ vi.mock('@/lib/hooks/use-learning', () => ({
 }))
 vi.mock('@/lib/hooks/use-weather', () => ({
   useWeather: () => ({ data: undefined, isLoading: false, isError: true }),
+  useDayWeather: () => ({ data: undefined, isLoading: false, isError: true }),
 }))
+// The day cards (planned outfits) have their own tests; these tests are about the stats.
+vi.mock('@/components/plans/day-plan-panel', () => ({
+  DayPlanPanel: () => null,
+  ForecastLine: () => null,
+}))
+vi.mock('@/components/plans/plan-day-sheet', () => ({ PlanDaySheet: () => null }))
 vi.mock('@/lib/hooks/use-preferences', () => ({ usePreferences: () => ({ data: undefined }) }))
 vi.mock('@/lib/hooks/use-outfits', () => ({
   usePendingOutfits: () => ({ data: undefined, isLoading: false }),
@@ -38,7 +45,10 @@ vi.mock('@/lib/hooks/use-notifications', () => ({
   useNotificationSettings: () => ({ data: undefined, isLoading: false }),
 }))
 vi.mock('@/lib/hooks/use-family', () => ({ useFamily: () => ({ data: null, isLoading: false }) }))
-vi.mock('@/lib/hooks/use-user', () => ({ useUserTimezone: () => 'UTC' }))
+vi.mock('@/lib/hooks/use-user', () => ({
+  useUserTimezone: () => 'UTC',
+  useUserToday: () => () => '2026-12-04',
+}))
 vi.mock('@/lib/hooks/use-features', () => ({ useAiUiEnabled: () => true }))
 
 const analytics = (acceptance: number | null, rating: number | null) => ({

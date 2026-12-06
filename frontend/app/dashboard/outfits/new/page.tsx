@@ -27,7 +27,7 @@ import { useDescribeError } from '@/lib/errors';
 import { useItems } from '@/lib/hooks/use-items';
 import { useOutfit } from '@/lib/hooks/use-outfits';
 import { useCreateStudioOutfit, usePatchOutfit } from '@/lib/hooks/use-studio';
-import { useUserToday } from '@/lib/hooks/use-user';
+import { PlanDaySheet } from '@/components/plans/plan-day-sheet';
 import {
   INITIAL_STUDIO_STATE,
   studioReducer,
@@ -39,7 +39,7 @@ import {
   saveDraft,
   type StudioDraft,
 } from '@/lib/studio/draft-storage';
-import type { Item } from '@/lib/types';
+import type { Item, Outfit } from '@/lib/types';
 import { isWornImmutableError } from '@/lib/studio/errors';
 import { computeEditLoadPhase } from '@/lib/studio/edit-load';
 
@@ -58,10 +58,10 @@ export default function StudioEditorPage() {
   const [editLoaded, setEditLoaded] = useState(false);
   const [wornConflictOpen, setWornConflictOpen] = useState(false);
   const [cloneDialogOpen, setCloneDialogOpen] = useState(false);
+  const [planOutfit, setPlanOutfit] = useState<Outfit | null>(null);
 
   const createMutation = useCreateStudioOutfit();
   const patchMutation = usePatchOutfit();
-  const getUserToday = useUserToday();
 
   const {
     data: editOutfit,
@@ -183,7 +183,9 @@ export default function StudioEditorPage() {
     });
   }, [state.items]);
 
-  const handleSave = async (markWorn: boolean) => {
+  // "Save & plan" saves the look to the Lookbook and then asks for the day; nothing is marked
+  // worn here, a day counts as worn once it is confirmed.
+  const handleSave = async (thenPlan: boolean) => {
     if (state.items.length === 0) {
       toast.error(t('new.validation.needItem'));
       return;
@@ -214,26 +216,26 @@ export default function StudioEditorPage() {
       return;
     }
 
-    if (!markWorn && !state.name.trim()) {
+    if (!state.name.trim()) {
       toast.error(t('new.nameRequired'));
       return;
     }
 
     try {
-      await createMutation.mutateAsync({
+      const created = await createMutation.mutateAsync({
         items: state.items.map((i) => i.id),
         occasion: state.occasion,
         name: state.name.trim() || undefined,
-        scheduled_for: markWorn ? getUserToday() : null,
-        mark_worn: markWorn,
+        scheduled_for: null,
+        mark_worn: false,
       });
       clearDraft();
-      toast.success(markWorn ? t('new.savedAndMarkedWorn') : t('new.savedToLookbook'));
-      router.push(
-        markWorn
-          ? '/dashboard/outfits?filter=worn'
-          : '/dashboard/outfits?filter=my-looks'
-      );
+      toast.success(t('new.savedToLookbook'));
+      if (thenPlan) {
+        setPlanOutfit(created);
+        return;
+      }
+      router.push('/dashboard/outfits?filter=my-looks');
     } catch (error) {
       toast.error(describeError(error, t('new.saveError')));
     }
@@ -335,6 +337,16 @@ export default function StudioEditorPage() {
 
   return (
     <div className="flex flex-col h-full">
+      {planOutfit && (
+        <PlanDaySheet
+          open
+          onOpenChange={(open) => {
+            if (!open) router.push(`/dashboard/outfits/${planOutfit.id}`);
+          }}
+          outfit={planOutfit}
+          onPlanned={() => router.push(`/dashboard/outfits/${planOutfit.id}`)}
+        />
+      )}
       {/* Sticks below the app header. On a phone the save buttons get their own row, because
           next to Cancel and the title they ran off the right edge. */}
       <div className="sticky top-below-header z-10 bg-background border-b px-4 py-3 flex flex-wrap items-center gap-2 sm:justify-between">
@@ -359,7 +371,7 @@ export default function StudioEditorPage() {
                 {mutationPending ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
-                  t('new.wearToday')
+                  t('new.saveAndPlan')
                 )}
               </Button>
             )}

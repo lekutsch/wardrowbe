@@ -63,7 +63,7 @@
     "deleted": "穿搭已刪除",
     "items": "單品（{count}）",
     "lookbookTemplate": "造型冊範本",
-    "notWornYet": "這套造型還沒穿過。點擊「今天穿」來記錄。",
+    "notWornYet": "這套造型還沒穿過。點擊「穿 / 計畫」把它安排到某一天。",
     "saveToLookbook": "儲存至造型冊",
     "seeAll": "查看全部",
     "stylingTip": "提示：",
@@ -165,7 +165,8 @@
       "description": "已穿過的穿搭無法編輯，因為它們屬於你的穿著紀錄。",
       "saveAsNew": "另存為新穿搭",
       "title": "這套穿搭已穿過"
-    }
+    },
+    "saveAndPlan": "儲存並計畫"
   },
   "newOutfit": "新增穿搭",
   "search": "搜尋造型冊...",

@@ -23,6 +23,7 @@ export const queryKeys = {
   userProfile: ['user-profile'] as const,
   features: ['features'] as const,
   weather: ['weather'] as const,
+  weatherDay: (day: string) => ['weather', 'day', day] as const,
   preferences: ['preferences'] as const,
   family: ['family'] as const,
 
@@ -57,8 +58,12 @@ export const queryKeys = {
   },
   outfit: (outfitId: string) => ['outfit', outfitId] as const,
   outfitGroups: ['outfit-group'] as const,
-  // "Did you wear it?" on the dashboard; also stale when an outfit is worn or deleted elsewhere.
-  wearCheck: ['wear-check'] as const,
+  // Planned outfits by day; stale whenever an outfit changes, since plans follow their look.
+  plans: {
+    all: ['plans'] as const,
+    range: (from: string, to: string) => ['plans', 'range', from, to] as const,
+    day: (day: string) => ['plans', 'day', day] as const,
+  },
   gapReport: ['gap-report'] as const,
   tryOns: ['try-on'] as const,
   outfitGroup: (outfitId: string) => ['outfit-group', outfitId] as const,

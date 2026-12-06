@@ -136,7 +136,7 @@ async def test_create_from_scratch_leaves_authoring_attributes_unset(
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("scheduled_for", "worn_on"),
-    [(date(2020, 1, 2), date(2020, 1, 2)), (None, date(2019, 12, 31))],
+    [(date(2019, 12, 30), date(2019, 12, 30)), (None, date(2019, 12, 31))],
     ids=["dated", "undated-is-the-users-today"],
 )
 async def test_create_from_scratch_mark_worn(
@@ -166,6 +166,33 @@ async def test_create_from_scratch_mark_worn(
     assert shirt.wear_count == 1
     assert shirt.wears_since_wash == 1
     assert shirt.last_worn_at == worn_on
+
+
+@pytest.mark.asyncio
+async def test_create_from_scratch_cannot_mark_a_future_day_worn(
+    db_session, studio_user, wardrobe_items
+):
+    """A day that has not come yet is planned, never worn: no wear is recorded."""
+    from app.services.plan_service import WearInFutureError
+
+    studio_user.timezone = "America/Los_Angeles"
+    await db_session.commit()
+    shirt = wardrobe_items[0]
+    with patch("app.utils.timezone.datetime") as mock_datetime:
+        mock_datetime.now.return_value = datetime(2020, 1, 1, 3, 0, tzinfo=UTC)
+        with pytest.raises(WearInFutureError):
+            await StudioService(db_session).create_from_scratch(
+                user=studio_user,
+                item_ids=[shirt.id],
+                occasion="casual",
+                name=None,
+                scheduled_for=date(2020, 1, 1),
+                mark_worn=True,
+                source_item_id=None,
+            )
+    await db_session.rollback()
+    await db_session.refresh(shirt)
+    assert shirt.wear_count == 0
 
 
 @pytest.mark.asyncio

@@ -1,0 +1,66 @@
+{
+  "today": "Oggi",
+  "tomorrow": "Domani",
+  "wearOrPlan": "Indossa / Pianifica",
+  "planned": "Pianificato per {day}",
+  "plannedShort": "Pianificato",
+  "planned_badge": "Pianificato",
+  "worn": "Indossato",
+  "swapped": "Outfit scambiato",
+  "removed": "Piano rimosso",
+  "error": "Non ha funzionato. Riprova.",
+  "emptyLook": "Questo outfit non ha più capi. Scambialo con un altro.",
+  "nothingPlanned": "Ancora niente di pianificato.",
+  "nothingThatDay": "Per questo giorno non è stato pianificato né registrato nulla.",
+  "legendPlanned": "Pianificato",
+  "plannedFor": "Pianificato per {days}",
+  "sheet": {
+    "title": "Indossa / Pianifica",
+    "moveTitle": "Scegli un altro giorno",
+    "body": "Scegli il giorno in cui vuoi indossarlo. Ogni giorno ha un outfit. Quando il giorno è passato conta come indossato; fino ad allora puoi scambiarlo o rimuoverlo.",
+    "confirm": "Pianifica per {day}"
+  },
+  "taken": {
+    "title": "{day} ha già un outfit",
+    "planned": "Per questo giorno è pianificato “{name}”.",
+    "worn": "In questo giorno hai già indossato “{name}”.",
+    "replacePlanned": "Sostituisci lo scambia con “{name}”.",
+    "replacePlannedAny": "Sostituisci toglie questo piano per il giorno.",
+    "replaceWorn": "Sostituisci toglie “Indossato” a quell'outfit, anche gli utilizzi dei suoi capi.",
+    "cancel": "Annulla",
+    "replace": "Sostituisci"
+  },
+  "actions": {
+    "move": "Altro giorno",
+    "swap": "Scambia",
+    "remove": "Rimuovi",
+    "suggest": "Chiedi un suggerimento",
+    "fromLookbook": "Scegli dal Lookbook"
+  },
+  "picker": {
+    "title": "Scegli un outfit",
+    "body": "I tuoi look del Lookbook. Quello che scegli viene pianificato per questo giorno.",
+    "suggest": "Nuovo suggerimento per questo giorno",
+    "search": "Cerca nel Lookbook",
+    "empty": "Nessun look trovato. Salva prima degli outfit nel Lookbook."
+  },
+  "dashboard": {
+    "today": "Outfit del giorno",
+    "tomorrow": "Outfit per domani",
+    "setLocation": "Imposta la tua posizione per vedere il meteo"
+  },
+  "suggestFor": {
+    "label": "Per quale giorno?",
+    "today": "Oggi",
+    "tomorrow": "Domani",
+    "pick": "Altro giorno",
+    "hint": "Fino a 7 giorni in anticipo i suggerimenti usano le previsioni per la tua posizione. Per i giorni successivi, il meteo abituale di quella data."
+  },
+  "deleteWarning": "Questo outfit è pianificato per {days}. Eliminarlo lo toglie anche dal calendario.",
+  "weather": {
+    "usual": "Meteo abituale",
+    "usualHint": "Oltre 7 giorni: media degli ultimi 5 anni intorno a questa data. 7 giorni prima subentrano le previsioni reali.",
+    "umbrella": "Pioggia prevista: prendi l'ombrello",
+    "umbrellaUsual": "In questa data piove spesso: pensa all'ombrello"
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "today": "Aujourd'hui",
+  "tomorrow": "Demain",
+  "wearOrPlan": "Porter / Prévoir",
+  "planned": "Prévue pour {day}",
+  "plannedShort": "Prévue",
+  "planned_badge": "Prévue",
+  "worn": "Portée",
+  "swapped": "Tenue échangée",
+  "removed": "Prévision retirée",
+  "error": "Cela n'a pas fonctionné. Veuillez réessayer.",
+  "emptyLook": "Cette tenue n'a plus de pièces. Échangez-la contre une autre.",
+  "nothingPlanned": "Rien de prévu pour l'instant.",
+  "nothingThatDay": "Rien n'a été prévu ni noté pour ce jour.",
+  "legendPlanned": "Prévue",
+  "plannedFor": "Prévue pour {days}",
+  "sheet": {
+    "title": "Porter / Prévoir",
+    "moveTitle": "Choisir un autre jour",
+    "body": "Choisissez le jour où vous voulez la porter. Une tenue par jour. Une fois le jour passé, elle compte comme portée ; d'ici là, vous pouvez l'échanger ou la retirer.",
+    "confirm": "Prévoir pour {day}"
+  },
+  "taken": {
+    "title": "{day} a déjà une tenue",
+    "planned": "« {name} » est prévue ce jour-là.",
+    "worn": "Vous avez déjà porté « {name} » ce jour-là.",
+    "replacePlanned": "Remplacer l'échange contre « {name} ».",
+    "replacePlannedAny": "Remplacer retire cette prévision pour ce jour.",
+    "replaceWorn": "Remplacer retire « Portée » de cette tenue, y compris les ports de ses pièces.",
+    "cancel": "Annuler",
+    "replace": "Remplacer"
+  },
+  "actions": {
+    "move": "Autre jour",
+    "swap": "Échanger",
+    "remove": "Retirer",
+    "suggest": "Obtenir une suggestion",
+    "fromLookbook": "Choisir dans le Lookbook"
+  },
+  "picker": {
+    "title": "Choisir une tenue",
+    "body": "Vos looks du Lookbook. Celui que vous choisissez est prévu pour ce jour.",
+    "suggest": "Nouvelle suggestion pour ce jour",
+    "search": "Rechercher dans le Lookbook",
+    "empty": "Aucun look trouvé. Enregistrez d'abord des tenues dans votre Lookbook."
+  },
+  "dashboard": {
+    "today": "Tenue du jour",
+    "tomorrow": "Tenue de demain",
+    "setLocation": "Indiquez votre lieu pour voir la météo"
+  },
+  "suggestFor": {
+    "label": "Pour quel jour ?",
+    "today": "Aujourd'hui",
+    "tomorrow": "Demain",
+    "pick": "Autre jour",
+    "hint": "Jusqu'à 7 jours à l'avance, les suggestions utilisent la prévision météo de votre lieu. Au-delà, la météo habituelle à cette date."
+  },
+  "deleteWarning": "Cette tenue est prévue pour {days}. La supprimer la retire aussi du calendrier.",
+  "weather": {
+    "usual": "Météo habituelle",
+    "usualHint": "Plus de 7 jours à l'avance : moyenne des 5 dernières années autour de cette date. La vraie prévision prend le relais 7 jours avant.",
+    "umbrella": "Pluie prévue : prenez un parapluie",
+    "umbrellaUsual": "Il pleut souvent à cette date : pensez au parapluie"
+  }
+}

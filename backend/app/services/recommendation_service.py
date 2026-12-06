@@ -23,6 +23,7 @@ from app.models.outfit import (
 )
 from app.models.preference import UserPreference
 from app.models.user import User
+from app.services import day_weather
 from app.services.ai_service import AIResponseTruncatedError, AIService, require_internal_ai
 from app.services.item_scorer import (
     get_season,
@@ -779,8 +780,12 @@ class RecommendationService:
         exclude_items = exclude_items or []
         include_items = include_items or []
 
+        # A suggestion for a later day is for the whole day, in that day's forecast.
+        days_ahead = (
+            (scheduled_date - get_user_today(user)).days if scheduled_date is not None else 0
+        )
         if not time_of_day:
-            time_of_day = get_time_of_day(user)
+            time_of_day = TimeOfDay.full_day if days_ahead > 0 else get_time_of_day(user)
 
         # Determine cache eligibility before auto-merge
         use_cache = not exclude_items and not single_outfit
@@ -815,7 +820,16 @@ class RecommendationService:
                     code="LOCATION_NOT_SET",
                 )
             try:
-                weather = await self.weather_service.get_current_weather(lat, lon)
+                day_forecast = None
+                if days_ahead > 0:
+                    # Forecast up to 7 days ahead, the usual weather of that date after.
+                    day_forecast = await day_weather.get_day_weather(
+                        lat, lon, scheduled_date, get_user_today(user)
+                    )
+                if day_forecast is not None:
+                    weather = day_weather.to_weather_data(day_forecast)
+                else:
+                    weather = await self.weather_service.get_current_weather(lat, lon)
             except WeatherServiceError as e:
                 logger.error(f"Weather service failed: {e}")
                 raise CodedValueError(

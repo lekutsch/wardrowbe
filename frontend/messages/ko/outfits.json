@@ -63,7 +63,7 @@
     "deleted": "코디가 삭제되었어요",
     "items": "아이템 ({count})",
     "lookbookTemplate": "룩북 템플릿",
-    "notWornYet": "이 룩은 아직 입지 않았어요. \"오늘 입기\"를 클릭하여 기록하세요.",
+    "notWornYet": "이 룩은 아직 입지 않았어요. \"입기 / 계획\"을 눌러 날짜를 정하세요.",
     "saveToLookbook": "룩북에 저장",
     "seeAll": "전체 보기",
     "stylingTip": "팁:",
@@ -165,7 +165,8 @@
       "description": "착용한 코디는 착용 기록의 일부라서 편집할 수 없어요.",
       "saveAsNew": "새로 저장",
       "title": "이미 착용한 코디예요"
-    }
+    },
+    "saveAndPlan": "저장하고 계획"
   },
   "newOutfit": "새 코디",
   "search": "룩북 검색...",

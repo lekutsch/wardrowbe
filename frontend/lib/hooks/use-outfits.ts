@@ -18,6 +18,7 @@ import type {
   OutfitTag,
 } from '@/lib/types';
 import { formatDateKey } from '@/lib/utils';
+import { useUserToday } from '@/lib/hooks/use-user';
 import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE } from '@/lib/pagination';
 import { queryKeys } from '@/lib/hooks/query-keys';
 import { invalidateEveryItemWearCache, invalidateOutfitCaches } from '@/lib/hooks/cache-invalidation';
@@ -72,6 +73,8 @@ export interface FeedbackData {
   modification_notes?: string;
   actually_worn?: boolean;
   wore_instead_items?: string[];
+  /** The day holds another outfit: replace it (else 409 PLAN_DAY_TAKEN). */
+  replace?: boolean;
 }
 
 export interface FeedbackResponse {
@@ -196,6 +199,8 @@ export function useSubmitFeedback() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    // The feedback dialog shows its own error, or the Cancel / Replace question for a taken day.
+    meta: { toastsOwnErrors: true },
     mutationFn: ({ outfitId, feedback }: { outfitId: string; feedback: FeedbackData }) =>
       api.post<FeedbackResponse>(`/outfits/${outfitId}/feedback`, feedback),
     onSuccess: (_, { outfitId, feedback }) => {
@@ -347,14 +352,20 @@ export function useCalendarOutfits(year: number, month: number, filters: OutfitF
   });
 }
 
+/** Suggestions for today or a coming day that wait for an answer. Lookbook looks and past
+ * days are not waiting for anything, so they are not listed. */
 export function usePendingOutfits(limit = 3) {
   const { status } = useSession();
   useSetTokenIfAvailable();
+  const today = useUserToday()();
 
   const params: Record<string, string> = {
     page: '1',
     page_size: String(limit),
-    status: 'pending',
+    status: 'pending,sent,viewed',
+    source: 'scheduled,on_demand,external',
+    date_from: today,
+    worn: 'false',
   };
 
   return useQuery({

@@ -63,7 +63,7 @@
     "deleted": "Tenue supprimée",
     "items": "Articles ({count})",
     "lookbookTemplate": "Modèle de lookbook",
-    "notWornYet": "Ce look n'a pas encore été porté. Cliquez sur « Porter aujourd'hui » pour l'enregistrer.",
+    "notWornYet": "Ce look n'a pas encore été porté. Touchez « Porter / Prévoir » pour le placer sur un jour.",
     "saveToLookbook": "Sauvegarder dans le lookbook",
     "seeAll": "Tout voir",
     "stylingTip": "Conseil :",
@@ -165,7 +165,8 @@
       "description": "Les tenues portées ne peuvent pas être modifiées car elles font partie de votre historique.",
       "saveAsNew": "Enregistrer comme nouvelle",
       "title": "Cette tenue a été portée"
-    }
+    },
+    "saveAndPlan": "Enregistrer et prévoir"
   },
   "newOutfit": "Nouvelle tenue",
   "search": "Rechercher dans le lookbook...",

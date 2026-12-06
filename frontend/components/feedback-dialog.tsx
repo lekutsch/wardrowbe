@@ -21,9 +21,13 @@ import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 import { StarRatingInput } from '@/components/shared/star-rating';
 import { useTypeLabel } from '@/lib/hooks/use-translated-constants';
+import { useUserToday } from '@/lib/hooks/use-user';
+import { DayTakenView, useDayConflict } from '@/components/plans/day-taken';
 
 export type FeedbackTarget = Pick<Outfit, 'id' | 'items'> & {
   feedback: Pick<FeedbackSummary, 'rating' | 'comment'> | null;
+  /** The day the outfit is for; worn without one means worn today. */
+  scheduled_for?: string | null;
 };
 
 interface FeedbackDialogProps {
@@ -49,6 +53,9 @@ export function FeedbackDialog({ outfit, open, onClose }: FeedbackDialogProps) {
   const [pageCount, setPageCount] = useState(1);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const submitFeedback = useSubmitFeedback();
+  const today = useUserToday();
+  // A day holds one outfit: "worn" on a day that has another one asks before replacing it.
+  const { conflict, catchTaken, clear } = useDayConflict();
 
   // Debounce search input
   useEffect(() => {
@@ -127,7 +134,7 @@ export function FeedbackDialog({ outfit, open, onClose }: FeedbackDialogProps) {
     );
   };
 
-  const handleSubmit = async () => {
+  const handleSubmit = async (replace = false) => {
     try {
       await submitFeedback.mutateAsync({
         outfitId: outfit.id,
@@ -137,11 +144,14 @@ export function FeedbackDialog({ outfit, open, onClose }: FeedbackDialogProps) {
           worn: actuallyWorn === true || undefined,
           actually_worn: actuallyWorn ?? undefined,
           wore_instead_items: selectedItems.length > 0 ? selectedItems : undefined,
+          replace: replace || undefined,
         },
       });
       toast.success(t('submitted'));
+      clear();
       onClose();
-    } catch {
+    } catch (err) {
+      if (!replace && (await catchTaken(err, outfit.scheduled_for || today()))) return;
       toast.error(t('submitError'));
     }
   };
@@ -166,9 +176,17 @@ export function FeedbackDialog({ outfit, open, onClose }: FeedbackDialogProps) {
 
   return (
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-w-md grid-cols-1">
+        {conflict && (
+          <DayTakenView
+            conflict={conflict}
+            busy={submitFeedback.isPending}
+            onCancel={clear}
+            onReplace={() => handleSubmit(true)}
+          />
+        )}
         {/* Step 1: Did you wear this? */}
-        {step === 'wear-question' && (
+        {!conflict && step === 'wear-question' && (
           <>
             <DialogHeader>
               <DialogTitle>{t('didYouWear')}</DialogTitle>
@@ -210,7 +228,7 @@ export function FeedbackDialog({ outfit, open, onClose }: FeedbackDialogProps) {
         )}
 
         {/* Step 2a: Rating (if they wore it) */}
-        {step === 'rating' && (
+        {!conflict && step === 'rating' && (
           <>
             <DialogHeader>
               <DialogTitle>{t('rateThisOutfit')}</DialogTitle>
@@ -241,7 +259,7 @@ export function FeedbackDialog({ outfit, open, onClose }: FeedbackDialogProps) {
                 <Button variant="outline" onClick={onClose}>
                   {tc('cancel')}
                 </Button>
-                <Button onClick={handleSubmit} disabled={submitFeedback.isPending}>
+                <Button onClick={() => handleSubmit()} disabled={submitFeedback.isPending}>
                   {submitFeedback.isPending ? t('submitting') : tc('submit')}
                 </Button>
               </div>
@@ -250,7 +268,7 @@ export function FeedbackDialog({ outfit, open, onClose }: FeedbackDialogProps) {
         )}
 
         {/* Step 2b: What did you wear instead? */}
-        {step === 'wore-instead' && (
+        {!conflict && step === 'wore-instead' && (
           <>
             <DialogHeader>
               <DialogTitle>{t('whatDidYouWear')}</DialogTitle>
@@ -362,7 +380,7 @@ export function FeedbackDialog({ outfit, open, onClose }: FeedbackDialogProps) {
                   {tc('skip')}
                 </Button>
                 <Button
-                  onClick={handleSubmit}
+                  onClick={() => handleSubmit()}
                   disabled={submitFeedback.isPending || selectedItems.length === 0}
                 >
                   {submitFeedback.isPending

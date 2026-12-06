@@ -20,6 +20,8 @@ import { OutfitTags } from '@/components/outfits/outfit-tags';
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 import { StarRatingDisplay } from '@/components/shared/star-rating';
+import { PlanDaySheet } from '@/components/plans/plan-day-sheet';
+import { useUserToday } from '@/lib/hooks/use-user';
 
 interface OutfitHistoryCardProps {
   outfit: Outfit;
@@ -34,8 +36,15 @@ export function OutfitHistoryCard({ outfit, onFeedback, onPreview }: OutfitHisto
   const acceptOutfit = useAcceptOutfit();
   const rejectOutfit = useRejectOutfit();
   const [previewItem, setPreviewItem] = useState<WoreInsteadItem | null>(null);
+  const [planOpen, setPlanOpen] = useState(false);
+  const todayKey = useUserToday()();
 
   const handleAccept = async () => {
+    // A suggestion for today or a coming day is chosen for a day, like everywhere else.
+    if (outfit.scheduled_for && outfit.scheduled_for >= todayKey) {
+      setPlanOpen(true);
+      return;
+    }
     try {
       await acceptOutfit.mutateAsync(outfit.id);
       toast.success(t('outfitAccepted'));
@@ -234,6 +243,15 @@ export function OutfitHistoryCard({ outfit, onFeedback, onPreview }: OutfitHisto
           )}
         </div>
       </CardContent>
+
+      {planOpen && (
+        <PlanDaySheet
+          open
+          onOpenChange={setPlanOpen}
+          outfit={outfit}
+          initialDay={outfit.scheduled_for ?? undefined}
+        />
+      )}
 
       {/* Wore instead item preview modal */}
       <Dialog open={!!previewItem} onOpenChange={(open) => !open && setPreviewItem(null)}>

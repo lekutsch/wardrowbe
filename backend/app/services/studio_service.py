@@ -7,7 +7,7 @@ from sqlalchemy import delete as sa_delete
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.models.item import ClothingItem, ItemStatus
+from app.models.item import ClothingItem, ItemHistory, ItemStatus
 from app.models.outfit import (
     FamilyOutfitRating,
     Outfit,
@@ -71,6 +71,49 @@ async def validate_item_ownership(
     return items
 
 
+async def record_day_wears(
+    db: AsyncSession,
+    user: User,
+    item_ids: list[UUID],
+    day: date,
+    occasion: str,
+    outfit_id: UUID,
+    *,
+    replace: bool = False,
+    look_id: UUID | None = None,
+) -> int:
+    """Record that these pieces were worn on a day, the one way every flow does it.
+
+    The day must have come and holds one outfit: another outfit planned or worn that day raises
+    PlanDayTakenError unless replace (PlanService.claim_day_for_wear). One wear per piece per
+    day, and the day's plan is settled by it. Returns how many wears were recorded.
+    """
+    from app.services.plan_service import PlanService, ensure_not_future
+
+    ensure_not_future(user, day)
+    await PlanService(db).claim_day_for_wear(
+        user, day, item_ids, replace=replace, outfit_id=outfit_id, look_id=look_id
+    )
+    already = set(
+        (
+            await db.execute(
+                select(ItemHistory.item_id).where(
+                    ItemHistory.item_id.in_(item_ids), ItemHistory.worn_at == day
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    fresh = [i for i in dict.fromkeys(item_ids) if i not in already]
+    if fresh:
+        await ItemService(db).record_wears(
+            user.id, fresh, day, occasion=occasion, outfit_id=outfit_id
+        )
+    await PlanService(db).settle_day(user.id, day)
+    return len(fresh)
+
+
 class StudioService:
     CLONE_SOFT_IDEMPOTENCY_SECONDS = 5
 
@@ -111,6 +154,7 @@ class StudioService:
         formality: str | None = None,
         palette: list[str] | None = None,
         notes: str | None = None,
+        replace: bool = False,
     ) -> Outfit:
         items = await validate_item_ownership(self.db, user.id, item_ids)
         ordered = self._order_items_canonically(items)
@@ -119,6 +163,14 @@ class StudioService:
         if mark_worn and scheduled_for is None:
             scheduled_for = get_user_today(user)
         effective_worn = scheduled_for if mark_worn else None
+        if effective_worn is not None:
+            from app.services.plan_service import PlanService, ensure_not_future
+
+            ensure_not_future(user, effective_worn)
+            # Checked before anything is made, so a refused day changes nothing.
+            await PlanService(self.db).claim_day_for_wear(
+                user, effective_worn, [i.id for i in ordered], replace=replace
+            )
 
         outfit = Outfit(
             user_id=user.id,
@@ -145,12 +197,14 @@ class StudioService:
         self.db.add(feedback)
 
         if mark_worn and effective_worn is not None:
-            await ItemService(self.db).record_wears(
-                user.id,
+            await record_day_wears(
+                self.db,
+                user,
                 [i.id for i in ordered],
                 effective_worn,
-                occasion=occasion,
-                outfit_id=outfit.id,
+                occasion,
+                outfit.id,
+                replace=replace,
             )
 
         await self.db.flush()
@@ -164,6 +218,7 @@ class StudioService:
         rating: int | None,
         comment: str | None,
         scheduled_for: date | None,
+        replace: bool = False,
     ) -> Outfit:
         result = await self.db.execute(
             select(Outfit)
@@ -191,6 +246,17 @@ class StudioService:
         ordered = self._order_items_canonically(items)
 
         effective_date = scheduled_for or original.scheduled_for
+        if effective_date is not None:
+            from app.services.plan_service import PlanService, ensure_not_future
+
+            ensure_not_future(user, effective_date)
+            await PlanService(self.db).claim_day_for_wear(
+                user,
+                effective_date,
+                [i.id for i in ordered],
+                replace=replace,
+                look_id=original.id,
+            )
 
         replacement = Outfit(
             user_id=user.id,
@@ -219,12 +285,15 @@ class StudioService:
         original.responded_at = datetime.utcnow()
 
         if effective_date is not None:
-            await ItemService(self.db).record_wears(
-                user.id,
+            await record_day_wears(
+                self.db,
+                user,
                 [i.id for i in ordered],
                 effective_date,
-                occasion=replacement.occasion,
-                outfit_id=replacement.id,
+                replacement.occasion,
+                replacement.id,
+                replace=replace,
+                look_id=original.id,
             )
 
         await self.db.flush()
@@ -296,7 +365,9 @@ class StudioService:
         await self.db.flush()
         return await self._reload_outfit(clone.id)
 
-    async def wear_today(self, user: User, template_id: UUID, scheduled_for: date | None) -> Outfit:
+    async def wear_today(
+        self, user: User, template_id: UUID, scheduled_for: date | None, replace: bool = False
+    ) -> Outfit:
         result = await self.db.execute(
             select(Outfit)
             .where(and_(Outfit.id == template_id, Outfit.user_id == user.id))
@@ -310,21 +381,33 @@ class StudioService:
             raise OutfitNotTemplateError("wear_today requires a lookbook template")
 
         target_date = scheduled_for if scheduled_for is not None else get_user_today(user)
+        return await self.wear_copy(user, template, target_date, replace=replace)
 
+    async def wear_copy(
+        self, user: User, look: Outfit, day: date, *, replace: bool = False
+    ) -> Outfit:
+        """The look was worn on this day: a dated wear record with its pieces."""
+        from app.services.plan_service import PlanService, ensure_not_future
+
+        ensure_not_future(user, day)
+        await PlanService(self.db).claim_day_for_wear(
+            user, day, [oi.item_id for oi in look.items], replace=replace, look_id=look.id
+        )
         wear = Outfit(
             user_id=user.id,
-            occasion=template.occasion,
-            scheduled_for=target_date,
+            occasion=look.occasion,
+            scheduled_for=day,
             source=OutfitSource.manual,
             status=OutfitStatus.pending,
-            cloned_from_outfit_id=template.id,
-            source_item_id=template.source_item_id,
-            name=template.name,
+            cloned_from_outfit_id=look.id,
+            source_item_id=look.source_item_id,
+            name=look.name,
         )
         self.db.add(wear)
         await self.db.flush()
 
-        for oi in sorted(template.items, key=lambda x: x.position):
+        ordered = sorted(look.items, key=lambda x: x.position)
+        for oi in ordered:
             self.db.add(
                 OutfitItem(
                     outfit_id=wear.id,
@@ -335,20 +418,56 @@ class StudioService:
             )
 
         feedback = self.learning.create_synthetic_feedback(
-            outfit_id=wear.id, accepted=True, worn_at=target_date
+            outfit_id=wear.id, accepted=True, worn_at=day
         )
         self.db.add(feedback)
 
-        await ItemService(self.db).record_wears(
-            user.id,
-            [oi.item_id for oi in template.items],
-            target_date,
-            occasion=wear.occasion,
-            outfit_id=wear.id,
+        await record_day_wears(
+            self.db,
+            user,
+            [oi.item_id for oi in ordered],
+            day,
+            wear.occasion,
+            wear.id,
+            replace=replace,
+            look_id=look.id,
         )
 
         await self.db.flush()
         return await self._reload_outfit(wear.id)
+
+    async def log_worn(
+        self, user: User, item_ids: list[UUID], day: date, occasion: str, replace: bool = False
+    ) -> Outfit:
+        """Log What I Wore: the pieces worn on a day, in place of what was planned there."""
+        from app.services.plan_service import PlanService, ensure_not_future
+
+        ensure_not_future(user, day)
+        await validate_item_ownership(self.db, user.id, item_ids)
+        await PlanService(self.db).claim_day_for_wear(user, day, item_ids, replace=replace)
+        outfit = await self.create_from_scratch(
+            user=user,
+            item_ids=item_ids,
+            occasion=occasion,
+            name=None,
+            scheduled_for=day,
+            mark_worn=False,
+            source_item_id=None,
+        )
+        outfit.status = OutfitStatus.accepted
+        outfit.feedback.worn_at = day
+        outfit.feedback.actually_worn = True
+        await record_day_wears(
+            self.db,
+            user,
+            [oi.item_id for oi in outfit.items],
+            day,
+            occasion,
+            outfit.id,
+            replace=replace,
+        )
+        await self.db.flush()
+        return await self._reload_outfit(outfit.id)
 
     async def patch_outfit(
         self,

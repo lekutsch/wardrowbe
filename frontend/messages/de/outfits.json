@@ -63,7 +63,7 @@
     "deleted": "Outfit gelöscht",
     "items": "Stücke ({count})",
     "lookbookTemplate": "Lookbook-Vorlage",
-    "notWornYet": "Dieser Look wurde noch nicht getragen. Klicke auf „Heute tragen“, um ihn zu erfassen.",
+    "notWornYet": "Dieser Look wurde noch nicht getragen. Tippe auf „Tragen / Planen“, um ihn einem Tag zuzuordnen.",
     "saveToLookbook": "Im Lookbook speichern",
     "seeAll": "Alle anzeigen",
     "stylingTip": "Tipp:",
@@ -165,7 +165,8 @@
       "description": "Getragene Outfits können nicht bearbeitet werden, weil sie zu deinem Trageverlauf gehören.",
       "saveAsNew": "Als neues speichern",
       "title": "Dieses Outfit wurde bereits getragen"
-    }
+    },
+    "saveAndPlan": "Speichern & planen"
   },
   "newOutfit": "Neues Outfit",
   "search": "Lookbook durchsuchen...",

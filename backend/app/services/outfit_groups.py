@@ -34,6 +34,7 @@ from app.models.outfit import (
 from app.models.tryon import TryOn
 from app.services.item_service import ItemService
 from app.services.outfit_service import OutfitListFilters, OutfitService
+from app.services.plan_service import PlanService
 from app.utils.errors import Coded
 
 TAG_AI = "ai"
@@ -108,6 +109,8 @@ class OutfitGroup:
     scope: str = SCOPE_OUTFIT
     members: list[Outfit] = field(default_factory=list)
     matched_ids: set[UUID] = field(default_factory=set)
+    # Days this look is planned for (on any of its records); a plan is not a tag.
+    planned_days: list[date] = field(default_factory=list)
 
     @property
     def tags(self) -> list[str]:
@@ -198,6 +201,12 @@ async def _load_members(db: AsyncSession, groups: list[OutfitGroup]) -> None:
             key=lambda m: (m.created_at, str(m.id)),
             reverse=True,
         )
+    user_ids = {o.user_id for o in by_id.values()}
+    planned: dict[UUID, list[date]] = {}
+    for user_id in user_ids:
+        planned.update(await PlanService(db).planned_days_by_outfit(user_id, list(by_id)))
+    for g in groups:
+        g.planned_days = sorted({d for i in g.member_ids for d in planned.get(i, [])})
 
 
 async def list_groups(
@@ -274,6 +283,8 @@ async def remove_tag(db: AsyncSession, user_id: UUID, outfit_id: UUID, tag: str)
     )
     # The pieces' wear counts and history follow the removed days.
     await ItemService(db).forget_outfit_wears(user_id, list(carrier_ids))
+    # Plans of a removed record move to the record that stays.
+    await PlanService(db).release_looks(user_id, list(carrier_ids))
     for m in carriers:
         await db.delete(m)
     await db.flush()

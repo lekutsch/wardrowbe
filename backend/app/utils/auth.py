@@ -116,6 +116,12 @@ async def get_current_user(
             status.HTTP_403_FORBIDDEN, "ACCOUNT_INACTIVE", "User account is inactive"
         )
 
+    # A planned day that is over counts as worn from the user's next request on, so every
+    # view the request reads already shows it.
+    from app.services.plan_service import settle_past_plans
+
+    await settle_past_plans(db, user)
+
     return user
 
 

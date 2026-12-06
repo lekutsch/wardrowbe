@@ -1,0 +1,66 @@
+{
+  "today": "오늘",
+  "tomorrow": "내일",
+  "wearOrPlan": "입기 / 계획",
+  "planned": "{day}에 계획됨",
+  "plannedShort": "계획됨",
+  "planned_badge": "계획됨",
+  "worn": "입음",
+  "swapped": "코디를 바꿨어요",
+  "removed": "계획을 삭제했어요",
+  "error": "처리하지 못했어요. 다시 시도해 주세요.",
+  "emptyLook": "이 코디에 남은 옷이 없어요. 다른 코디로 바꿔 주세요.",
+  "nothingPlanned": "아직 계획이 없어요.",
+  "nothingThatDay": "이 날에 계획하거나 기록한 것이 없어요.",
+  "legendPlanned": "계획됨",
+  "plannedFor": "{days}에 계획됨",
+  "sheet": {
+    "title": "입기 / 계획",
+    "moveTitle": "다른 날 선택",
+    "body": "입고 싶은 날을 고르세요. 하루에 코디 하나예요. 그날이 지나면 입은 것으로 기록되고, 그전까지는 바꾸거나 삭제할 수 있어요.",
+    "confirm": "{day}에 계획"
+  },
+  "taken": {
+    "title": "{day}에는 이미 코디가 있어요",
+    "planned": "이 날에는 “{name}”이(가) 계획되어 있어요.",
+    "worn": "이 날에는 이미 “{name}”을(를) 입었어요.",
+    "replacePlanned": "바꾸기를 누르면 “{name}”(으)로 바뀌어요.",
+    "replacePlannedAny": "바꾸기를 누르면 이 날의 계획이 삭제돼요.",
+    "replaceWorn": "바꾸기를 누르면 그 코디의 “입음”과 옷의 착용 횟수가 취소돼요.",
+    "cancel": "취소",
+    "replace": "바꾸기"
+  },
+  "actions": {
+    "move": "다른 날",
+    "swap": "바꾸기",
+    "remove": "삭제",
+    "suggest": "추천 받기",
+    "fromLookbook": "룩북에서 고르기"
+  },
+  "picker": {
+    "title": "코디 고르기",
+    "body": "룩북의 룩이에요. 고른 룩이 이 날에 계획돼요.",
+    "suggest": "이 날을 위한 새 추천",
+    "search": "룩북 검색",
+    "empty": "룩이 없어요. 먼저 룩북에 코디를 저장하세요."
+  },
+  "dashboard": {
+    "today": "오늘의 코디",
+    "tomorrow": "내일의 코디",
+    "setLocation": "날씨를 보려면 위치를 설정하세요"
+  },
+  "suggestFor": {
+    "label": "어느 날을 위한 코디인가요?",
+    "today": "오늘",
+    "tomorrow": "내일",
+    "pick": "다른 날",
+    "hint": "7일 후까지는 내 위치의 실제 일기예보를, 그 이후는 그 날짜의 평소 날씨를 사용해요."
+  },
+  "deleteWarning": "이 코디는 {days}에 계획되어 있어요. 삭제하면 캘린더에서도 빠져요.",
+  "weather": {
+    "usual": "평소 날씨",
+    "usualHint": "8일 이상 남은 날: 이 날짜 전후 최근 5년 평균이에요. 7일 전부터 실제 예보로 바뀌어요.",
+    "umbrella": "비 예보: 우산을 챙기세요",
+    "umbrellaUsual": "이맘때 비가 자주 와요: 우산을 챙기세요"
+  }
+}

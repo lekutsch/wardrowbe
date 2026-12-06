@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -32,97 +32,49 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { useAnalytics } from '@/lib/hooks/use-analytics';
 import { useAnalyticsInsightLines } from '@/lib/hooks/use-insight-text';
-import { useWeather } from '@/lib/hooks/use-weather';
+import { useDayWeather } from '@/lib/hooks/use-weather';
+import { DayPlanPanel, ForecastLine } from '@/components/plans/day-plan-panel';
+import { PlanDaySheet } from '@/components/plans/plan-day-sheet';
+import { addDays } from 'date-fns';
 import { usePreferences } from '@/lib/hooks/use-preferences';
 import { useOccasionLabel, useWeatherConditionLabel, useTypeLabel } from '@/lib/hooks/use-translated-constants';
 import { displayValue, tempSymbol, TempUnit } from '@/lib/temperature';
-import { usePendingOutfits, useAcceptOutfit, useRejectOutfit } from '@/lib/hooks/use-outfits';
+import { usePendingOutfits, useRejectOutfit, type Outfit } from '@/lib/hooks/use-outfits';
 import { useSchedules, useNotificationSettings } from '@/lib/hooks/use-notifications';
 import { useFamily } from '@/lib/hooks/use-family';
 import { toast } from 'sonner';
-import { formatShortDate } from '@/lib/utils';
+import { formatDateKey, formatShortDate, parseDateString } from '@/lib/utils';
 import { findNextSchedule } from '@/lib/schedules';
-import { useUserTimezone } from '@/lib/hooks/use-user';
+import { useUserTimezone, useUserToday } from '@/lib/hooks/use-user';
 import { useAiUiEnabled } from '@/lib/hooks/use-features';
 
-function WeatherCard() {
-  const { data: weather, isLoading, isError } = useWeather();
-  const { data: prefs } = usePreferences();
-  const t = useTranslations('dashboard');
-  const conditionLabel = useWeatherConditionLabel();
-  const aiUiEnabled = useAiUiEnabled();
-  const unit: TempUnit = prefs?.temperature_unit === 'fahrenheit' ? 'fahrenheit' : 'celsius';
-
-  if (isLoading) {
-    return (
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-sm font-medium flex items-center gap-2">
-            <Cloud className="h-4 w-4" />
-            {t('weather.title')}
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <Skeleton className="h-12 w-24 mb-2" />
-          <Skeleton className="h-4 w-32" />
-        </CardContent>
-      </Card>
-    );
-  }
-
-  if (isError || !weather) {
-    return (
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-sm font-medium flex items-center gap-2">
-            <Cloud className="h-4 w-4" />
-            {t('weather.title')}
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-sm text-muted-foreground mb-3">
-            {t('weather.locationNotSet')}
-          </p>
-          <Button size="sm" variant="outline" asChild>
-            <Link href="/dashboard/settings">{t('weather.setLocation')}</Link>
-          </Button>
-        </CardContent>
-      </Card>
-    );
-  }
+/** "Outfit of the day" and "Outfit for tomorrow": what is planned or worn, with that day's
+ * forecast and an umbrella hint when rain is likely. */
+function DayCard({ which }: { which: 'today' | 'tomorrow' }) {
+  const t = useTranslations('plans');
+  const today = useUserToday()();
+  const day = which === 'today' ? today : formatDateKey(addDays(parseDateString(today), 1));
+  const { data: forecastDay, isError } = useDayWeather(day);
 
   return (
-    <Card>
+    <Card data-testid={`day-card-${which}`}>
       <CardHeader className="pb-2">
         <CardTitle className="text-sm font-medium flex items-center gap-2">
-          <Cloud className="h-4 w-4" />
-          {t('weather.title')}
+          {which === 'today' ? <Shirt className="h-4 w-4" /> : <Calendar className="h-4 w-4" />}
+          {t(which === 'today' ? 'dashboard.today' : 'dashboard.tomorrow')}
         </CardTitle>
       </CardHeader>
-      <CardContent>
-        <div className="flex items-baseline gap-2 mb-1">
-          <span className="text-3xl font-bold">{displayValue(weather.temperature, unit)}{tempSymbol(unit)}</span>
-          <span className="text-muted-foreground text-sm">
-            {t('weather.feelsLike', { temp: `${displayValue(weather.feels_like, unit)}°` })}
-          </span>
-        </div>
-        <p className="text-sm text-muted-foreground mb-1">
-          {conditionLabel(weather.condition)}
-        </p>
-        {weather.precipitation_chance > 0 && (
-          <p className="text-xs text-muted-foreground flex items-center gap-1">
-            <Droplets className="h-3 w-3" />
-            {t('weather.rainChance', { percent: weather.precipitation_chance })}
-          </p>
-        )}
-        {aiUiEnabled && (
-          <Button size="sm" className="w-full mt-3" asChild>
-            <Link href="/dashboard/suggest">
-              <Sparkles className="h-4 w-4 mr-1" />
-              {t('weather.getOutfitSuggestion')}
+      <CardContent className="space-y-2">
+        {forecastDay ? (
+          <ForecastLine forecast={forecastDay} />
+        ) : (
+          isError && (
+            <Link href="/dashboard/settings" className="text-xs text-muted-foreground underline">
+              {t('dashboard.setLocation')}
             </Link>
-          </Button>
+          )
         )}
+        <DayPlanPanel day={day} />
       </CardContent>
     </Card>
   );
@@ -131,21 +83,12 @@ function WeatherCard() {
 function PendingOutfitsCard() {
   const typeLabel = useTypeLabel();
   const { data, isLoading } = usePendingOutfits(2);
-  const acceptOutfit = useAcceptOutfit();
+  const [planFor, setPlanFor] = useState<Outfit | null>(null);
   const rejectOutfit = useRejectOutfit();
   const t = useTranslations('dashboard');
   const tc = useTranslations('common');
   const occasionLabel = useOccasionLabel();
   const locale = useLocale();
-
-  const handleAccept = async (id: string) => {
-    try {
-      await acceptOutfit.mutateAsync(id);
-      toast.success(t('pendingOutfits.accepted'));
-    } catch {
-      toast.error(t('pendingOutfits.acceptFailed'));
-    }
-  };
 
   const handleReject = async (id: string) => {
     try {
@@ -257,8 +200,7 @@ function PendingOutfitsCard() {
                 size="icon"
                 variant="ghost"
                 className="h-8 w-8 text-green-500 hover:text-green-600 hover:bg-green-50"
-                onClick={() => handleAccept(outfit.id)}
-                disabled={acceptOutfit.isPending}
+                onClick={() => setPlanFor(outfit)}
                 aria-label={t('pendingOutfits.acceptLabel')}
               >
                 <ThumbsUp className="h-4 w-4" />
@@ -267,6 +209,14 @@ function PendingOutfitsCard() {
           </div>
         ))}
       </CardContent>
+      {planFor && (
+        <PlanDaySheet
+          open
+          onOpenChange={(o) => !o && setPlanFor(null)}
+          outfit={planFor}
+          initialDay={planFor.scheduled_for ?? undefined}
+        />
+      )}
     </Card>
   );
 }
@@ -633,14 +583,19 @@ export default function DashboardPage() {
         </p>
       </div>
 
-      <WearCheckCard />
+      {/* Top row - Outfit of the day + for tomorrow, each with its forecast */}
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <DayCard which="today" />
+        <DayCard which="tomorrow" />
+      </div>
 
-      {/* Top row - Weather + Pending + Next Scheduled */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-        <WeatherCard />
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <PendingOutfitsCard />
         <NextScheduledCard />
       </div>
+
+      {/* Planned days count by themselves; this is for days without a plan or a change of mind. */}
+      <WearCheckCard />
 
       {/* Second row - Weekly Summary + Notification Status */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
