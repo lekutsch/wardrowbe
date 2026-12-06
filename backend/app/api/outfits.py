@@ -46,6 +46,11 @@ from app.services.outfit_groups import (
     remove_tag,
 )
 from app.services.outfit_service import OutfitListFilters, OutfitService, parse_enum_csv
+from app.services.outfit_summary_service import (
+    OutfitSummaryService,
+    SummaryItemsChangedError,
+    SummaryRefreshError,
+)
 from app.services.plan_service import (
     PLAN_DAYS_AHEAD,
     PlanDayTakenError,
@@ -69,6 +74,7 @@ from app.services.suggestion_cache import clear_suggestions
 from app.services.weather_service import WeatherData
 from app.utils.auth import get_current_user
 from app.utils.errors import CodedHTTPException, http_error
+from app.utils.outfit_summary import is_summary_stale
 from app.utils.rate_limit import rate_limit_by_user
 from app.utils.scales import RATING_MAX, RATING_MIN
 from app.utils.signed_urls import sign_optional
@@ -249,6 +255,9 @@ class OutfitResponse(BaseModel):
     palette: list[str] | None = None
     notes: str | None = None
     highlights: list[str] | None = None
+    # The AI text above was written for pieces the user has since changed; a new one is
+    # requested with POST /outfits/{id}/refresh-summary.
+    summary_stale: bool = False
     weather: dict | None = None
     items: list[OutfitItemResponse]
     feedback: FeedbackSummary | None = None
@@ -503,6 +512,7 @@ def outfit_to_response(
         palette=outfit.palette,
         notes=outfit.notes,
         highlights=highlights,
+        summary_stale=is_summary_stale(outfit),
         weather=outfit.weather_data,
         items=items,
         feedback=feedback_summary,
@@ -1589,6 +1599,49 @@ async def patch_outfit_endpoint(
     await db.commit()
 
     full = await service.get_full_outfit(updated.id)
+    return outfit_to_response(full)
+
+
+@router.post("/{outfit_id}/refresh-summary", response_model=OutfitResponse)
+async def refresh_outfit_summary(
+    outfit_id: UUID,
+    db: DbSession,
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> OutfitResponse:
+    """Have the AI rewrite the outfit's headline, highlights and tip for its current pieces.
+
+    Called by the app after pieces of an AI outfit were changed (``summary_stale``). Does
+    nothing when the text already fits. On failure the old text stays, still marked stale.
+    """
+    await rate_limit_by_user(
+        str(current_user.id), "refresh_summary", max_requests=10, window_seconds=60
+    )
+    outfit = await db.scalar(
+        select(Outfit)
+        .where(and_(Outfit.id == outfit_id, Outfit.user_id == current_user.id))
+        .options(selectinload(Outfit.items).selectinload(OutfitItem.item))
+    )
+    if outfit is None:
+        raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "OUTFIT_NOT_FOUND", "Outfit not found")
+
+    if is_summary_stale(outfit):
+        try:
+            outfit = await OutfitSummaryService(db).refresh(current_user, outfit)
+        except AIDisabledError:
+            raise CodedHTTPException(
+                status.HTTP_503_SERVICE_UNAVAILABLE,
+                "AI_SUGGESTIONS_DISABLED",
+                "Internal AI is disabled; the outfit text cannot be rewritten.",
+            ) from None
+        except SummaryItemsChangedError as e:
+            raise http_error(status.HTTP_409_CONFLICT, e, "SUMMARY_ITEMS_CHANGED") from e
+        except SummaryRefreshError as e:
+            raise http_error(
+                status.HTTP_503_SERVICE_UNAVAILABLE, e, "AI_SERVICE_UNAVAILABLE"
+            ) from e
+        await db.commit()
+
+    full = await StudioService(db).get_full_outfit(outfit.id)
     return outfit_to_response(full)
 
 

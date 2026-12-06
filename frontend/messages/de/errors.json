@@ -156,6 +156,8 @@
   "STUDIO_UNAVAILABLE": "Das Studio ist vorübergehend nicht verfügbar. Die KI-Funktionen laufen weiterhin.",
   "SUGGESTION_FAILED": "Beim Erstellen des Vorschlags ist etwas schiefgelaufen. Bitte noch einmal versuchen.",
   "SUGGEST_DAY_OUT_OF_RANGE": "Vorschläge gehen für heute und die nächsten {days} Tage.",
+  "SUMMARY_ITEMS_CHANGED": "Die Teile wurden geändert, während die KI geschrieben hat. Der Text wird für die neuen Teile neu geschrieben.",
+  "SUMMARY_REFRESH_FAILED": "Die KI konnte den Outfit-Text nicht neu schreiben. Bitte noch einmal versuchen.",
   "TRYON_BUSY": "Warte, bis deine laufenden Anproben fertig sind.",
   "TRYON_DAILY_LIMIT": "Du hast das Tageslimit von {limit} Anproben erreicht. Versuch es morgen wieder.",
   "TRYON_DISABLED": "Die virtuelle Anprobe ist auf diesem Server noch nicht eingerichtet.",

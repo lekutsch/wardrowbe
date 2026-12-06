@@ -156,6 +156,8 @@
   "STUDIO_UNAVAILABLE": "Studio is temporarily unavailable. AI features still work.",
   "SUGGESTION_FAILED": "Something went wrong while creating the suggestion. Please try again.",
   "SUGGEST_DAY_OUT_OF_RANGE": "Suggestions are possible for today and the next {days} days.",
+  "SUMMARY_ITEMS_CHANGED": "The pieces changed again while the AI was writing. The text is being rewritten for the new pieces.",
+  "SUMMARY_REFRESH_FAILED": "The AI could not rewrite the outfit text. Please try again.",
   "TRYON_BUSY": "Wait until your current try-ons are finished.",
   "TRYON_DAILY_LIMIT": "You've reached today's limit of {limit} try-ons. Try again tomorrow.",
   "TRYON_DISABLED": "Virtual try-on isn't set up on this server yet.",

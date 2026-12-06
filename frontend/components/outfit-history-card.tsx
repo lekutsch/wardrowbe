@@ -32,6 +32,7 @@ interface OutfitHistoryCardProps {
 export function OutfitHistoryCard({ outfit, onFeedback, onPreview }: OutfitHistoryCardProps) {
   const typeLabel = useTypeLabel();
   const t = useTranslations('history.card');
+  const tsum = useTranslations('outfits.summary');
   const occasionLabel = useOccasionLabel();
   const acceptOutfit = useAcceptOutfit();
   const rejectOutfit = useRejectOutfit();
@@ -200,6 +201,9 @@ export function OutfitHistoryCard({ outfit, onFeedback, onPreview }: OutfitHisto
                   <span className="font-medium text-foreground">{t('tip')}</span> {outfit.style_notes}
                 </p>
               </div>
+            )}
+            {outfit.summary_stale && (
+              <p className="text-amber-700 dark:text-amber-400">{tsum('stale')}</p>
             )}
           </div>
         )}

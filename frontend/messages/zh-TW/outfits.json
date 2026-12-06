@@ -183,5 +183,10 @@
     "removeWornConfirm": "移除標籤「{tag}」？這會從歷史和行事曆中刪除 {count} 筆穿著紀錄。穿搭和其他標籤會保留。",
     "removed": "標籤已移除",
     "removeError": "無法移除標籤"
+  },
+  "summary": {
+    "refreshing": "AI 正在為新單品重寫說明…",
+    "retry": "重寫說明",
+    "stale": "這段說明可能與修改後的單品不再相符。"
   }
 }

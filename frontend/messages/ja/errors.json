@@ -156,6 +156,8 @@
   "STUDIO_UNAVAILABLE": "スタジオは一時的にご利用いただけません。AI機能は引き続きお使いいただけます。",
   "SUGGESTION_FAILED": "提案の作成中に問題が発生しました。もう一度お試しください。",
   "SUGGEST_DAY_OUT_OF_RANGE": "提案は今日から{days}日先まで可能です。",
+  "SUMMARY_ITEMS_CHANGED": "AIが書いている間にアイテムが変更されました。新しいアイテムに合わせて書き直します。",
+  "SUMMARY_REFRESH_FAILED": "AIがコーデの説明を書き直せませんでした。もう一度お試しください。",
   "TRYON_BUSY": "進行中の試着が終わるまでお待ちください。",
   "TRYON_DAILY_LIMIT": "本日の試着上限（{limit}回）に達しました。明日もう一度お試しください。",
   "TRYON_DISABLED": "このサーバーではバーチャル試着がまだ設定されていません。",

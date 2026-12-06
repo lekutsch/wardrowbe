@@ -156,6 +156,8 @@
   "STUDIO_UNAVAILABLE": "工作室暫時無法使用，AI 功能仍可正常使用。",
   "SUGGESTION_FAILED": "建立推薦時發生問題，請再試一次。",
   "SUGGEST_DAY_OUT_OF_RANGE": "可以為今天及之後 {days} 天產生建議。",
+  "SUMMARY_ITEMS_CHANGED": "AI 撰寫期間單品又有變動。正在為新單品重寫說明。",
+  "SUMMARY_REFRESH_FAILED": "AI 無法重寫這套穿搭的說明。請再試一次。",
   "TRYON_BUSY": "請等待目前的試穿完成。",
   "TRYON_DAILY_LIMIT": "你已達到今日 {limit} 次試穿上限，請明天再試。",
   "TRYON_DISABLED": "此伺服器尚未設定虛擬試穿。",

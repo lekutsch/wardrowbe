@@ -20,6 +20,7 @@ from app.services.item_service import ItemService
 from app.services.learning_service import LearningService
 from app.utils.clothing import canonical_item_order
 from app.utils.errors import Coded, CodedValueError
+from app.utils.outfit_summary import mark_summary_stale
 from app.utils.timezone import get_user_today
 
 
@@ -515,6 +516,9 @@ class StudioService:
             await self.db.flush()
 
             refreshed = await self._reload_outfit(outfit.id)
+            if set(old_item_ids) != set(new_item_ids):
+                # The AI text was written for the old pieces; it is rewritten after the save.
+                mark_summary_stale(refreshed)
             if added or removed:
                 await self.learning.process_item_diff(refreshed, removed_pairs=removed)
             outfit = refreshed
