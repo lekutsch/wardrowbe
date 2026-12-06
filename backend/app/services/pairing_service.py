@@ -10,7 +10,12 @@ from sqlalchemy.orm import selectinload
 from app.models.item import ClothingItem, ItemStatus
 from app.models.outfit import FamilyOutfitRating, Outfit, OutfitItem, OutfitSource, OutfitStatus
 from app.models.user import User
-from app.services.ai_service import AIResponseTruncatedError, AIService, require_internal_ai
+from app.services.ai_service import (
+    AIResponseTruncatedError,
+    AIService,
+    generation_failure_code,
+    require_internal_ai,
+)
 from app.utils.clothing import covered_regions, deduplicate_by_body_slot
 from app.utils.errors import Coded, CodedValueError
 from app.utils.garment_vocabulary import render_outfit_prompt
@@ -242,10 +247,11 @@ class PairingService:
                 str(e), code="AI_RESPONSE_EMPTY", max_tokens=e.max_tokens
             ) from e
         except Exception as e:
-            logger.error(f"AI pairing generation failed: {e}")
-            raise AIGenerationError(
-                "AI service is not available. Check your AI endpoint configuration."
-            ) from e
+            code = generation_failure_code(e)
+            logger.error(f"AI pairing generation failed ({code}): {e}")
+            failure = AIGenerationError(f"Pairing generation failed: {e}")
+            failure.code = code  # one of GENERATION_FAILURE_CODES, checked by a test
+            raise failure from e
 
         # Create outfit records for each pairing
         created_outfits = []

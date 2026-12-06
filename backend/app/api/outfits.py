@@ -611,7 +611,7 @@ async def suggest_outfit_options(
             include_items=request.include_items,
             time_of_day=request.time_of_day,
             scheduled_date=suggestion_day,
-            count=3,
+            count=1,
         )
     except InsufficientWardrobeError as e:
         raise http_error(status.HTTP_400_BAD_REQUEST, e, "INSUFFICIENT_WARDROBE") from e

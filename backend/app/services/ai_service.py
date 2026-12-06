@@ -569,7 +569,7 @@ class AIService:
                         if use_reasoning_effort and _response_rejects_reasoning_effort(e.response):
                             logger.warning(
                                 f"{endpoint.name} rejected reasoning_effort for {task_name}, "
-                                f"retrying without it: {e}"
+                                f"retrying without it: {e} {e.response.text[:300]}"
                             )
                             use_reasoning_effort = False
                             continue
@@ -853,6 +853,14 @@ class AIService:
                                 continue
                             break
 
+                        if choice.get("finish_reason") == "length":
+                            # Thinking and answer share AI_MAX_TOKENS; a long think leaves the
+                            # answer cut off, which callers then cannot read in full.
+                            logger.warning(
+                                f"{endpoint.name} (model: {used_model}) answer was cut off at "
+                                f"AI_MAX_TOKENS={self.settings.ai_max_tokens} "
+                                f"({len(content)} chars)"
+                            )
                         logger.info(
                             f"Text generation successful via {endpoint.name} (model: {used_model})"
                         )
@@ -873,7 +881,8 @@ class AIService:
                     except httpx.HTTPStatusError as e:
                         if use_reasoning_effort and _response_rejects_reasoning_effort(e.response):
                             logger.warning(
-                                f"{endpoint.name} rejected reasoning_effort, retrying without it: {e}"
+                                f"{endpoint.name} rejected reasoning_effort, retrying without it: "
+                                f"{e} {e.response.text[:300]}"
                             )
                             use_reasoning_effort = False
                             continue
@@ -1002,3 +1011,54 @@ def get_ai_service() -> AIService:
     if _ai_service is None:
         _ai_service = AIService()
     return _ai_service
+
+
+def _failure_from_text(text: str) -> str | None:
+    lowered = text.lower()
+    if "credit" in lowered or "insufficient" in lowered or "payment" in lowered:
+        return "AI_CREDIT_EXHAUSTED"
+    if "not a valid model" in lowered or "no endpoints found" in lowered:
+        return "AI_MODEL_NOT_FOUND"
+    return None
+
+
+GENERATION_FAILURE_CODES = (
+    "AI_CREDIT_EXHAUSTED",
+    "AI_KEY_REJECTED",
+    "AI_RATE_LIMITED",
+    "AI_ANSWER_TIMEOUT",
+    "AI_MODEL_NOT_FOUND",
+    "AI_REQUEST_FAILED",
+    "AI_UNREACHABLE",
+    "AI_ANSWER_UNREADABLE",
+    "SUGGESTION_FAILED",
+)
+
+
+def generation_failure_code(exc: BaseException) -> str:
+    """What went wrong with a text answer (suggestions, pairings), as an error code.
+
+    Every failure used to read "AI service is currently unavailable", also when the AI had
+    answered and only its answer could not be read, or when the app itself failed.
+    SUGGESTION_FAILED means the app failed, not the AI.
+    """
+    if isinstance(exc, httpx.HTTPStatusError):
+        status_code = exc.response.status_code
+        if status_code == 402:
+            return "AI_CREDIT_EXHAUSTED"
+        if status_code in (401, 403):
+            return "AI_KEY_REJECTED"
+        if status_code == 429:
+            return "AI_RATE_LIMITED"
+        if status_code == 408:
+            return "AI_ANSWER_TIMEOUT"
+        return _failure_from_text(exc.response.text) or "AI_REQUEST_FAILED"
+    if isinstance(exc, _AIProviderResponseError):
+        return _failure_from_text(str(exc)) or "AI_REQUEST_FAILED"
+    if isinstance(exc, httpx.TimeoutException):
+        return "AI_ANSWER_TIMEOUT"
+    if isinstance(exc, httpx.RequestError):
+        return "AI_UNREACHABLE"
+    if isinstance(exc, AIUnusableResponseError | ValueError):
+        return "AI_ANSWER_UNREADABLE"
+    return "SUGGESTION_FAILED"
