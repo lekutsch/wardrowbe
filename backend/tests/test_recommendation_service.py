@@ -605,7 +605,7 @@ class TestIncludeItems:
         section = service._format_mandatory_items_section([id2], id_to_number)
         assert "[2]" in section
         assert "MANDATORY ITEMS" in section
-        assert "MUST appear in all outfit suggestions" in section
+        assert "MUST appear in the outfit" in section
 
     def test_resolve_outfit_items_enforces_mandatory_item_even_if_omitted_by_ai(self):
         shirt, pants = uuid4(), uuid4()
@@ -817,14 +817,14 @@ class TestIncludeItems:
             )
 
     @pytest.mark.asyncio
-    async def test_suggest_options_endpoint_returns_multiple(self, client, auth_headers):
+    async def test_suggest_options_endpoint_asks_for_one_outfit(self, client, auth_headers):
         with patch.object(
             RecommendationService,
             "generate_recommendations",
             AsyncMock(),
         ) as mock_generate:
             fake_outfits = []
-            for _ in range(3):
+            for _ in range(1):
                 o = MagicMock()
                 o.id = uuid4()
                 o.occasion = "casual"
@@ -856,8 +856,9 @@ class TestIncludeItems:
             assert response.status_code == 200
             data = response.json()
             assert isinstance(data, list)
-            assert len(data) == 3
-            assert mock_generate.call_args.kwargs["count"] == 3
+            # One outfit per try leaves thinking and answer room (Michael 2026-12-06).
+            assert len(data) == 1
+            assert mock_generate.call_args.kwargs["count"] == 1
 
 
 class TestHotDayLegwear:

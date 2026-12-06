@@ -24,7 +24,12 @@ from app.models.outfit import (
 from app.models.preference import UserPreference
 from app.models.user import User
 from app.services import day_weather
-from app.services.ai_service import AIResponseTruncatedError, AIService, require_internal_ai
+from app.services.ai_service import (
+    AIResponseTruncatedError,
+    AIService,
+    generation_failure_code,
+    require_internal_ai,
+)
 from app.services.item_scorer import (
     get_season,
     rain_likely,
@@ -427,10 +432,10 @@ class RecommendationService:
         mandatory_numbers_sorted = sorted(mandatory_numbers)
         mandatory_refs = ", ".join(f"[{n}]" for n in mandatory_numbers_sorted)
         return (
-            f"MANDATORY ITEMS (MUST include in every outfit):\n"
-            f"The following items are already selected and MUST appear in all outfit suggestions: {mandatory_refs}\n\n"
-            f"Complete each outfit with complementary pieces from the available items above. "
-            f"Every generated outfit option MUST include all mandatory items listed above ({mandatory_refs})."
+            f"MANDATORY ITEMS (MUST be in the outfit):\n"
+            f"The following items are already selected and MUST appear in the outfit: {mandatory_refs}\n\n"
+            f"Complete the outfit with complementary pieces from the available items above. "
+            f"The outfit MUST include all mandatory items listed above ({mandatory_refs})."
         )
 
     def _format_preferences_for_prompt(
@@ -680,10 +685,32 @@ class RecommendationService:
                         except json.JSONDecodeError:
                             break
 
-        raise ValueError(f"Could not parse AI response as JSON: {content[:200]}")
+        unfenced = _strip_code_fence(content)
+        if unfenced != content:
+            for candidate in (unfenced, _drop_trailing_commas(strip_comments(unfenced))):
+                try:
+                    return json.loads(candidate)
+                except json.JSONDecodeError:
+                    pass
+
+        raise ValueError(
+            f"Could not parse AI response as JSON ({len(content)} chars): "
+            f"{content[:200]!r} ... {content[-200:]!r}"
+        )
 
     def _parse_multi_outfit_response(self, content: str) -> list[dict]:
-        parsed = self._parse_ai_response(content)
+        try:
+            parsed = self._parse_ai_response(content)
+        except ValueError:
+            # An answer cut off at the token limit still holds the outfits written before it.
+            salvaged = complete_outfits_of_cut_off_answer(content)
+            if not salvaged:
+                raise
+            logger.warning(
+                f"AI answer was cut off ({len(content)} chars); using the "
+                f"{len(salvaged)} complete outfit(s) it holds"
+            )
+            return salvaged
 
         if isinstance(parsed, dict) and "outfits" in parsed:
             outfits = parsed["outfits"]
@@ -998,11 +1025,11 @@ class RecommendationService:
             mandatory_items_section=mandatory_items_section,
         )
 
-        # For single_outfit mode (notifications), replace multi-outfit format
+        # For single_outfit mode (notifications), answer with the bare outfit object
         if single_outfit:
             prompt = re.sub(
-                r"Respond with valid JSON containing exactly 3.*$",
-                SINGLE_OUTFIT_FORMAT,
+                r"Respond with valid JSON containing exactly 1 outfit.*$",
+                lambda _: SINGLE_OUTFIT_FORMAT.format(),
                 prompt,
                 flags=re.DOTALL,
             )
@@ -1058,25 +1085,42 @@ class RecommendationService:
                 )
                 return [outfit]
 
-            # Multi-outfit parse
-            outfit_list = self._parse_multi_outfit_response(result.content)
+            # One outfit per answer leaves its thinking and answer room in the token budget,
+            # and "generate again" asks for the next one. An answer that only repeats a
+            # recent suggestion is asked again once, naming the repeat.
+            for attempt in range(2):
+                outfit_list = self._parse_multi_outfit_response(result.content)
 
-            complete = []
-            partials = []
-            for od in outfit_list:
-                od["_ai_model"] = result.model
-                od["_ai_endpoint"] = result.endpoint
-                item_ids = resolve_outfit_items(
-                    od, number_map, item_type_map, mandatory_ids, drop_legwear
+                complete = []
+                partials = []
+                for od in outfit_list:
+                    od["_ai_model"] = result.model
+                    od["_ai_endpoint"] = result.endpoint
+                    item_ids = resolve_outfit_items(
+                        od, number_map, item_type_map, mandatory_ids, drop_legwear
+                    )
+                    missing = missing_regions(item_ids, item_type_map)
+                    if not has_wearable_piece(item_ids, item_type_map):
+                        logger.warning("AI outfit option has nothing left to wear, skipping")
+                    elif missing:
+                        logger.warning(f"AI outfit option has no {', '.join(missing)} piece")
+                        partials.append((od, item_ids))
+                    else:
+                        complete.append((od, item_ids))
+
+                fresh = [c for c in complete if frozenset(c[1]) not in suggested_combinations]
+                if fresh or not complete or attempt == 1:
+                    complete = fresh + [c for c in complete if c not in fresh]
+                    break
+                repeated = ", ".join(
+                    str(n) for n, uuid in sorted(number_map.items()) if uuid in set(complete[0][1])
                 )
-                missing = missing_regions(item_ids, item_type_map)
-                if not has_wearable_piece(item_ids, item_type_map):
-                    logger.warning("AI outfit option has nothing left to wear, skipping")
-                elif missing:
-                    logger.warning(f"AI outfit option has no {', '.join(missing)} piece")
-                    partials.append((od, item_ids))
-                else:
-                    complete.append((od, item_ids))
+                logger.info(f"AI repeated a recent suggestion ({repeated}), asking once more")
+                result = await ai_service.generate_text(
+                    prompt + f"\n\nThe outfit [{repeated}] was suggested just before. "
+                    "Suggest a different combination.",
+                    return_metadata=True,
+                )
 
             chosen = complete[:count]
             # Filling in a piece the AI did not choose is a last resort, because the AI's
@@ -1126,10 +1170,14 @@ class RecommendationService:
                 str(e), code="AI_RESPONSE_EMPTY", max_tokens=e.max_tokens
             ) from e
         except Exception as e:
-            logger.error(f"AI recommendation failed: {e}")
-            raise AIRecommendationError(
-                "AI service is not available. Please check your AI endpoint configuration in Settings."
-            ) from e
+            code = generation_failure_code(e)
+            if code == "SUGGESTION_FAILED":
+                logger.exception(f"Outfit suggestion failed after the AI answered: {e}")
+            else:
+                logger.error(f"AI recommendation failed ({code}): {e}")
+            failure = AIRecommendationError(f"Outfit suggestion failed: {e}")
+            failure.code = code  # one of GENERATION_FAILURE_CODES, checked by a test
+            raise failure from e
 
     async def generate_recommendation(
         self,
@@ -1156,6 +1204,77 @@ class RecommendationService:
             scheduled_date=scheduled_date,
         )
         return outfits[0]
+
+
+_OPENING_FENCE = re.compile(r"^\s*```[a-zA-Z]*\s*")
+_CLOSING_FENCE = re.compile(r"\s*```\s*$")
+
+
+def _strip_code_fence(content: str) -> str:
+    """The text inside a ```json fence, also when the closing fence never came."""
+    return _CLOSING_FENCE.sub("", _OPENING_FENCE.sub("", content, count=1), count=1)
+
+
+def _drop_trailing_commas(text: str) -> str:
+    return re.sub(r",(\s*[}\]])", r"\1", text)
+
+
+def _top_level_objects(text: str, start: int) -> list[str]:
+    """Each {...} that closes inside the array starting at text[start] ("["), in order.
+
+    Quotes are followed, so braces inside a styling tip do not count; an object still open
+    where the text ends is left out.
+    """
+    objects: list[str] = []
+    depth = 0
+    in_string = False
+    escaped = False
+    obj_start = -1
+    for i in range(start + 1, len(text)):
+        char = text[i]
+        if in_string:
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif char == '"':
+                in_string = False
+            continue
+        if char == '"':
+            in_string = True
+        elif char in "{[":
+            if depth == 0 and char == "{":
+                obj_start = i
+            depth += 1
+        elif char in "}]":
+            if depth == 0:
+                break  # the array itself closed
+            depth -= 1
+            if depth == 0 and char == "}" and obj_start != -1:
+                objects.append(text[obj_start : i + 1])
+                obj_start = -1
+    return objects
+
+
+def complete_outfits_of_cut_off_answer(content: str) -> list[dict]:
+    """The outfits an answer finished before it was cut off, or [] when there are none."""
+    text = _strip_code_fence(content)
+    key = re.search(r'"outfits"\s*:\s*\[', text)
+    if key:
+        start = key.end() - 1
+    else:
+        start = text.find("[")
+        if start == -1:
+            return []
+    outfits = []
+    for raw in _top_level_objects(text, start):
+        try:
+            outfit = json.loads(_drop_trailing_commas(raw))
+        except json.JSONDecodeError:
+            continue
+        if isinstance(outfit, dict) and outfit.get("items"):
+            outfits.append(outfit)
+    return outfits
 
 
 class InsufficientWardrobeError(Coded, Exception):

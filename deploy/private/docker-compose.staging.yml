@@ -19,12 +19,20 @@ services:
     build: ./backend
     environment:
       AI_TAGGING_CONCURRENCY: ${AI_TAGGING_CONCURRENCY:-8}
+      # Thinking and the answer share this budget. Gemini 3 Flash always thinks in
+      # full (it refuses "no thinking"), and with the default of 8000 a long think left
+      # the three outfits cut off, which showed as "AI service unavailable".
+      AI_MAX_TOKENS: ${AI_MAX_TOKENS:-32000}
   worker:
     container_name: staging_worker
     image: kleidy/backend:staging
     build: ./backend
     environment:
       AI_TAGGING_CONCURRENCY: ${AI_TAGGING_CONCURRENCY:-8}
+      # Thinking and the answer share this budget. Gemini 3 Flash always thinks in
+      # full (it refuses "no thinking"), and with the default of 8000 a long think left
+      # the three outfits cut off, which showed as "AI service unavailable".
+      AI_MAX_TOKENS: ${AI_MAX_TOKENS:-32000}
   image-worker:
     container_name: staging_image_worker
     image: kleidy/backend:staging
