@@ -744,6 +744,29 @@ class TestPlannedTag:
         cards = await self._list(client, auth_headers, worn_or_planned="true")
         assert cards == {str(look.id): ["lookbook", "worn"]}
 
+    async def test_planned_and_worn_never_show_together(
+        self, client, db_session, test_user, auth_headers, clock
+    ):
+        look, _ = await _look(db_session, test_user)
+        await _plan(client, auth_headers, look.id, TODAY + timedelta(days=1))
+        await _plan(client, auth_headers, look.id, TODAY + timedelta(days=3))
+
+        # Monday is over and worn, Thursday still ahead: the card stays "planned" only.
+        clock(TODAY + timedelta(days=2))
+        cards = await self._list(client, auth_headers, worn_or_planned="true")
+        assert cards == {str(look.id): ["lookbook", "planned"]}
+        assert await self._list(client, auth_headers, worn="true") != {}
+
+        # No plan left: back to "worn".
+        clock(TODAY + timedelta(days=4))
+        cards = await self._list(client, auth_headers, worn_or_planned="true")
+        assert cards == {str(look.id): ["lookbook", "worn"]}
+
+        # Planned again for a later day: "planned" replaces "worn" on the card.
+        await _plan(client, auth_headers, look.id, TODAY + timedelta(days=10))
+        cards = await self._list(client, auth_headers, worn_or_planned="true")
+        assert cards == {str(look.id): ["lookbook", "planned"]}
+
     async def test_swapping_moves_the_tag(self, client, db_session, test_user, auth_headers, clock):
         look, _ = await _look(db_session, test_user)
         other, _ = await _look(db_session, test_user, name="Other")

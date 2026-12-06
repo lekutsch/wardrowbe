@@ -131,8 +131,11 @@ class OutfitGroup:
         for m in self.members:
             tags.update(outfit_tags(m))
         # The look as a whole is planned; a day card shows what happened on that day.
+        # Planned and Worn never show together: while a day is still ahead the look is
+        # "planned"; once no plan is open it shows "worn" again (if it was ever worn).
         if self.planned_days and self.scope == SCOPE_OUTFIT:
             tags.add(TAG_PLANNED)
+            tags.discard(TAG_WORN)
         return _sorted_tags(tags)
 
     @property
