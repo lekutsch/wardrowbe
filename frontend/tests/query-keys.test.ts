@@ -22,7 +22,6 @@ describe('queryKeys equal the literal keys they replaced', () => {
     ['itemTypes', queryKeys.itemTypes, ['item-types']],
     ['colorDistribution', queryKeys.colorDistribution, ['color-distribution']],
     ['taggingProgress', queryKeys.taggingProgress, ['tagging-progress']],
-    ['washHistory', queryKeys.washHistory('i1'), ['wash-history', 'i1']],
     ['wearStats.item', queryKeys.wearStats.item('i1'), ['wear-stats', 'i1']],
     ['wearHistory.list', queryKeys.wearHistory.list('i1', 20), ['wear-history', 'i1', 20]],
     ['outfits.all', queryKeys.outfits.all, ['outfits']],

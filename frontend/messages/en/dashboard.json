@@ -1,10 +1,4 @@
 {
-  "familyFeed": {
-    "browse": "Browse Family Outfits",
-    "description": "See what your family is wearing and rate their outfits",
-    "memberCount": "{count, plural, one {{count} member in {name}} other {{count} members in {name}}}",
-    "title": "Family Outfits"
-  },
   "insights": {
     "empty": "Add more items and generate outfits to see personalized insights!",
     "title": "Insights"

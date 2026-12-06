@@ -322,7 +322,6 @@ function TryOnPageContent() {
                       onToggle={(item) =>
                         setGarmentItem((current) => (current?.id === item.id ? null : item))
                       }
-                      hideNeedsWash={false}
                       heightClass="h-[260px]"
                     />
                   ) : (

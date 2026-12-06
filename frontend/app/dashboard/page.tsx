@@ -7,7 +7,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { WearCheckCard } from '@/components/wear-check-card';
 import {
   Shirt,
   Sparkles,
@@ -25,8 +24,6 @@ import {
   XCircle,
   Lightbulb,
   ChevronRight,
-  HeartHandshake,
-  Users,
 } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -41,7 +38,6 @@ import { useOccasionLabel, useWeatherConditionLabel, useTypeLabel } from '@/lib/
 import { displayValue, tempSymbol, TempUnit } from '@/lib/temperature';
 import { usePendingOutfits, useRejectOutfit, type Outfit } from '@/lib/hooks/use-outfits';
 import { useSchedules, useNotificationSettings } from '@/lib/hooks/use-notifications';
-import { useFamily } from '@/lib/hooks/use-family';
 import { toast } from 'sonner';
 import { formatDateKey, formatShortDate, parseDateString } from '@/lib/utils';
 import { findNextSchedule } from '@/lib/schedules';
@@ -500,44 +496,6 @@ function InsightsCard() {
   );
 }
 
-function FamilyFeedCard() {
-  const { data: family, isLoading } = useFamily();
-  const t = useTranslations('dashboard');
-
-  if (isLoading) return null;
-
-  // Don't show if user has no family
-  if (!family) return null;
-
-  const memberCount = family.members.length;
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <HeartHandshake className="h-5 w-5" />
-          {t('familyFeed.title')}
-        </CardTitle>
-        <CardDescription>
-          {t('familyFeed.description')}
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Users className="h-4 w-4" />
-          <span>{t('familyFeed.memberCount', { count: memberCount, name: family.name })}</span>
-        </div>
-        <Button asChild className="w-full">
-          <Link href="/dashboard/family/feed">
-            {t('familyFeed.browse')}
-            <ChevronRight className="ml-2 h-4 w-4" />
-          </Link>
-        </Button>
-      </CardContent>
-    </Card>
-  );
-}
-
 function QuickActionsCard() {
   const t = useTranslations('dashboard');
   const aiUiEnabled = useAiUiEnabled();
@@ -594,9 +552,6 @@ export default function DashboardPage() {
         <NextScheduledCard />
       </div>
 
-      {/* Planned days count by themselves; this is for days without a plan or a change of mind. */}
-      <WearCheckCard />
-
       {/* Second row - Weekly Summary + Notification Status */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <WeeklySummaryCard />
@@ -608,9 +563,6 @@ export default function DashboardPage() {
         <QuickActionsCard />
         <InsightsCard />
       </div>
-
-      {/* Family feed card */}
-      <FamilyFeedCard />
     </div>
   );
 }

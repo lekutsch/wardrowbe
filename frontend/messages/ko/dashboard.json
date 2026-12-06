@@ -1,10 +1,4 @@
 {
-  "familyFeed": {
-    "browse": "가족 코디 둘러보기",
-    "description": "가족의 코디를 보고 평가해 보세요",
-    "memberCount": "{count, plural, other {{name}에 {count}명}}",
-    "title": "가족 코디"
-  },
   "insights": {
     "empty": "아이템을 더 추가하고 코디를 생성하면 맞춤 인사이트를 볼 수 있어요!",
     "title": "인사이트"

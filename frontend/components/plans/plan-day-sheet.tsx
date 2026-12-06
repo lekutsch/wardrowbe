@@ -25,7 +25,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { OutfitThumbs } from '@/components/wear-check-card';
+import { OutfitThumbs } from '@/components/outfit-thumbs';
 import { useDescribeError } from '@/lib/errors';
 import {
   type Plan,

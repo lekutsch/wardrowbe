@@ -11,6 +11,7 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn(), back: vi.fn() }),
   usePathname: () => '/dashboard/wardrobe',
   useSearchParams: () => new URLSearchParams('needsWash=true&favorite=true&type=shirt&search=blue'),
+  // needsWash comes from links of the wash era: it is dropped, not sent.
 }))
 vi.mock('@/lib/api', () => ({
   api: { get: vi.fn(), post: vi.fn() },
@@ -75,7 +76,7 @@ describe('wardrobe select-all', () => {
     )
     expect(bulkFilters).toEqual(listFilters)
     expect(Object.keys(listFilters).sort()).toEqual(
-      ['favorite', 'is_archived', 'needs_wash', 'search', 'type'].sort()
+      ['favorite', 'is_archived', 'search', 'type'].sort()
     )
   })
 })
@@ -92,7 +93,6 @@ describe('item list query', () => {
           colors: ['red', 'navy'],
           status: 'ready',
           favorite: false,
-          needs_wash: true,
           is_archived: false,
           search: '',
         }),
@@ -109,7 +109,6 @@ describe('item list query', () => {
       colors: 'red,navy',
       status: 'ready',
       favorite: 'false',
-      needs_wash: 'true',
       is_archived: 'false',
     })
   })

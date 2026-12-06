@@ -1,10 +1,4 @@
 {
-  "familyFeed": {
-    "browse": "浏览家庭搭配",
-    "description": "看看家人在穿什么，给他们的搭配打分",
-    "memberCount": "{count, plural, other {{name}中有 {count}位成员}}",
-    "title": "家庭搭配"
-  },
   "insights": {
     "empty": "多添加一些衣物并生成搭配，就能看到个性化洞察了！",
     "title": "洞察"

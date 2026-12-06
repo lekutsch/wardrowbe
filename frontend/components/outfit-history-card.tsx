@@ -15,6 +15,7 @@ import {
 import { toast } from 'sonner';
 import { OutfitStatusIcon } from '@/components/outfit-status';
 import { useAcceptOutfit, useRejectOutfit, type Outfit, type WoreInsteadItem } from '@/lib/hooks/use-outfits';
+import { FAMILY_ENABLED } from '@/lib/navigation';
 import { useOccasionLabel, useTypeLabel } from '@/lib/hooks/use-translated-constants';
 import { OutfitTags } from '@/components/outfits/outfit-tags';
 import Image from 'next/image';
@@ -166,7 +167,7 @@ export function OutfitHistoryCard({ outfit, onFeedback, onPreview }: OutfitHisto
         )}
 
         {/* Family ratings summary */}
-        {outfit.family_rating_count != null && outfit.family_rating_count > 0 && (
+        {FAMILY_ENABLED && outfit.family_rating_count != null && outfit.family_rating_count > 0 && (
           <div className="mt-2 pt-2 border-t">
             <div className="flex items-center gap-2 text-xs">
               <Users className="h-3.5 w-3.5 text-muted-foreground" />

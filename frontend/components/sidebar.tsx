@@ -2,25 +2,9 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import {
-  Home,
-  Shirt,
-  Sparkles,
-  Layers,
-  LayoutGrid,
-  History,
-  BarChart3,
-  Brain,
-  Settings,
-  Users,
-  Bell,
-  HeartHandshake,
-  ScanFace,
-  ScanSearch,
-} from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { isAiRoute } from '@/lib/ai-routes';
 import { useAiUiEnabled } from '@/lib/hooks/use-features';
+import { isActiveHref, mainNavigation, secondaryNavigation } from '@/lib/navigation';
 import { useTranslations } from 'next-intl';
 
 export function Sidebar() {
@@ -28,25 +12,8 @@ export function Sidebar() {
   const t = useTranslations('nav');
   const aiUiEnabled = useAiUiEnabled();
 
-  const navigation = [
-    { name: t('dashboard'), href: '/dashboard', icon: Home },
-    { name: t('wardrobe'), href: '/dashboard/wardrobe', icon: Shirt },
-    { name: t('suggestOutfit'), href: '/dashboard/suggest', icon: Sparkles },
-    { name: t('tryOn'), href: '/dashboard/try-on', icon: ScanFace },
-    { name: t('scan'), href: '/dashboard/scan', icon: ScanSearch },
-    { name: t('outfits'), href: '/dashboard/outfits', icon: LayoutGrid },
-    { name: t('pairings'), href: '/dashboard/pairings', icon: Layers },
-    { name: t('history'), href: '/dashboard/history', icon: History },
-    { name: t('familyFeed'), href: '/dashboard/family/feed', icon: HeartHandshake },
-    { name: t('analytics'), href: '/dashboard/analytics', icon: BarChart3 },
-    { name: t('aiLearning'), href: '/dashboard/learning', icon: Brain },
-  ].filter((item) => aiUiEnabled || !isAiRoute(item.href));
-
-  const secondaryNavigation = [
-    { name: t('family'), href: '/dashboard/family', icon: Users },
-    { name: t('notifications'), href: '/dashboard/notifications', icon: Bell },
-    { name: t('settings'), href: '/dashboard/settings', icon: Settings },
-  ];
+  const navigation = mainNavigation(aiUiEnabled).map((e) => ({ ...e, name: t(e.label) }));
+  const secondary = secondaryNavigation(aiUiEnabled).map((e) => ({ ...e, name: t(e.label) }));
 
   return (
     <aside className="hidden lg:fixed lg:inset-y-0 lg:z-50 lg:flex lg:w-72 lg:flex-col">
@@ -62,10 +29,7 @@ export function Sidebar() {
             <li>
               <ul role="list" className="-mx-2 space-y-1">
                 {navigation.map((item) => {
-                  // Dashboard only active on exact match, others match with prefix
-                  const isActive = item.href === '/dashboard'
-                    ? pathname === '/dashboard'
-                    : pathname === item.href || pathname.startsWith(item.href + '/');
+                  const isActive = isActiveHref(pathname, item.href);
                   return (
                     <li key={item.name}>
                       <Link
@@ -90,7 +54,7 @@ export function Sidebar() {
                 {t('settingsSection')}
               </div>
               <ul role="list" className="-mx-2 mt-2 space-y-1">
-                {secondaryNavigation.map((item) => {
+                {secondary.map((item) => {
                   const matchesPath = pathname === item.href || pathname.startsWith(item.href + '/');
                   const claimedByPrimary = navigation.some(
                     (primary) => pathname === primary.href || pathname.startsWith(primary.href + '/')

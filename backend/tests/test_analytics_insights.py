@@ -1,9 +1,12 @@
+from datetime import date, timedelta
+
 import pytest
 from httpx import AsyncClient
 
 from app.api.analytics import Insight, composition_insights, insight_text_en
 from app.models.item import ClothingItem, ItemStatus
 from app.utils.clothing import count_composition
+from tests.wear_days_helpers import add_worn_days
 
 LAYERS = Insight(key="insightMostlyLayers")
 MORE_TOPS = Insight(key="insightMoreTopsThanBottoms")
@@ -153,8 +156,14 @@ async def test_never_worn_insight_counts_every_unworn_item_not_the_capped_list(
             )
 
     add(7)
-    add(1, wear_count=2)
     add(1, status=ItemStatus.processing)
+    worn = ClothingItem(
+        user_id=test_user.id, type="shirt", status=ItemStatus.ready, image_path="test/worn.jpg"
+    )
+    db_session.add(worn)
+    await db_session.flush()
+    # Wear counts come from worn days that are over.
+    await add_worn_days(db_session, test_user, worn, 2, date.today() - timedelta(days=2))
     await db_session.commit()
 
     response = await client.get("/api/v1/analytics", headers=auth_headers)

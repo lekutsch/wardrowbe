@@ -1,10 +1,4 @@
 {
-  "familyFeed": {
-    "browse": "Parcourir les tenues de la famille",
-    "description": "Voyez ce que votre famille porte et notez leurs tenues",
-    "memberCount": "{count, plural, one {{count} membre dans {name}} other {{count} membres dans {name}}}",
-    "title": "Tenues de la famille"
-  },
   "insights": {
     "empty": "Ajoutez plus de vêtements et générez des tenues pour voir des analyses personnalisées !",
     "title": "Analyses"

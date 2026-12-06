@@ -176,7 +176,7 @@
   "WEAR_CHECK_ANSWERED": "このコーデにはすでに回答済みです。",
   "WEAR_CHECK_ITEMS_REQUIRED": "代わりに着たものを選んでください。",
   "WEAR_DATE_IN_FUTURE": "まだ来ていない日は予定できますが、着用済みにはできません。",
-  "WEAR_LOG_DATE_OUT_OF_RANGE": "記録できるのは今日か、その前の5日間です。",
+  "WEAR_LOG_DATE_OUT_OF_RANGE": "この日は古すぎます。1年前まで入力できます。",
   "WEATHER_UNAVAILABLE": "天気を取得できませんでした。もう一度お試しいただくか、天気を手動で入力してください。",
   "default": "エラーが発生しました。もう一度お試しください。",
   "pageLoad": {

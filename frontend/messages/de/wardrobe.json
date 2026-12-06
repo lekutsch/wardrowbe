@@ -234,15 +234,9 @@
       "imageReplaced": "Bild ersetzt",
       "imageRotateError": "Bild konnte nicht gedreht werden",
       "imageRotated": "Bild gedreht",
-      "markWashed": "Als gewaschen markieren",
       "originalRestoreError": "Originalbild konnte nicht wiederhergestellt werden",
       "originalRestored": "Originalbild wiederhergestellt",
-      "saveError": "Stück konnte nicht gespeichert werden",
-      "washError": "Konnte nicht als gewaschen markiert werden",
-      "logWear": "Tragen erfassen",
-      "wearLogged": "Tragen erfasst",
-      "wearLogError": "Tragen konnte nicht erfasst werden",
-      "washed": "Stück als gewaschen markiert"
+      "saveError": "Stück konnte nicht gespeichert werden"
     },
     "brand": "Marke",
     "description": "Kurzbeschreibung",
@@ -260,8 +254,7 @@
       "description": "Eine kurze Beschreibung des Teils",
       "itemName": "Name des Stücks",
       "selectColor": "Farbe auswählen",
-      "subtype": "z. B. Chinos, Chelsea",
-      "washIntervalDefault": "Standard: {count}"
+      "subtype": "z. B. Chinos, Chelsea"
     },
     "primaryColor": "Hauptfarbe",
     "replaceAnalysis": {
@@ -314,31 +307,23 @@
       "daysAgo": "vor {count} T.",
       "fitBadge": "{fit} Passform",
       "last6Months": "Letzte 6 Monate",
-      "lastWashed": "Zuletzt gewaschen: {date}",
       "lastWorn": "Zuletzt getragen",
       "lastWornDate": "Zuletzt: {date}",
       "monthWears": "{month}: {count, plural, one {# Mal getragen} other {# Mal getragen}}",
-      "needsWashing": "Muss gewaschen werden",
       "never": "Nie",
       "primaryImage": "Primär",
       "timeline": "{count, plural, one {Verlauf (# Ereignis)} other {Verlauf (# Ereignisse)}}",
       "today": "Heute",
       "totalWears": "Insgesamt getragen",
       "usualOccasion": "Üblicher Anlass",
-      "washHistory": "Waschverlauf ({count})",
-      "washIntervalHint": "Anzahl der Tragezyklen bis zur nächsten Wäsche. Leer lassen für Standard.",
-      "washStatus": "Waschstatus",
       "wearHistory": "Trageverlauf",
       "wears": "Tragezyklen",
-      "wearsSinceWash": "Getragen seit Wäsche: {current}/{max}",
       "wornCount": "{count, plural, one {# Mal getragen} other {# Mal getragen}}"
-    },
-    "washInterval": "Waschintervall"
+    }
   },
   "lightbox": {
     "openInWardrobe": "Im Kleiderschrank öffnen"
   },
-  "needsWash": "Muss gewaschen werden",
   "neverSuggested": "Wird nie vorgeschlagen",
   "pageSize": "{count} pro Seite",
   "search": "Stücke suchen...",

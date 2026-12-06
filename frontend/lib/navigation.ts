@@ -1,0 +1,100 @@
+import {
+  BarChart3,
+  Bell,
+  Brain,
+  CalendarDays,
+  HeartHandshake,
+  History,
+  Home,
+  Layers,
+  LayoutGrid,
+  ScanFace,
+  ScanSearch,
+  Settings,
+  Shirt,
+  Sparkles,
+  Users,
+  type LucideIcon,
+} from 'lucide-react';
+import { isAiRoute } from '@/lib/ai-routes';
+
+/**
+ * Family and sharing are switched off, not removed (Michael, 2026-12-06): no menu entries, no
+ * feed, no family step in onboarding, no family ratings, and their pages lead to the dashboard.
+ * The data and the server side stay, so setting this to true brings everything back.
+ */
+export const FAMILY_ENABLED = false;
+
+const FAMILY_ROUTES = ['/dashboard/family', '/invite'];
+
+export function isFamilyRoute(pathname: string): boolean {
+  return FAMILY_ROUTES.some((route) => pathname === route || pathname.startsWith(route + '/'));
+}
+
+/** A page the app does not offer right now: AI pages with the AI UI off, family pages. */
+export function isHiddenRoute(pathname: string, aiUiEnabled: boolean | undefined): boolean {
+  if (!FAMILY_ENABLED && isFamilyRoute(pathname)) return true;
+  return !aiUiEnabled && isAiRoute(pathname);
+}
+
+export interface NavEntry {
+  /** Key in messages/<locale>/nav.json */
+  label: string;
+  href: string;
+  icon: LucideIcon;
+}
+
+/** The side menu (desktop sidebar and the phone's slide-in menu), in order. */
+const MAIN: NavEntry[] = [
+  { label: 'dashboard', href: '/dashboard', icon: Home },
+  { label: 'wardrobe', href: '/dashboard/wardrobe', icon: Shirt },
+  { label: 'calendar', href: '/dashboard/calendar', icon: CalendarDays },
+  { label: 'suggestOutfit', href: '/dashboard/suggest', icon: Sparkles },
+  { label: 'tryOn', href: '/dashboard/try-on', icon: ScanFace },
+  { label: 'scan', href: '/dashboard/scan', icon: ScanSearch },
+  { label: 'outfits', href: '/dashboard/outfits', icon: LayoutGrid },
+  { label: 'pairings', href: '/dashboard/pairings', icon: Layers },
+  { label: 'history', href: '/dashboard/history', icon: History },
+  { label: 'familyFeed', href: '/dashboard/family/feed', icon: HeartHandshake },
+  { label: 'analytics', href: '/dashboard/analytics', icon: BarChart3 },
+  { label: 'aiLearning', href: '/dashboard/learning', icon: Brain },
+];
+
+const SECONDARY: NavEntry[] = [
+  { label: 'family', href: '/dashboard/family', icon: Users },
+  { label: 'notifications', href: '/dashboard/notifications', icon: Bell },
+  { label: 'settings', href: '/dashboard/settings', icon: Settings },
+];
+
+/** The phone's bottom bar: six at most, so the labels still fit on a 320px screen. Settings
+ * is in the menu (top left). */
+const BOTTOM: NavEntry[] = [
+  { label: 'dashboard', href: '/dashboard', icon: Home },
+  { label: 'wardrobe', href: '/dashboard/wardrobe', icon: Shirt },
+  { label: 'calendar', href: '/dashboard/calendar', icon: CalendarDays },
+  { label: 'suggest', href: '/dashboard/suggest', icon: Sparkles },
+  { label: 'tryOn', href: '/dashboard/try-on', icon: ScanFace },
+  { label: 'outfits', href: '/dashboard/outfits', icon: LayoutGrid },
+];
+
+function visible(entries: NavEntry[], aiUiEnabled: boolean | undefined): NavEntry[] {
+  return entries.filter((entry) => !isHiddenRoute(entry.href, aiUiEnabled));
+}
+
+export function mainNavigation(aiUiEnabled: boolean | undefined): NavEntry[] {
+  return visible(MAIN, aiUiEnabled);
+}
+
+export function secondaryNavigation(aiUiEnabled: boolean | undefined): NavEntry[] {
+  return visible(SECONDARY, aiUiEnabled);
+}
+
+export function bottomNavigation(aiUiEnabled: boolean | undefined): NavEntry[] {
+  return visible(BOTTOM, aiUiEnabled);
+}
+
+/** Whether a menu entry is the page being shown. The dashboard only matches itself. */
+export function isActiveHref(pathname: string, href: string): boolean {
+  if (href === '/dashboard') return pathname === '/dashboard';
+  return pathname === href || pathname.startsWith(href + '/');
+}

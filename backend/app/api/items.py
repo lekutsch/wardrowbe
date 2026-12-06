@@ -18,7 +18,6 @@ from app.config import get_settings
 from app.database import DbSession
 from app.models.item import (
     ClothingItem,
-    ItemHistory,
     ItemImage,
     ItemStatus,
     ProcessingKind,
@@ -53,13 +52,10 @@ from app.schemas.item import (
     ItemListResponse,
     ItemResponse,
     ItemUpdate,
-    LogWashRequest,
-    LogWearRequest,
     RemoveBackgroundQueuedResponse,
     RemoveBackgroundRequest,
     ReorderImagesRequest,
     TaggingProgressResponse,
-    WashHistoryResponse,
     failure_reason,
 )
 from app.services.export_service import ExportService, ExportTooLargeError
@@ -69,7 +65,6 @@ from app.utils.auth import get_current_user
 from app.utils.errors import CodedHTTPException, http_error
 from app.utils.rate_limit import rate_limit_by_user
 from app.utils.signed_urls import sign_optional
-from app.utils.timezone import get_user_today
 from app.utils.uploads import UploadTooLargeError, read_upload_within_limit
 from app.workers.queues import IMAGE_QUEUE, TAGGING_QUEUE, queue_for_kind
 from app.workers.settings import get_redis_settings
@@ -152,7 +147,6 @@ async def list_items(
     status: str | None = None,
     tagging_status: str | None = None,
     favorite: bool | None = None,
-    needs_wash: bool | None = None,
     is_archived: bool = False,
     search: str | None = None,
     sort_by: str | None = None,
@@ -167,7 +161,6 @@ async def list_items(
         status=status or None,
         tagging_status=tagging_status or None,
         favorite=favorite,
-        needs_wash=needs_wash,
         is_archived=is_archived,
         search=search,
         sort_by=sort_by,
@@ -1386,37 +1379,6 @@ async def restore_item(
     return ItemResponse.model_validate(item)
 
 
-@router.post("/{item_id}/wear", response_model=ItemResponse)
-async def log_item_wear(
-    item_id: UUID,
-    request: LogWearRequest,
-    db: DbSession,
-    current_user: Annotated[User, Depends(get_current_user)],
-) -> ItemResponse:
-    item_service = ItemService(db)
-    item = await item_service.get_by_id(item_id, current_user.id)
-
-    if not item:
-        raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "ITEM_NOT_FOUND", "Item not found")
-
-    # Use user's timezone to determine today if worn_at not provided
-    if request.worn_at is None:
-        worn_at = get_user_today(current_user)
-    else:
-        worn_at = request.worn_at
-
-    await item_service.log_wear(
-        item=item,
-        worn_at=worn_at,
-        occasion=request.occasion,
-        notes=request.notes,
-    )
-
-    # Refresh to get updated wear_count
-    await db.refresh(item)
-    return ItemResponse.model_validate(item)
-
-
 @router.get("/{item_id}/history")
 async def get_item_history(
     item_id: UUID,
@@ -1424,38 +1386,39 @@ async def get_item_history(
     current_user: Annotated[User, Depends(get_current_user)],
     limit: int = Query(10, ge=1, le=100),
 ) -> list[dict]:
+    """The days this piece was worn on, newest first: days that are over and whose outfit
+    still holds the piece (app/services/wear_days.py), with that day's outfit."""
+    from app.services.wear_days import item_wear_days
+
     item_service = ItemService(db)
     item = await item_service.get_by_id(item_id, current_user.id)
 
     if not item:
         raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "ITEM_NOT_FOUND", "Item not found")
 
-    # Eagerly load outfit and its items for context
-    result = await db.execute(
-        select(ItemHistory)
-        .where(ItemHistory.item_id == item_id)
-        .options(
-            selectinload(ItemHistory.outfit)
-            .selectinload(Outfit.items)
-            .selectinload(OutfitItem.item)
+    days = await item_wear_days(db, current_user, item_id, limit)
+    outfits = {}
+    if days:
+        result = await db.execute(
+            select(Outfit)
+            .where(Outfit.id.in_([d.outfit_id for d in days]))
+            .options(selectinload(Outfit.items).selectinload(OutfitItem.item))
         )
-        .order_by(ItemHistory.worn_at.desc())
-        .limit(limit)
-    )
-    history = list(result.scalars().all())
+        outfits = {o.id: o for o in result.scalars().all()}
 
     entries = []
-    for h in history:
-        entry = {
-            "id": str(h.id),
-            "worn_at": h.worn_at.isoformat(),
-            "occasion": h.occasion,
-            "notes": h.notes,
+    for d in days:
+        entry: dict = {
+            "id": f"{d.outfit_id}:{d.day.isoformat()}",
+            "worn_at": d.day.isoformat(),
+            "occasion": d.occasion,
+            "notes": None,
         }
-        if h.outfit:
+        outfit = outfits.get(d.outfit_id)
+        if outfit is not None:
             entry["outfit"] = {
-                "id": str(h.outfit.id),
-                "occasion": h.outfit.occasion,
+                "id": str(outfit.id),
+                "occasion": outfit.occasion,
                 "items": [
                     {
                         "id": str(oi.item.id),
@@ -1463,7 +1426,7 @@ async def get_item_history(
                         "name": oi.item.name,
                         "thumbnail_url": sign_optional(oi.item.thumbnail_path),
                     }
-                    for oi in sorted(h.outfit.items, key=lambda x: x.position)
+                    for oi in sorted(outfit.items, key=lambda x: x.position)
                 ],
             }
         entries.append(entry)
@@ -1483,61 +1446,7 @@ async def get_item_wear_stats(
     if not item:
         raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "ITEM_NOT_FOUND", "Item not found")
 
-    return await item_service.get_wear_stats(item, get_user_today(current_user))
-
-
-@router.post("/{item_id}/wash", response_model=ItemResponse)
-async def log_item_wash(
-    item_id: UUID,
-    request: LogWashRequest,
-    db: DbSession,
-    current_user: Annotated[User, Depends(get_current_user)],
-) -> ItemResponse:
-    item_service = ItemService(db)
-    item = await item_service.get_by_id(item_id, current_user.id)
-
-    if not item:
-        raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "ITEM_NOT_FOUND", "Item not found")
-
-    if item.wears_since_wash == 0:
-        raise CodedHTTPException(
-            status.HTTP_400_BAD_REQUEST,
-            "ITEM_ALREADY_CLEAN",
-            "Item is already clean (0 wears since last wash)",
-        )
-
-    # Use user's timezone to determine today if washed_at not provided
-    if request.washed_at is None:
-        washed_at = get_user_today(current_user)
-    else:
-        washed_at = request.washed_at
-
-    await item_service.log_wash(
-        item=item,
-        washed_at=washed_at,
-        method=request.method,
-        notes=request.notes,
-    )
-
-    await db.refresh(item)
-    return ItemResponse.model_validate(item)
-
-
-@router.get("/{item_id}/wash-history", response_model=list[WashHistoryResponse])
-async def get_item_wash_history(
-    item_id: UUID,
-    db: DbSession,
-    current_user: Annotated[User, Depends(get_current_user)],
-    limit: int = Query(10, ge=1, le=100),
-) -> list[WashHistoryResponse]:
-    item_service = ItemService(db)
-    item = await item_service.get_by_id(item_id, current_user.id)
-
-    if not item:
-        raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "ITEM_NOT_FOUND", "Item not found")
-
-    history = await item_service.get_wash_history(item_id, limit)
-    return [WashHistoryResponse.model_validate(h) for h in history]
+    return await item_service.get_wear_stats(item, current_user)
 
 
 @router.post("/{item_id}/analyze", response_model=dict)

@@ -1005,7 +1005,6 @@ function SuggestContent() {
                 }
               }}
               filterType={filterType}
-              hideNeedsWash={true}
               heightClass="h-[340px]"
             />
           </div>

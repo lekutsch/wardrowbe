@@ -1,16 +1,3 @@
 {
-  "title": "Registra cosa ho indossato",
-  "description": "Un outfit pianificato conta come indossato da solo quando il suo giorno è passato. Registra qui cosa hai indossato senza piano o al posto del piano.",
-  "today": "Oggi",
-  "yesterday": "Ieri",
-  "selected": "{count, plural, =0 {Niente selezionato} one {# capo selezionato} other {# capi selezionati}}",
-  "error": "Non ha funzionato. Riprova.",
-  "log": {
-    "open": "Registra cosa ho indossato",
-    "title": "Registra cosa ho indossato",
-    "body": "Per un giorno senza piano, o se hai indossato altro: scegli il giorno e i capi indossati.",
-    "day": "Giorno",
-    "save": "Registra outfit",
-    "saved": "Outfit registrato"
-  }
+  "selected": "{count, plural, =0 {Niente selezionato} one {# capo selezionato} other {# capi selezionati}}"
 }

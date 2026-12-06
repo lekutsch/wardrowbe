@@ -176,7 +176,7 @@
   "WEAR_CHECK_ANSWERED": "이 코디에는 이미 답했어요.",
   "WEAR_CHECK_ITEMS_REQUIRED": "대신 입은 옷을 골라 주세요.",
   "WEAR_DATE_IN_FUTURE": "아직 오지 않은 날은 계획만 할 수 있고 착용으로 기록할 수 없어요.",
-  "WEAR_LOG_DATE_OUT_OF_RANGE": "오늘이나 그 전 5일 중 하루만 기록할 수 있어요.",
+  "WEAR_LOG_DATE_OUT_OF_RANGE": "너무 오래된 날이에요. 1년 전까지 입력할 수 있어요.",
   "WEATHER_UNAVAILABLE": "날씨를 가져오지 못했어요. 다시 시도하거나 날씨를 직접 입력해 주세요.",
   "default": "문제가 발생했어요. 다시 시도해 주세요.",
   "pageLoad": {

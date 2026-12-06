@@ -1,10 +1,4 @@
 {
-  "familyFeed": {
-    "browse": "ファミリーのコーデを見る",
-    "description": "家族のコーディネートを見て評価しよう",
-    "memberCount": "{count, plural, one {{name}に{count} 人} other {{name}に{count} 人}}",
-    "title": "ファミリーコーデ"
-  },
   "insights": {
     "empty": "アイテムを追加してコーデを生成すると、パーソナライズされたインサイトが表示されます！",
     "title": "インサイト"

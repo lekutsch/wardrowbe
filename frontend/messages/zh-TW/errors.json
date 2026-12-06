@@ -176,7 +176,7 @@
   "WEAR_CHECK_ANSWERED": "這套穿搭已經回答過了。",
   "WEAR_CHECK_ITEMS_REQUIRED": "請選擇你實際穿的衣物。",
   "WEAR_DATE_IN_FUTURE": "未到的日子可以計畫，但不能標記為已穿。",
-  "WEAR_LOG_DATE_OUT_OF_RANGE": "只能記錄今天或之前五天。",
+  "WEAR_LOG_DATE_OUT_OF_RANGE": "這一天太久遠了。最多可以補填一年內的日子。",
   "WEATHER_UNAVAILABLE": "無法取得天氣，請再試一次，或自行輸入天氣。",
   "default": "發生錯誤，請重試。",
   "pageLoad": {

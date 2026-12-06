@@ -1,16 +1,3 @@
 {
-  "title": "Getragenes eintragen",
-  "description": "Ein geplantes Outfit zählt nach seinem Tag von selbst als getragen. Hier trägst du ein, was du ohne Plan oder statt des Plans getragen hast.",
-  "today": "Heute",
-  "yesterday": "Gestern",
-  "selected": "{count, plural, =0 {Nichts ausgewählt} one {# Teil ausgewählt} other {# Teile ausgewählt}}",
-  "error": "Das hat nicht geklappt. Bitte versuch es noch einmal.",
-  "log": {
-    "open": "Getragenes eintragen",
-    "title": "Getragenes eintragen",
-    "body": "Für einen Tag ohne Plan, oder wenn du etwas anderes getragen hast: Tag und getragene Teile auswählen.",
-    "day": "Tag",
-    "save": "Outfit eintragen",
-    "saved": "Outfit eingetragen"
-  }
+  "selected": "{count, plural, =0 {Nichts ausgewählt} one {# Teil ausgewählt} other {# Teile ausgewählt}}"
 }

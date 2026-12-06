@@ -10,9 +10,14 @@ from app.models.item import ClothingItem, ItemStatus
 from app.models.review import ItemReview
 from app.models.user import User
 from tests.test_tryon import _other_user
+from tests.wear_days_helpers import add_worn_days
 
 
 async def _item(db: AsyncSession, user: User, name: str, **extra) -> ClothingItem:
+    """A piece; wear_count and last_worn_at become that many worn days ending on that day,
+    as wear counts are read from the days (app/services/wear_days.py)."""
+    wears = extra.pop("wear_count", 0)
+    last = extra.pop("last_worn_at", None) or date.today() - timedelta(days=1)
     item = ClothingItem(
         user_id=user.id,
         type=extra.pop("type", "shirt"),
@@ -22,6 +27,8 @@ async def _item(db: AsyncSession, user: User, name: str, **extra) -> ClothingIte
         **extra,
     )
     db.add(item)
+    await db.flush()
+    await add_worn_days(db, user, item, wears, last)
     await db.commit()
     await db.refresh(item)
     return item
@@ -39,8 +46,9 @@ class TestQueue:
         self, client: AsyncClient, db_session: AsyncSession, test_user: User, auth_headers
     ):
         today = date.today()
-        await _item(db_session, test_user, "worn-often", wear_count=9, last_worn_at=today)
-        await _item(db_session, test_user, "worn-once-recent", wear_count=1, last_worn_at=today)
+        yesterday = today - timedelta(days=1)
+        await _item(db_session, test_user, "worn-often", wear_count=9, last_worn_at=yesterday)
+        await _item(db_session, test_user, "worn-once-recent", wear_count=1, last_worn_at=yesterday)
         await _item(
             db_session,
             test_user,

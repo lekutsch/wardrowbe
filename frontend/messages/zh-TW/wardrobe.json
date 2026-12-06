@@ -234,15 +234,9 @@
       "imageReplaced": "圖片已替換",
       "imageRotateError": "旋轉圖片失敗",
       "imageRotated": "圖片已旋轉",
-      "markWashed": "標記為已洗",
       "originalRestoreError": "還原原圖失敗",
       "originalRestored": "原圖已還原",
-      "saveError": "儲存單品失敗",
-      "washError": "標記為已洗失敗",
-      "logWear": "記錄穿著",
-      "wearLogged": "已記錄穿著",
-      "wearLogError": "記錄穿著失敗",
-      "washed": "單品已標記為已洗"
+      "saveError": "儲存單品失敗"
     },
     "brand": "品牌",
     "description": "簡短描述",
@@ -260,8 +254,7 @@
       "description": "這件單品的簡短描述",
       "itemName": "單品名稱",
       "selectColor": "選擇顏色",
-      "subtype": "例如：卡其褲、切爾西",
-      "washIntervalDefault": "預設：{count}"
+      "subtype": "例如：卡其褲、切爾西"
     },
     "primaryColor": "主色",
     "replaceAnalysis": {
@@ -314,31 +307,23 @@
       "daysAgo": "{count} 天前",
       "fitBadge": "{fit} 版型",
       "last6Months": "最近 6 個月",
-      "lastWashed": "上次洗滌：{date}",
       "lastWorn": "上次穿著",
       "lastWornDate": "上次：{date}",
       "monthWears": "{month}：{count, plural, one {穿著 # 次} other {穿著 # 次}}",
-      "needsWashing": "需要洗滌",
       "never": "從未",
       "primaryImage": "主要",
       "timeline": "{count, plural, one {時間軸（# 筆紀錄）} other {時間軸（# 筆紀錄）}}",
       "today": "今天",
       "totalWears": "總穿著次數",
       "usualOccasion": "常見場合",
-      "washHistory": "洗滌紀錄（{count}）",
-      "washIntervalHint": "穿幾次後需要洗滌。留空使用預設值。",
-      "washStatus": "洗滌狀態",
       "wearHistory": "穿著紀錄",
       "wears": "次穿著",
-      "wearsSinceWash": "洗滌後穿著次數：{current}/{max}",
       "wornCount": "{count, plural, one {已穿著 # 次} other {已穿著 # 次}}"
-    },
-    "washInterval": "洗滌間隔"
+    }
   },
   "lightbox": {
     "openInWardrobe": "在衣櫥中開啟"
   },
-  "needsWash": "需要洗滌",
   "neverSuggested": "不推薦",
   "pageSize": "每頁 {count} 件",
   "search": "搜尋單品...",

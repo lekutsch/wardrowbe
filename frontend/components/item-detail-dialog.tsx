@@ -23,7 +23,6 @@ import {
   Undo2,
   ImagePlus,
   Layers,
-  Droplets,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -61,7 +60,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Progress } from '@/components/ui/progress';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -70,7 +68,7 @@ import { ApiError } from '@/lib/api';
 import { useDescribeError } from '@/lib/errors';
 import { usePreferences, useSetItemExcluded } from '@/lib/hooks/use-preferences';
 import { invalidatePrimaryImageQueries } from '@/lib/hooks/cache-invalidation';
-import { useUpdateItem, useDeleteItem, useReanalyzeItem, useRotateImage, useRemoveBackground, useRestoreOriginal, useReplaceItemImage, useLogWear, useLogWash, useWashHistory, useItemWearStats, useItemWearHistory, useAddItemImage, useDeleteItemImage, useSetPrimaryImage, tagProcessingLabel } from '@/lib/hooks/use-items';
+import { useUpdateItem, useDeleteItem, useReanalyzeItem, useRotateImage, useRemoveBackground, useRestoreOriginal, useReplaceItemImage, useItemWearStats, useItemWearHistory, useAddItemImage, useDeleteItemImage, useSetPrimaryImage, tagProcessingLabel } from '@/lib/hooks/use-items';
 import { CLOTHING_SUBTYPES, Item } from '@/lib/types';
 import {
   useClothingTypes,
@@ -120,7 +118,6 @@ interface EditForm {
   notes: string;
   ai_description: string;
   favorite: boolean;
-  wash_interval: number | undefined;
 }
 
 // The sign-in redirect handles these, as in the global error handler.
@@ -140,7 +137,6 @@ function editFormFromItem(item: Item): EditForm {
     notes: item.notes || '',
     ai_description: item.ai_description || '',
     favorite: item.favorite,
-    wash_interval: item.wash_interval ?? undefined,
   };
 }
 
@@ -180,7 +176,6 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
     notes: '',
     ai_description: '',
     favorite: false,
-    wash_interval: undefined,
   });
   const [tagDraft, setTagDraft] = useState<TagDraft>(() =>
     draftFromTags(item?.tags ?? { colors: [], style: [], season: [] }, primaryColorOfItem(item)),
@@ -189,7 +184,6 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
   // item as it is now: tagging can finish while the form is open, and diffing against the fresh
   // item would send its new tags back as clears and resend untouched fields as edits.
   const [editBase, setEditBase] = useState<Item | null>(item);
-  const [showWashHistory, setShowWashHistory] = useState(false);
   const [showSplit, setShowSplit] = useState(false);
   const [showWearHistory, setShowWearHistory] = useState(false);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
@@ -204,9 +198,6 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
   const replaceImageInputRef = useRef<HTMLInputElement>(null);
   const { data: features } = useFeatures();
   const aiUiEnabled = useAiUiEnabled();
-  const logWear = useLogWear();
-  const logWash = useLogWash();
-  const { data: washHistory } = useWashHistory(item?.id || '');
   const { data: wearStats } = useItemWearStats(item?.id || '');
   const { data: wearHistory } = useItemWearHistory(item?.id || '', 20);
   const addImage = useAddItemImage();
@@ -271,7 +262,6 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
       data.ai_description = editForm.ai_description.trim();
     }
     if (editForm.favorite !== before.favorite) data.favorite = editForm.favorite;
-    if (editForm.wash_interval !== before.wash_interval) data.wash_interval = editForm.wash_interval;
     const tagChanges = diffTags(
       base.tags,
       tagDraft,
@@ -291,26 +281,6 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
       console.error('Failed to update item:', error);
       if (isUnauthorized(error)) return;
       toast.error(describeError(error, t('actions.saveError')));
-    }
-  };
-
-  const handleLogWear = async () => {
-    try {
-      await logWear.mutateAsync({ id: item.id });
-      toast.success(t('actions.wearLogged'));
-    } catch (error) {
-      console.error('Failed to log wear:', error);
-      toast.error(t('actions.wearLogError'));
-    }
-  };
-
-  const handleMarkWashed = async () => {
-    try {
-      await logWash.mutateAsync({ id: item.id });
-      toast.success(t('actions.washed'));
-    } catch (error) {
-      console.error('Failed to log wash:', error);
-      toast.error(t('actions.washError'));
     }
   };
 
@@ -894,21 +864,7 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                       rows={3}
                     />
                   </div>
-                  <div className="space-y-2">
-                    <Label>{t('washInterval')} ({t('view.wears')})</Label>
-                    <Input
-                      type="number"
-                      min={1}
-                      max={100}
-                      value={editForm.wash_interval ?? ''}
-                      onChange={(e) => setEditForm({ ...editForm, wash_interval: e.target.value ? parseInt(e.target.value) : undefined })}
-                      placeholder={t('placeholders.washIntervalDefault', { count: item.effective_wash_interval })}
-                    />
-                    <p className="text-xs text-muted-foreground">
-                      {t('view.washIntervalHint')}
-                    </p>
-                  </div>
-                  <ItemTagsEditor
+<ItemTagsEditor
                     draft={tagDraft}
                     onChange={setTagDraft}
                     primaryColor={editForm.primary_color || undefined}
@@ -995,82 +951,6 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                       disabled={setItemExcluded.isPending}
                       onCheckedChange={handleToggleNeverSuggest}
                     />
-                  </div>
-
-                  {/* Wash Status */}
-                  <div className="space-y-2 pt-2 border-t">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2 text-sm font-medium">
-                        <Droplets className={`h-4 w-4 ${item.needs_wash ? 'text-amber-500' : 'text-muted-foreground'}`} />
-                        {t('view.washStatus')}
-                      </div>
-                      <div className="flex flex-wrap justify-end gap-2">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className="h-7 text-xs"
-                          onClick={handleLogWear}
-                          disabled={logWear.isPending}
-                        >
-                          {logWear.isPending ? (
-                            <Loader2 className="h-3 w-3 animate-spin mr-1" />
-                          ) : (
-                            <Shirt className="h-3 w-3 mr-1" />
-                          )}
-                          {t('actions.logWear')}
-                        </Button>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className="h-7 text-xs"
-                          onClick={handleMarkWashed}
-                          disabled={logWash.isPending}
-                        >
-                          {logWash.isPending ? (
-                            <Loader2 className="h-3 w-3 animate-spin mr-1" />
-                          ) : (
-                            <Droplets className="h-3 w-3 mr-1" />
-                          )}
-                          {t('actions.markWashed')}
-                        </Button>
-                      </div>
-                    </div>
-                    <div className="space-y-1.5">
-                      <div className="flex justify-between text-xs text-muted-foreground">
-                        <span>{t('view.wearsSinceWash', { current: item.wears_since_wash, max: item.effective_wash_interval })}</span>
-                        {item.needs_wash && (
-                          <span className="text-amber-500 font-medium">{t('view.needsWashing')}</span>
-                        )}
-                      </div>
-                      <Progress
-                        value={Math.min((item.wears_since_wash / item.effective_wash_interval) * 100, 100)}
-                        className={`h-2 ${item.needs_wash ? '[&>div]:bg-amber-500' : ''}`}
-                      />
-                      {item.last_washed_at && (
-                        <p className="text-xs text-muted-foreground">
-                          {t('view.lastWashed', { date: formatDate(item.last_washed_at, locale) })}
-                        </p>
-                      )}
-                    </div>
-
-                    {/* Wash History */}
-                    {washHistory && washHistory.length > 0 && (
-                      <Collapsible open={showWashHistory} onOpenChange={setShowWashHistory}>
-                        <CollapsibleTrigger className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors">
-                          <ChevronDown className={`h-3 w-3 transition-transform ${showWashHistory ? 'rotate-180' : ''}`} />
-                          {t('view.washHistory', { count: washHistory.length })}
-                        </CollapsibleTrigger>
-                        <CollapsibleContent className="mt-1.5 space-y-1">
-                          {washHistory.map((wash) => (
-                            <div key={wash.id} className="text-xs text-muted-foreground flex items-center gap-2">
-                              <span>{formatDate(wash.washed_at, locale)}</span>
-                              {wash.method && <Badge variant="outline" className="text-[10px] h-4">{wash.method}</Badge>}
-                              {wash.notes && <span className="truncate">{wash.notes}</span>}
-                            </div>
-                          ))}
-                        </CollapsibleContent>
-                      </Collapsible>
-                    )}
                   </div>
 
                   {/* Wear History */}

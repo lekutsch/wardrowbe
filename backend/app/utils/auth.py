@@ -118,9 +118,12 @@ async def get_current_user(
 
     # A planned day that is over counts as worn from the user's next request on, so every
     # view the request reads already shows it.
+    # Wear counts follow the days that are over (app/services/wear_days.py), the same way.
     from app.services.plan_service import settle_past_plans
+    from app.services.wear_days import refresh_wear_stats_safely
 
     await settle_past_plans(db, user)
+    await refresh_wear_stats_safely(db, user)
 
     return user
 

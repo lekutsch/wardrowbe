@@ -14,7 +14,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { OutfitThumbs } from '@/components/wear-check-card';
+import { OutfitThumbs } from '@/components/outfit-thumbs';
 import { useOutfits } from '@/lib/hooks/use-outfits';
 import { useOccasionLabel } from '@/lib/hooks/use-translated-constants';
 import { MAX_PAGE_SIZE } from '@/lib/pagination';
@@ -27,6 +27,7 @@ export function LookPickerDialog({
   onPick,
   busy = false,
   suggestHref,
+  body,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -34,6 +35,8 @@ export function LookPickerDialog({
   busy?: boolean;
   /** Link to a new suggestion for the day, when that day is within the forecast. */
   suggestHref?: string | null;
+  /** What happens with the pick, when it is not "planned for this day". */
+  body?: string;
 }) {
   const t = useTranslations('plans');
   const occasionLabel = useOccasionLabel();
@@ -50,7 +53,7 @@ export function LookPickerDialog({
       <DialogContent className="max-h-dialog grid-cols-1 overflow-y-auto sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{t('picker.title')}</DialogTitle>
-          <DialogDescription>{t('picker.body')}</DialogDescription>
+          <DialogDescription>{body ?? t('picker.body')}</DialogDescription>
         </DialogHeader>
         {suggestHref && (
           <Button variant="outline" asChild>

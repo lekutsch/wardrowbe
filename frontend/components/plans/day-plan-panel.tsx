@@ -4,11 +4,14 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { addDays } from 'date-fns';
 import {
+  BookHeart,
   CalendarDays,
   Droplets,
   History,
+  Loader2,
   Repeat,
   Shirt,
+  Shapes,
   Sparkles,
   Trash2,
   Umbrella,
@@ -17,20 +20,43 @@ import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
 import { OutfitTagBadge } from '@/components/outfits/outfit-tag-badge';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { LookPickerDialog } from '@/components/plans/look-picker-dialog';
+import { PiecesDialog } from '@/components/plans/pieces-dialog';
 import { PlanDaySheet } from '@/components/plans/plan-day-sheet';
-import { OutfitThumbs } from '@/components/wear-check-card';
+import { DayTakenView, useDayConflict, usePlanDayLabel } from '@/components/plans/day-taken';
+import { OutfitThumbs } from '@/components/outfit-thumbs';
 import { useDescribeError } from '@/lib/errors';
 import { useAiUiEnabled } from '@/lib/hooks/use-features';
 import {
   type Plan,
   SUGGEST_DAYS_AHEAD,
+  WEAR_DAYS_BACK,
   useCreatePlan,
   useDayOutfits,
   useDeletePlan,
+  useUnwearDay,
   useUpdatePlan,
+  useWearLookOnDay,
+  useWearPiecesOnDay,
 } from '@/lib/hooks/use-plans';
 import { usePreferences } from '@/lib/hooks/use-preferences';
 import { useOccasionLabel, useWeatherConditionLabel } from '@/lib/hooks/use-translated-constants';
@@ -105,24 +131,208 @@ function OutfitLine({ outfit, href }: { outfit: Outfit; href: string }) {
   );
 }
 
-function PlanActions({ plan, isPast }: { plan: Plan; isPast: boolean }) {
+/** Link to the studio that saves a new look and plans it for this day. */
+export function studioHrefForDay(day: string) {
+  return `/dashboard/outfits/new?day=${day}`;
+}
+
+type Way = 'lookbook' | 'pieces';
+
+/**
+ * Every way to put an outfit on a day, in one place, so the calendar, the dashboard and the
+ * history page all offer the same and follow the same rules:
+ *
+ * - A day from today on is planned: a Lookbook look, a new look made in the studio
+ *   ("own selection", saved to the Lookbook and planned), or an AI suggestion for that day.
+ * - A day that is over is filled in as worn: a Lookbook look, or the pieces picked by hand.
+ * - A day holds one outfit: a taken day asks Cancel / Replace (PLAN_DAY_TAKEN), whichever way.
+ */
+function useDayFill(day: string, plan: Plan | null) {
   const t = useTranslations('plans');
   const describeError = useDescribeError();
+  const today = useUserToday()();
   const suggestHref = useSuggestHref();
+  const dayLabel = usePlanDayLabel();
+  const create = useCreatePlan();
   const update = useUpdatePlan();
-  const remove = useDeletePlan();
-  const [moveOpen, setMoveOpen] = useState(false);
-  const [swapOpen, setSwapOpen] = useState(false);
+  const wearLook = useWearLookOnDay();
+  const wearPieces = useWearPiecesOnDay();
+  const { conflict, catchTaken, clear } = useDayConflict();
+  const [way, setWay] = useState<Way | null>(null);
+  const [retry, setRetry] = useState<(() => Promise<void>) | null>(null);
 
-  const swap = async (outfit: Outfit) => {
+  const plannable = day >= today;
+  const oldest = formatDateKey(addDays(parseDateString(today), -WEAR_DAYS_BACK));
+  const fillable = plannable || day >= oldest;
+  const busy = create.isPending || update.isPending || wearLook.isPending || wearPieces.isPending;
+
+  const run = async (action: (replace: boolean) => Promise<unknown>, done: string) => {
     try {
-      await update.mutateAsync({ planId: plan.id, outfit_id: outfit.id });
-      toast.success(t('swapped'));
-      setSwapOpen(false);
+      await action(false);
+      toast.success(done);
+      setWay(null);
     } catch (err) {
+      if (await catchTaken(err, day)) {
+        setRetry(() => async () => {
+          try {
+            await action(true);
+            toast.success(done);
+            clear();
+            setWay(null);
+          } catch (again) {
+            toast.error(describeError(again, t('error')));
+          }
+        });
+        return;
+      }
       toast.error(describeError(err, t('error')));
     }
   };
+
+  const pickLook = (outfit: Outfit) =>
+    run(
+      (replace) =>
+        plannable
+          ? plan
+            ? update.mutateAsync({ planId: plan.id, outfit_id: outfit.id })
+            : create.mutateAsync({ outfit_id: outfit.id, day, replace })
+          : wearLook.mutateAsync({ outfit_id: outfit.id, day, replace }),
+      plannable ? (plan ? t('swapped') : t('planned', { day: dayLabel(day) })) : t('filledIn')
+    );
+
+  const pickPieces = (items: string[]) =>
+    run(
+      (replace) => wearPieces.mutateAsync({ day, items, replace }),
+      t('filledIn')
+    );
+
+  const dialogs = (
+    <>
+      {way === 'lookbook' && !conflict && (
+        <LookPickerDialog
+          open
+          onOpenChange={(o) => !o && setWay(null)}
+          onPick={pickLook}
+          busy={busy}
+          body={plannable ? undefined : t('picker.bodyWorn')}
+        />
+      )}
+      {way === 'pieces' && !conflict && (
+        <PiecesDialog
+          open
+          onOpenChange={(o) => !o && setWay(null)}
+          title={t('pieces.title')}
+          description={t('pieces.body', { day: dayLabel(day) })}
+          confirmLabel={t('pieces.save')}
+          busy={busy}
+          onConfirm={pickPieces}
+        />
+      )}
+      <Dialog open={!!conflict} onOpenChange={(o) => !o && !busy && clear()}>
+        <DialogContent className="max-h-dialog grid-cols-1 overflow-y-auto sm:max-w-md">
+          {conflict && (
+            <DayTakenView
+              conflict={conflict}
+              busy={busy}
+              onCancel={() => {
+                clear();
+                setWay(null);
+              }}
+              onReplace={() => retry?.()}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+
+  return {
+    plannable,
+    fillable,
+    suggest: plannable ? suggestHref(day) : null,
+    studio: plannable ? studioHrefForDay(day) : null,
+    openLookbook: () => setWay('lookbook'),
+    openPieces: () => setWay('pieces'),
+    dialogs,
+  };
+}
+
+/** The ways onto a day as buttons: AI suggestion, Lookbook, own selection. */
+function FillButtons({ fill, onChoose }: { fill: ReturnType<typeof useDayFill>; onChoose?: () => void }) {
+  const t = useTranslations('plans');
+  return (
+    <div className="flex flex-wrap gap-2" data-testid="day-fill-ways">
+      {fill.suggest && (
+        <Button size="sm" asChild>
+          <Link href={fill.suggest} onClick={onChoose}>
+            <Sparkles className="mr-1.5 h-4 w-4" aria-hidden="true" />
+            {t('actions.suggest')}
+          </Link>
+        </Button>
+      )}
+      <Button
+        size="sm"
+        variant="outline"
+        onClick={() => {
+          onChoose?.();
+          fill.openLookbook();
+        }}
+      >
+        <BookHeart className="mr-1.5 h-4 w-4" aria-hidden="true" />
+        {t('actions.fromLookbook')}
+      </Button>
+      {fill.studio ? (
+        <Button size="sm" variant="outline" asChild>
+          <Link href={fill.studio} onClick={onChoose}>
+            <Shapes className="mr-1.5 h-4 w-4" aria-hidden="true" />
+            {t('actions.ownSelection')}
+          </Link>
+        </Button>
+      ) : (
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => {
+            onChoose?.();
+            fill.openPieces();
+          }}
+        >
+          <Shapes className="mr-1.5 h-4 w-4" aria-hidden="true" />
+          {t('actions.ownSelection')}
+        </Button>
+      )}
+    </div>
+  );
+}
+
+/** "Swap": the same ways as for an empty day, in a small dialog. */
+function SwapButton({ fill }: { fill: ReturnType<typeof useDayFill> }) {
+  const t = useTranslations('plans');
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button size="sm" variant="outline" onClick={() => setOpen(true)}>
+        <Repeat className="mr-1.5 h-4 w-4" aria-hidden="true" />
+        {t('actions.swap')}
+      </Button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="max-h-dialog grid-cols-1 overflow-y-auto sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{t('swap.title')}</DialogTitle>
+            <DialogDescription>{t('swap.body')}</DialogDescription>
+          </DialogHeader>
+          <FillButtons fill={fill} onChoose={() => setOpen(false)} />
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
+function PlanActions({ plan, fill }: { plan: Plan; fill: ReturnType<typeof useDayFill> }) {
+  const t = useTranslations('plans');
+  const describeError = useDescribeError();
+  const remove = useDeletePlan();
+  const [moveOpen, setMoveOpen] = useState(false);
 
   const unplan = async () => {
     try {
@@ -135,18 +345,11 @@ function PlanActions({ plan, isPast }: { plan: Plan; isPast: boolean }) {
 
   return (
     <div className="flex flex-wrap gap-2">
-      {!isPast && (
-        <>
-          <Button size="sm" variant="outline" onClick={() => setMoveOpen(true)}>
-            <CalendarDays className="mr-1.5 h-4 w-4" aria-hidden="true" />
-            {t('actions.move')}
-          </Button>
-          <Button size="sm" variant="outline" onClick={() => setSwapOpen(true)}>
-            <Repeat className="mr-1.5 h-4 w-4" aria-hidden="true" />
-            {t('actions.swap')}
-          </Button>
-        </>
-      )}
+      <Button size="sm" variant="outline" onClick={() => setMoveOpen(true)}>
+        <CalendarDays className="mr-1.5 h-4 w-4" aria-hidden="true" />
+        {t('actions.move')}
+      </Button>
+      <SwapButton fill={fill} />
       <Button
         size="sm"
         variant="ghost"
@@ -166,23 +369,68 @@ function PlanActions({ plan, isPast }: { plan: Plan; isPast: boolean }) {
           initialDay={plan.day}
         />
       )}
-      {swapOpen && (
-        <LookPickerDialog
-          open
-          onOpenChange={setSwapOpen}
-          onPick={swap}
-          busy={update.isPending}
-          suggestHref={suggestHref(plan.day)}
-        />
-      )}
+    </div>
+  );
+}
+
+function WornActions({ day, fill }: { day: string; fill: ReturnType<typeof useDayFill> }) {
+  const t = useTranslations('plans');
+  const describeError = useDescribeError();
+  const dayLabel = usePlanDayLabel();
+  const unwear = useUnwearDay();
+  const [confirmOpen, setConfirmOpen] = useState(false);
+
+  const empty = async () => {
+    try {
+      await unwear.mutateAsync(day);
+      toast.success(t('emptied'));
+      setConfirmOpen(false);
+    } catch (err) {
+      toast.error(describeError(err, t('error')));
+    }
+  };
+
+  return (
+    <div className="flex flex-wrap gap-2">
+      {fill.fillable && <SwapButton fill={fill} />}
+      <Button
+        size="sm"
+        variant="ghost"
+        className="text-muted-foreground"
+        onClick={() => setConfirmOpen(true)}
+      >
+        <Trash2 className="mr-1.5 h-4 w-4" aria-hidden="true" />
+        {t('actions.remove')}
+      </Button>
+      <AlertDialog open={confirmOpen} onOpenChange={(o) => !unwear.isPending && setConfirmOpen(o)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t('emptyDay.title', { day: dayLabel(day) })}</AlertDialogTitle>
+            <AlertDialogDescription>{t('emptyDay.body')}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={unwear.isPending}>{t('taken.cancel')}</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={unwear.isPending}
+              onClick={(e) => {
+                e.preventDefault();
+                empty();
+              }}
+            >
+              {unwear.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
+              {t('emptyDay.confirm')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
 
 /**
- * One day's outfit: what was worn, or the plan with its actions, or a way to plan one.
- * Used for "Outfit of the day" and "for tomorrow" on the dashboard and for the selected day
- * in the calendars, so a day reads and works the same everywhere.
+ * One day's outfit: what was worn, or the plan, or the ways to put an outfit on the day.
+ * Used for "Outfit of the day" and "for tomorrow" on the dashboard, the calendar tab and the
+ * history page, so a day reads and works the same everywhere.
  */
 export function DayPlanPanel({
   day,
@@ -195,31 +443,14 @@ export function DayPlanPanel({
   title?: string;
   forecast?: DayWeather | null;
   emptyHint?: boolean;
-  /** The calendars list worn outfits as cards already. */
+  /** The history page lists worn outfits as cards already. */
   showWorn?: boolean;
 }) {
   const t = useTranslations('plans');
-  const describeError = useDescribeError();
-  const today = useUserToday()();
-  const suggestHref = useSuggestHref();
   const { data, isLoading } = useDayOutfits(day);
-  const create = useCreatePlan();
-  const [pickOpen, setPickOpen] = useState(false);
-  // A plan counts as worn once its day is over (the server turns it into a wear record).
-  const isPast = day < today;
-
-  const pick = async (outfit: Outfit) => {
-    try {
-      await create.mutateAsync({ outfit_id: outfit.id, day });
-      toast.success(t('plannedShort'));
-      setPickOpen(false);
-    } catch (err) {
-      toast.error(describeError(err, t('error')));
-    }
-  };
-
   const plan = data?.plan ?? null;
   const worn = data?.worn ?? [];
+  const fill = useDayFill(day, plan);
 
   return (
     <div className="space-y-3" data-testid={`day-plan-${day}`}>
@@ -232,15 +463,17 @@ export function DayPlanPanel({
       {isLoading ? (
         <Skeleton className="h-12 w-full" />
       ) : worn.length > 0 ? (
-        !showWorn ? null : <div className="space-y-2">
-          {worn.map((outfit) => (
-            <div key={outfit.id} className="flex items-center justify-between gap-2">
-              <OutfitLine outfit={outfit} href={`/dashboard/outfits/${outfit.id}`} />
-              <span className="shrink-0">
-                <OutfitTagBadge tag="worn" />
-              </span>
-            </div>
-          ))}
+        <div className="space-y-3">
+          {showWorn &&
+            worn.map((outfit) => (
+              <div key={outfit.id} className="flex items-center justify-between gap-2">
+                <OutfitLine outfit={outfit} href={`/dashboard/outfits/${outfit.id}`} />
+                <span className="shrink-0">
+                  <OutfitTagBadge tag="worn" />
+                </span>
+              </div>
+            ))}
+          <WornActions day={day} fill={fill} />
         </div>
       ) : plan ? (
         <div className="space-y-3">
@@ -253,52 +486,28 @@ export function DayPlanPanel({
           {plan.outfit.items.length === 0 && (
             <p className="text-sm text-destructive">{t('emptyLook')}</p>
           )}
-          <PlanActions plan={plan} isPast={isPast} />
+          <PlanActions plan={plan} fill={fill} />
         </div>
-      ) : isPast ? (
-        emptyHint ? <p className="text-sm text-muted-foreground">{t('nothingThatDay')}</p> : null
       ) : (
         <div className="space-y-2">
-          <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
-            <Shirt className="h-4 w-4" aria-hidden="true" />
-            {t('nothingPlanned')}
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {suggestHref(day) && (
-              <Button size="sm" asChild>
-                <Link href={suggestHref(day) ?? '#'}>
-                  <Sparkles className="mr-1.5 h-4 w-4" aria-hidden="true" />
-                  {t('actions.suggest')}
-                </Link>
-              </Button>
-            )}
-            <Button size="sm" variant="outline" onClick={() => setPickOpen(true)}>
-              {t('actions.fromLookbook')}
-            </Button>
-          </div>
+          {(emptyHint || fill.plannable) && (
+            <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+              <Shirt className="h-4 w-4" aria-hidden="true" />
+              {fill.plannable ? t('nothingPlanned') : t('nothingThatDay')}
+            </p>
+          )}
+          {fill.fillable && <FillButtons fill={fill} />}
         </div>
       )}
-      {pickOpen && (
-        <LookPickerDialog
-          open
-          onOpenChange={setPickOpen}
-          onPick={pick}
-          busy={create.isPending}
-          suggestHref={suggestHref(day)}
-        />
-      )}
+      {fill.dialogs}
     </div>
   );
 }
 
-/** The plan part of a calendar day: the plan with its actions, or a way to plan a coming day.
- * Renders nothing for a past day without a plan, or a day already worn (its cards show it). */
+/** The plan part of a history day: the day panel, without repeating the worn cards. */
 export function CalendarDayPlan({ day }: { day: string }) {
-  const today = useUserToday()();
   const { data } = useDayOutfits(day);
   if (!data) return null;
-  const show = !!data.plan || (day >= today && data.worn.length === 0);
-  if (!show) return null;
   return (
     <div className="rounded-lg border p-4" data-testid="calendar-day-plan">
       <DayPlanPanel day={day} showWorn={false} emptyHint={false} />

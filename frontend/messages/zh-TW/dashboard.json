@@ -1,10 +1,4 @@
 {
-  "familyFeed": {
-    "browse": "瀏覽家庭穿搭",
-    "description": "查看家人的穿搭並評分",
-    "memberCount": "{count, plural, one {{name} 中有 {count} 位成員} other {{name} 中有 {count} 位成員}}",
-    "title": "家庭穿搭"
-  },
   "insights": {
     "empty": "新增更多單品並產生穿搭以查看個人化洞察！",
     "title": "洞察"

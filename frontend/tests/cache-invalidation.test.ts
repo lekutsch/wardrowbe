@@ -5,8 +5,6 @@ import React from 'react'
 import {
   useAddItemImage,
   useDeleteItemImage,
-  useLogWash,
-  useLogWear,
   useRemoveBackground,
   useReplaceItemImage,
   useRestoreOriginal,
@@ -22,8 +20,14 @@ import {
   useSubmitFeedback,
 } from '@/lib/hooks/use-outfits'
 import { useCreateStudioOutfit, useCreateWoreInstead, useWearToday } from '@/lib/hooks/use-studio'
-import { useLogWorn } from '@/lib/hooks/use-wear-check'
-import { useCreatePlan, useDeletePlan, useUpdatePlan } from '@/lib/hooks/use-plans'
+import {
+  useCreatePlan,
+  useDeletePlan,
+  useUnwearDay,
+  useUpdatePlan,
+  useWearLookOnDay,
+  useWearPiecesOnDay,
+} from '@/lib/hooks/use-plans'
 import { useReviewDecision, useRestoreItem, useUndoReview } from '@/lib/hooks/use-review'
 
 vi.mock('@/lib/api', async (importOriginal) => ({
@@ -60,7 +64,6 @@ const OUTFIT_LISTS = [
   ['outfit-group'],
   ['plans'],
 ]
-const ITEM_WEAR = [['items'], ['item', 'i1'], ['wear-stats', 'i1'], ['wear-history', 'i1']]
 const EVERY_ITEM_WEAR = [['items'], ['item'], ['wear-stats'], ['wear-history']]
 const OUTFIT_AND_LISTS = [
   ['outfits'],
@@ -81,7 +84,6 @@ describe('mutation cache invalidation', () => {
 
   it.each([
     ['useUpdateItem', () => invalidatedKeys(useUpdateItem, { id: 'i1', data: {} }), ITEM_ONLY],
-    ['useLogWear', () => invalidatedKeys(useLogWear, { id: 'i1' }), ITEM_WEAR],
     ['useAddItemImage', () => invalidatedKeys(useAddItemImage, { itemId: 'i1', file }), ITEM_ONLY],
     [
       'useDeleteItemImage',
@@ -92,11 +94,6 @@ describe('mutation cache invalidation', () => {
       'useSetPrimaryImage',
       () => invalidatedKeys(useSetPrimaryImage, { itemId: 'i1', imageId: 'm1' }),
       ITEM_AND_OUTFITS,
-    ],
-    [
-      'useLogWash',
-      () => invalidatedKeys(useLogWash, { id: 'i1' }),
-      [['items'], ['item', 'i1'], ['wash-history', 'i1']],
     ],
     [
       'useRemoveBackground',
@@ -154,11 +151,6 @@ describe('mutation cache invalidation', () => {
         ...EVERY_ITEM_WEAR,
       ],
     ],
-    [
-      'useWearToday',
-      () => invalidatedKeys(() => useWearToday('o1'), {}),
-      [['outfits'], ['calendarOutfits'], ...EVERY_ITEM_WEAR],
-    ],
     ['useDeleteOutfit', () => invalidatedKeys(useDeleteOutfit, 'o1'), OUTFIT_LISTS],
     [
       'useBulkDeleteOutfits',
@@ -178,7 +170,10 @@ describe('mutation cache invalidation', () => {
     ],
     ['useUpdatePlan', () => invalidatedKeys(useUpdatePlan, { planId: 'p1', day: '2026-12-09' })],
     ['useDeletePlan', () => invalidatedKeys(useDeletePlan, 'p1')],
-    ['useLogWorn', () => invalidatedKeys(useLogWorn, { worn_on: '2026-12-05', items: ['i1'] })],
+    ['useWearPiecesOnDay', () => invalidatedKeys(useWearPiecesOnDay, { day: '2026-12-05', items: ['i1'] })],
+    ['useWearLookOnDay', () => invalidatedKeys(useWearLookOnDay, { outfit_id: 'o1', day: '2026-12-05' })],
+    ['useUnwearDay', () => invalidatedKeys(useUnwearDay, '2026-12-05')],
+    ['useWearToday', () => invalidatedKeys(() => useWearToday('o1'), {})],
   ])('%s refreshes every view of outfits and wears', async (_name, run) => {
     const keys = await run()
     for (const key of [...OUTFIT_LISTS, ...EVERY_ITEM_WEAR, ['gap-report']]) {

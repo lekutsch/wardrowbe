@@ -234,15 +234,9 @@
       "imageReplaced": "Image replaced",
       "imageRotateError": "Failed to rotate image",
       "imageRotated": "Image rotated",
-      "markWashed": "Mark Washed",
       "originalRestoreError": "Failed to restore original image",
       "originalRestored": "Original image restored",
-      "saveError": "Failed to save item",
-      "washError": "Failed to mark as washed",
-      "logWear": "Log wear",
-      "wearLogged": "Wear logged",
-      "wearLogError": "Failed to log wear",
-      "washed": "Item marked as washed"
+      "saveError": "Failed to save item"
     },
     "brand": "Brand",
     "description": "Short description",
@@ -260,8 +254,7 @@
       "description": "A short description of this piece",
       "itemName": "Item name",
       "selectColor": "Select color",
-      "subtype": "e.g. chinos, chelsea",
-      "washIntervalDefault": "Default: {count}"
+      "subtype": "e.g. chinos, chelsea"
     },
     "primaryColor": "Primary Color",
     "replaceAnalysis": {
@@ -314,31 +307,23 @@
       "daysAgo": "{count}d ago",
       "fitBadge": "{fit} fit",
       "last6Months": "Last 6 months",
-      "lastWashed": "Last washed: {date}",
       "lastWorn": "Last worn",
       "lastWornDate": "Last: {date}",
       "monthWears": "{month}: {count, plural, one {# wear} other {# wears}}",
-      "needsWashing": "Needs washing",
       "never": "Never",
       "primaryImage": "Primary",
       "timeline": "{count, plural, one {Timeline (# event)} other {Timeline (# events)}}",
       "today": "Today",
       "totalWears": "Total wears",
       "usualOccasion": "Usual occasion",
-      "washHistory": "Wash history ({count})",
-      "washIntervalHint": "Number of wears before this item needs washing. Leave blank for default.",
-      "washStatus": "Wash Status",
       "wearHistory": "Wear History",
       "wears": "wears",
-      "wearsSinceWash": "Wears since wash: {current}/{max}",
       "wornCount": "{count, plural, one {Worn # time} other {Worn # times}}"
-    },
-    "washInterval": "Wash Interval"
+    }
   },
   "lightbox": {
     "openInWardrobe": "Open in Wardrobe"
   },
-  "needsWash": "Needs wash",
   "neverSuggested": "Never suggested",
   "pageSize": "{count} per page",
   "search": "Search items...",

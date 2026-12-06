@@ -234,15 +234,9 @@
       "imageReplaced": "Image remplacée",
       "imageRotateError": "Échec de la rotation de l'image",
       "imageRotated": "Image pivotée",
-      "markWashed": "Marquer comme lavé",
       "originalRestoreError": "Échec de la restauration de l'image originale",
       "originalRestored": "Image originale restaurée",
-      "saveError": "Échec de l'enregistrement de l'article",
-      "washError": "Échec du marquage comme lavé",
-      "logWear": "Noter un port",
-      "wearLogged": "Port enregistré",
-      "wearLogError": "Échec de l'enregistrement du port",
-      "washed": "Article marqué comme lavé"
+      "saveError": "Échec de l'enregistrement de l'article"
     },
     "brand": "Marque",
     "description": "Description courte",
@@ -260,8 +254,7 @@
       "description": "Une courte description de cette pièce",
       "itemName": "Nom de l'article",
       "selectColor": "Sélectionner une couleur",
-      "subtype": "ex. chino, chelsea",
-      "washIntervalDefault": "Par défaut : {count}"
+      "subtype": "ex. chino, chelsea"
     },
     "primaryColor": "Couleur principale",
     "replaceAnalysis": {
@@ -314,31 +307,23 @@
       "daysAgo": "il y a {count} j",
       "fitBadge": "Coupe {fit}",
       "last6Months": "6 derniers mois",
-      "lastWashed": "Dernier lavage : {date}",
       "lastWorn": "Dernier porté",
       "lastWornDate": "Dernier : {date}",
       "monthWears": "{month} : {count, plural, one {# port} other {# ports}}",
-      "needsWashing": "À laver",
       "never": "Jamais",
       "primaryImage": "Principal",
       "timeline": "{count, plural, one {Chronologie (# événement)} other {Chronologie (# événements)}}",
       "today": "Aujourd'hui",
       "totalWears": "Total des portés",
       "usualOccasion": "Occasion habituelle",
-      "washHistory": "Historique de lavage ({count})",
-      "washIntervalHint": "Nombre de portés avant que cet article ait besoin d'être lavé. Laissez vide pour la valeur par défaut.",
-      "washStatus": "Statut de lavage",
       "wearHistory": "Historique des portés",
       "wears": "ports",
-      "wearsSinceWash": "Ports depuis le lavage : {current}/{max}",
       "wornCount": "{count, plural, one {Porté # fois} other {Porté # fois}}"
-    },
-    "washInterval": "Intervalle de lavage"
+    }
   },
   "lightbox": {
     "openInWardrobe": "Ouvrir dans la garde-robe"
   },
-  "needsWash": "À laver",
   "neverSuggested": "Jamais suggéré",
   "pageSize": "{count} par page",
   "search": "Rechercher des articles...",

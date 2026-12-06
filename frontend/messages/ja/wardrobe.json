@@ -234,15 +234,9 @@
       "imageReplaced": "画像を置き換えました",
       "imageRotateError": "画像の回転に失敗しました",
       "imageRotated": "画像を回転しました",
-      "markWashed": "洗濯済みにする",
       "originalRestoreError": "元の画像の復元に失敗しました",
       "originalRestored": "元の画像を復元しました",
-      "saveError": "アイテムの保存に失敗しました",
-      "washError": "洗濯済みマークに失敗しました",
-      "logWear": "着用を記録",
-      "wearLogged": "着用を記録しました",
-      "wearLogError": "着用の記録に失敗しました",
-      "washed": "洗濯済みにしました"
+      "saveError": "アイテムの保存に失敗しました"
     },
     "brand": "ブランド",
     "description": "短い説明",
@@ -260,8 +254,7 @@
       "description": "このアイテムの短い説明",
       "itemName": "アイテム名",
       "selectColor": "色を選択",
-      "subtype": "例：チノパン、チェルシー",
-      "washIntervalDefault": "デフォルト：{count}"
+      "subtype": "例：チノパン、チェルシー"
     },
     "primaryColor": "メインカラー",
     "replaceAnalysis": {
@@ -314,31 +307,23 @@
       "daysAgo": "{count}日前",
       "fitBadge": "{fit}フィット",
       "last6Months": "過去6ヶ月",
-      "lastWashed": "最後の洗濯：{date}",
       "lastWorn": "最後の着用",
       "lastWornDate": "最終：{date}",
       "monthWears": "{month}：{count, plural, one {# 回着用} other {# 回着用}}",
-      "needsWashing": "洗濯が必要",
       "never": "なし",
       "primaryImage": "メイン",
       "timeline": "{count, plural, one {タイムライン（# 件）} other {タイムライン（# 件）}}",
       "today": "今日",
       "totalWears": "総着用回数",
       "usualOccasion": "よく着るシーン",
-      "washHistory": "洗濯履歴（{count}）",
-      "washIntervalHint": "洗濯が必要になるまでの着用回数。空欄でデフォルト値。",
-      "washStatus": "洗濯ステータス",
       "wearHistory": "着用履歴",
       "wears": "着用回数",
-      "wearsSinceWash": "洗濯後の着用：{current}/{max}",
       "wornCount": "{count, plural, one {# 回着用} other {# 回着用}}"
-    },
-    "washInterval": "洗濯間隔"
+    }
   },
   "lightbox": {
     "openInWardrobe": "ワードローブで開く"
   },
-  "needsWash": "洗濯が必要",
   "neverSuggested": "提案しない",
   "pageSize": "{count} 件/ページ",
   "search": "アイテムを検索...",

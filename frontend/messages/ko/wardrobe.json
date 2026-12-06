@@ -234,15 +234,9 @@
       "imageReplaced": "이미지가 교체되었어요",
       "imageRotateError": "이미지 회전 실패",
       "imageRotated": "이미지가 회전되었어요",
-      "markWashed": "세탁 완료 표시",
       "originalRestoreError": "원본 이미지 복원 실패",
       "originalRestored": "원본 이미지가 복원되었어요",
-      "saveError": "아이템 저장 실패",
-      "washError": "세탁 완료 표시 실패",
-      "logWear": "착용 기록",
-      "wearLogged": "착용을 기록했어요",
-      "wearLogError": "착용 기록 실패",
-      "washed": "세탁 완료로 표시되었어요"
+      "saveError": "아이템 저장 실패"
     },
     "brand": "브랜드",
     "description": "짧은 설명",
@@ -260,8 +254,7 @@
       "description": "이 아이템에 대한 짧은 설명",
       "itemName": "아이템 이름",
       "selectColor": "색상 선택",
-      "subtype": "예: 치노, 첼시",
-      "washIntervalDefault": "기본값: {count}"
+      "subtype": "예: 치노, 첼시"
     },
     "primaryColor": "메인 색상",
     "replaceAnalysis": {
@@ -314,31 +307,23 @@
       "daysAgo": "{count}일 전",
       "fitBadge": "{fit} 핏",
       "last6Months": "최근 6개월",
-      "lastWashed": "마지막 세탁: {date}",
       "lastWorn": "마지막 착용",
       "lastWornDate": "마지막: {date}",
       "monthWears": "{month}: {count, plural, other {#회 착용}}",
-      "needsWashing": "세탁 필요",
       "never": "없음",
       "primaryImage": "대표",
       "timeline": "{count, plural, other {타임라인 (#건)}}",
       "today": "오늘",
       "totalWears": "총 착용 횟수",
       "usualOccasion": "주요 상황",
-      "washHistory": "세탁 기록 ({count})",
-      "washIntervalHint": "세탁이 필요한 착용 횟수예요. 비워두면 기본값이 적용돼요.",
-      "washStatus": "세탁 상태",
       "wearHistory": "착용 기록",
       "wears": "착용 횟수",
-      "wearsSinceWash": "세탁 후 착용: {current}/{max}",
       "wornCount": "{count, plural, other {#회 착용}}"
-    },
-    "washInterval": "세탁 주기"
+    }
   },
   "lightbox": {
     "openInWardrobe": "옷장에서 열기"
   },
-  "needsWash": "세탁 필요",
   "neverSuggested": "추천 제외",
   "pageSize": "페이지당 {count}개",
   "search": "아이템 검색...",

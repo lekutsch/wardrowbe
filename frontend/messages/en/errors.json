@@ -176,7 +176,7 @@
   "WEAR_CHECK_ANSWERED": "This outfit was already answered.",
   "WEAR_CHECK_ITEMS_REQUIRED": "Pick what you wore instead.",
   "WEAR_DATE_IN_FUTURE": "A day that hasn't come yet can be planned, but not marked as worn.",
-  "WEAR_LOG_DATE_OUT_OF_RANGE": "You can log today or one of the five days before.",
+  "WEAR_LOG_DATE_OUT_OF_RANGE": "This day is too long ago. Days can be filled in up to a year back.",
   "WEATHER_UNAVAILABLE": "We couldn't get the weather. Try again, or enter the weather yourself.",
   "default": "Something went wrong. Please try again.",
   "pageLoad": {

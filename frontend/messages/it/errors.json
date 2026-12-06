@@ -176,7 +176,7 @@
   "WEAR_CHECK_ANSWERED": "Hai già risposto per questo outfit.",
   "WEAR_CHECK_ITEMS_REQUIRED": "Scegli cosa hai indossato al suo posto.",
   "WEAR_DATE_IN_FUTURE": "Un giorno futuro si può pianificare, ma non segnare come indossato.",
-  "WEAR_LOG_DATE_OUT_OF_RANGE": "Puoi registrare oggi o uno dei cinque giorni precedenti.",
+  "WEAR_LOG_DATE_OUT_OF_RANGE": "Questo giorno è troppo lontano. Puoi compilare i giorni fino a un anno fa.",
   "WEATHER_UNAVAILABLE": "Non siamo riusciti a ottenere il meteo. Riprova o inserisci il meteo a mano.",
   "default": "Qualcosa è andato storto. Riprova.",
   "pageLoad": {

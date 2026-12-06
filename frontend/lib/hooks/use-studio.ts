@@ -5,7 +5,8 @@ import { api } from '@/lib/api';
 import { useSetTokenIfAvailable } from '@/lib/hooks/use-session-token';
 import type { Outfit } from '@/lib/hooks/use-outfits';
 import { queryKeys } from '@/lib/hooks/query-keys';
-import { invalidateEveryItemWearCache } from '@/lib/hooks/cache-invalidation';
+import { invalidateEveryItemWearCache, invalidateOutfitCaches } from '@/lib/hooks/cache-invalidation';
+import { gapReportKey } from '@/lib/hooks/use-gap-report';
 
 export interface StudioCreatePayload {
   items: string[];
@@ -72,11 +73,12 @@ export function useWearToday(templateId: string) {
   const qc = useQueryClient();
   useSetTokenIfAvailable();
   return useMutation({
-    mutationFn: (payload: { scheduled_for?: string | null }) =>
+    mutationFn: (payload: { scheduled_for?: string | null; replace?: boolean }) =>
       api.post<Outfit>(`/outfits/${templateId}/wear-today`, payload),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: queryKeys.outfits.all });
-      qc.invalidateQueries({ queryKey: queryKeys.calendarOutfits.all });
+      // The day's calendar entry, plans, analytics and gap report follow the new wear.
+      invalidateOutfitCaches(qc);
+      qc.invalidateQueries({ queryKey: gapReportKey });
       invalidateEveryItemWearCache(qc);
     },
   });

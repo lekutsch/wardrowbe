@@ -22,7 +22,6 @@ from app.schemas.item import (
     ItemResponse,
     ItemTags,
     ItemUpdate,
-    LogWearRequest,
 )
 from app.schemas.user import (
     SessionUser,
@@ -45,7 +44,6 @@ __all__ = [
     "ItemResponse",
     "ItemTags",
     "ItemUpdate",
-    "LogWearRequest",
     "FamilyCreate",
     "FamilyCreateResponse",
     "FamilyMember",

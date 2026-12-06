@@ -51,6 +51,10 @@ export default function StudioEditorPage() {
   const searchParams = useSearchParams();
   const editId = searchParams.get('edit') || undefined;
   const isEditMode = !!editId;
+  // Opened from a calendar day ("Own selection"): "Save & plan" plans the new look for that day
+  // and leads back to it. The day sheet still checks the day (one outfit per day).
+  const askedDay = searchParams.get('day');
+  const forDay = !isEditMode && askedDay && /^\d{4}-\d{2}-\d{2}$/.test(askedDay) ? askedDay : null;
 
   const [state, dispatch] = useReducer(studioReducer, INITIAL_STUDIO_STATE);
   const [draftPrompted, setDraftPrompted] = useState(false);
@@ -333,7 +337,11 @@ export default function StudioEditorPage() {
     );
   }
 
-  const cancelHref = isEditMode && editId ? `/dashboard/outfits/${editId}` : '/dashboard/outfits';
+  const cancelHref = isEditMode && editId
+    ? `/dashboard/outfits/${editId}`
+    : forDay
+      ? `/dashboard/calendar?day=${forDay}`
+      : '/dashboard/outfits';
 
   return (
     <div className="flex flex-col h-full">
@@ -344,7 +352,10 @@ export default function StudioEditorPage() {
             if (!open) router.push(`/dashboard/outfits/${planOutfit.id}`);
           }}
           outfit={planOutfit}
-          onPlanned={() => router.push(`/dashboard/outfits/${planOutfit.id}`)}
+          initialDay={forDay ?? undefined}
+          onPlanned={() =>
+            router.push(forDay ? `/dashboard/calendar?day=${forDay}` : `/dashboard/outfits/${planOutfit.id}`)
+          }
         />
       )}
       {/* Sticks below the app header. On a phone the save buttons get their own row, because
@@ -363,7 +374,7 @@ export default function StudioEditorPage() {
           <div className="flex flex-wrap justify-end gap-2">
             {!isEditMode && (
               <Button
-                variant="outline"
+                variant={forDay ? 'default' : 'outline'}
                 size="sm"
                 disabled={!canSave}
                 onClick={() => handleSave(true)}
@@ -375,7 +386,12 @@ export default function StudioEditorPage() {
                 )}
               </Button>
             )}
-            <Button size="sm" disabled={!canSave} onClick={() => handleSave(false)}>
+            <Button
+              size="sm"
+              variant={forDay ? 'outline' : 'default'}
+              disabled={!canSave}
+              onClick={() => handleSave(false)}
+            >
               {mutationPending ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
               ) : isEditMode ? (
@@ -453,7 +469,6 @@ export default function StudioEditorPage() {
             <ItemPicker
               selectedIds={selectedIds}
               onToggle={handleToggle}
-              hideNeedsWash={true}
               emptyMessage={t('new.tabs.emptyWardrobe')}
               heightClass="h-[280px]"
             />
