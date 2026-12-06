@@ -18,6 +18,7 @@ from app.services.ai_service import AIDisabledError
 from app.services.learning_service import LearningService
 from app.services.notification_providers import NotificationMessage
 from app.services.notification_service import NotificationDispatcher
+from app.services.plan_service import PlanService
 from app.services.recommendation_service import InsufficientWardrobeError, RecommendationService
 from app.services.weather_service import WeatherService
 from app.utils.redis_lock import distributed_lock
@@ -197,6 +198,17 @@ async def process_scheduled_notification(ctx: dict, schedule_id: str):
             if outfit and await _has_notification(db, outfit.id):
                 logger.info(f"Schedule {schedule_id} was already notified for outfit {outfit.id}")
                 return {"status": "sent", "outfit_id": str(outfit.id)}
+
+        # A day the user planned gets the planned look, not a new suggestion.
+        if outfit is None:
+            plan = await PlanService(db).plan_for_day(user.id, target_date)
+            if plan is not None:
+                await dispatcher.send_outfit_notification(
+                    user_id=str(user.id), outfit_id=str(plan.outfit_id), planned_day=target_date
+                )
+                await db.commit()
+                logger.info(f"Schedule {schedule_id}: sent the plan for {target_date}")
+                return {"status": "sent", "outfit_id": str(plan.outfit_id), "planned": True}
 
         if outfit is None:
             weather_override = None

@@ -1,5 +1,5 @@
 import logging
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.api.pagination import PaginationParams
+from app.api.plan_errors import PLAN_ERRORS, plan_error
 from app.config import get_settings
 from app.database import DbSession
 from app.models.item import ClothingItem
@@ -45,6 +46,7 @@ from app.services.outfit_groups import (
     remove_tag,
 )
 from app.services.outfit_service import OutfitListFilters, OutfitService, parse_enum_csv
+from app.services.plan_service import PlanService, WearInFutureError, ensure_not_future
 from app.services.recommendation_service import (
     AIRecommendationError,
     InsufficientWardrobeError,
@@ -55,6 +57,7 @@ from app.services.studio_service import (
     OutfitNotTemplateError,
     OutfitWornImmutableError,
     StudioService,
+    record_day_wears,
 )
 from app.services.suggestion_cache import clear_suggestions
 from app.services.weather_service import WeatherData
@@ -109,6 +112,31 @@ class SuggestRequest(BaseModel):
     weather_override: WeatherOverrideRequest | None = None
     exclude_items: list[UUID] = Field(default_factory=list, description="Items to exclude")
     include_items: list[UUID] = Field(default_factory=list, description="Items to include")
+    for_date: date | None = Field(
+        None,
+        description=(
+            "The day the outfit is for, today up to SUGGEST_DAYS_AHEAD days ahead; a later day "
+            "uses that day's forecast. Defaults to today."
+        ),
+    )
+
+
+# The weather forecast reaches 16 days; suggestions for later days would be guesses.
+SUGGEST_DAYS_AHEAD = 14
+
+
+def _suggestion_day(request: "SuggestRequest", user: User) -> date | None:
+    if request.for_date is None:
+        return None
+    today = get_user_today(user)
+    if not today <= request.for_date <= today + timedelta(days=SUGGEST_DAYS_AHEAD):
+        raise CodedHTTPException(
+            status.HTTP_400_BAD_REQUEST,
+            "SUGGEST_DAY_OUT_OF_RANGE",
+            "Suggestions are for today and the next two weeks",
+            {"days": SUGGEST_DAYS_AHEAD},
+        )
+    return request.for_date
 
 
 class OutfitItemResponse(BaseModel):
@@ -189,6 +217,7 @@ class OutfitGroupInfo(BaseModel):
     members: list[OutfitGroupMember]
     wear_count: int
     last_worn: date | None = None
+    planned_days: list[date] = Field(default_factory=list)
 
 
 class RemoveTagRequest(BaseModel):
@@ -493,6 +522,7 @@ def group_to_info(group: OutfitGroup) -> OutfitGroupInfo:
         ],
         wear_count=len(wear_dates),
         last_worn=wear_dates[0] if wear_dates else None,
+        planned_days=group.planned_days,
     )
 
 
@@ -508,6 +538,7 @@ async def suggest_outfit(
     service = RecommendationService(db)
 
     occasion = request.occasion or _default_occasion(current_user)
+    suggestion_day = _suggestion_day(request, current_user)
 
     try:
         outfit = await service.generate_recommendation(
@@ -517,6 +548,7 @@ async def suggest_outfit(
             exclude_items=request.exclude_items,
             include_items=request.include_items,
             time_of_day=request.time_of_day,
+            scheduled_date=suggestion_day,
         )
     except InsufficientWardrobeError as e:
         raise http_error(status.HTTP_400_BAD_REQUEST, e, "INSUFFICIENT_WARDROBE") from e
@@ -552,6 +584,7 @@ async def suggest_outfit_options(
     service = RecommendationService(db)
 
     occasion = request.occasion or _default_occasion(current_user)
+    suggestion_day = _suggestion_day(request, current_user)
 
     try:
         outfits = await service.generate_recommendations(
@@ -561,6 +594,7 @@ async def suggest_outfit_options(
             exclude_items=request.exclude_items,
             include_items=request.include_items,
             time_of_day=request.time_of_day,
+            scheduled_date=suggestion_day,
             count=3,
         )
     except InsufficientWardrobeError as e:
@@ -796,6 +830,7 @@ async def bulk_delete_outfits(
                 continue
 
             await ItemService(db).forget_outfit_wears(current_user.id, [outfit.id])
+            await PlanService(db).release_looks(current_user.id, [outfit.id])
             await db.delete(outfit)
             deleted += 1
         except Exception as e:
@@ -897,6 +932,13 @@ async def accept_outfit(
     if not outfit:
         raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "OUTFIT_NOT_FOUND", "Outfit not found")
 
+    # Accepting a suggestion for a day that is still to come plans it for that day, with the
+    # same rules as choosing it in the day picker (one outfit per day).
+    if outfit.scheduled_for is not None and outfit.scheduled_for >= get_user_today(current_user):
+        try:
+            await PlanService(db).plan(current_user, outfit.id, outfit.scheduled_for)
+        except PLAN_ERRORS as e:
+            raise plan_error(e) from None
     outfit.status = OutfitStatus.accepted
     outfit.responded_at = datetime.utcnow()
     await db.commit()
@@ -931,6 +973,8 @@ async def reject_outfit(
 
     outfit.status = OutfitStatus.rejected
     outfit.responded_at = datetime.utcnow()
+    # A look turned down is not planned any more.
+    await PlanService(db).drop_plans_of(current_user.id, outfit.id)
     await db.commit()
     await db.refresh(outfit)
 
@@ -969,8 +1013,10 @@ async def delete_outfit(
     if not outfit:
         raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "OUTFIT_NOT_FOUND", "Outfit not found")
 
-    # The pieces' wear counts and history follow the deleted day.
+    # The pieces' wear counts and history follow the deleted day; plans move to a record
+    # with the same pieces, or go.
     await ItemService(db).forget_outfit_wears(current_user.id, [outfit.id])
+    await PlanService(db).release_looks(current_user.id, [outfit.id])
     await db.delete(outfit)
     await db.commit()
 
@@ -1017,14 +1063,20 @@ async def submit_feedback(
     if request.comment is not None:
         feedback.comment = request.comment
     if request.worn and not feedback.worn_at:
-        user_today = get_user_today(current_user)
-        feedback.worn_at = user_today
-        await ItemService(db).record_wears(
-            current_user.id,
+        # Worn on the outfit's own day; a lookbook look has none, so today.
+        worn_on = outfit.scheduled_for or get_user_today(current_user)
+        try:
+            ensure_not_future(current_user, worn_on)
+        except WearInFutureError as e:
+            raise http_error(status.HTTP_400_BAD_REQUEST, e, "WEAR_DATE_IN_FUTURE") from None
+        feedback.worn_at = worn_on
+        await record_day_wears(
+            db,
+            current_user,
             [outfit_item.item_id for outfit_item in outfit.items],
-            user_today,
-            occasion=outfit.occasion,
-            outfit_id=outfit.id,
+            worn_on,
+            outfit.occasion,
+            outfit.id,
         )
     if request.worn_with_modifications is not None:
         feedback.worn_with_modifications = request.worn_with_modifications
@@ -1320,6 +1372,8 @@ async def create_studio_outfit(
             palette=request.palette,
             notes=request.notes,
         )
+    except WearInFutureError as e:
+        raise http_error(status.HTTP_400_BAD_REQUEST, e, "WEAR_DATE_IN_FUTURE") from None
     except ItemOwnershipError:
         raise CodedHTTPException(
             status.HTTP_403_FORBIDDEN,
@@ -1361,6 +1415,8 @@ async def create_wore_instead_outfit(
         raise CodedHTTPException(
             status.HTTP_404_NOT_FOUND, "OUTFIT_NOT_FOUND", "Outfit not found"
         ) from None
+    except WearInFutureError as e:
+        raise http_error(status.HTTP_400_BAD_REQUEST, e, "WEAR_DATE_IN_FUTURE") from None
     except ItemOwnershipError:
         raise CodedHTTPException(
             status.HTTP_403_FORBIDDEN,
@@ -1424,6 +1480,8 @@ async def wear_outfit_today(
             template_id=outfit_id,
             scheduled_for=request.scheduled_for,
         )
+    except WearInFutureError as e:
+        raise http_error(status.HTTP_400_BAD_REQUEST, e, "WEAR_DATE_IN_FUTURE") from None
     except LookupError:
         raise CodedHTTPException(
             status.HTTP_404_NOT_FOUND, "OUTFIT_NOT_FOUND", "Outfit not found"

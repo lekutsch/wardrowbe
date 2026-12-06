@@ -289,8 +289,11 @@ class NotificationDispatcher:
         return rows
 
     async def send_outfit_notification(
-        self, user_id: UUID, outfit_id: UUID
+        self, user_id: UUID, outfit_id: UUID, planned_day: date | None = None
     ) -> list[NotificationResult]:
+        """Send an outfit. With planned_day it is the look the user planned for that day: the
+        message names that day, and the look's own status is left alone (it was not sent as a
+        suggestion)."""
         user_result = await self.db.execute(
             select(User).where(User.id == user_id, User.is_active.is_(True))
         )
@@ -307,7 +310,7 @@ class NotificationDispatcher:
         if not outfit:
             raise ValueError("Outfit not found")
 
-        results = await self.deliver(user_id, self._build_outfit_message(outfit, user))
+        results = await self.deliver(user_id, self._build_outfit_message(outfit, user, planned_day))
         if not results:
             return [
                 NotificationResult(
@@ -317,10 +320,11 @@ class NotificationDispatcher:
                 )
             ]
 
-        rows = self.record_attempts(
-            user_id, results, {"occasion": outfit.occasion}, outfit_id=outfit_id
-        )
-        if results[-1].status == NotificationStatus.sent:
+        payload: dict = {"occasion": outfit.occasion}
+        if planned_day is not None:
+            payload["planned_day"] = planned_day.isoformat()
+        rows = self.record_attempts(user_id, results, payload, outfit_id=outfit_id)
+        if results[-1].status == NotificationStatus.sent and planned_day is None:
             await self._mark_outfit_sent(outfit, rows[-1].sent_at)
         else:
             # Only one row is retried, so that the retry job sends the outfit at most once rather
@@ -405,17 +409,24 @@ class NotificationDispatcher:
                 retryable=False,
             )
 
-        result = await send_via_channel(channel_config, self._build_outfit_message(outfit, user))
-        if result.status == NotificationStatus.sent:
+        planned = (notification.payload or {}).get("planned_day")
+        planned_day = date.fromisoformat(planned) if planned else None
+        result = await send_via_channel(
+            channel_config, self._build_outfit_message(outfit, user, planned_day)
+        )
+        if result.status == NotificationStatus.sent and planned_day is None:
             await self._mark_outfit_sent(outfit, datetime.now(UTC))
         return result
 
     # The day is derived at send time from the outfit's date rather than stored, so a retry that
     # lands after the user's midnight still names the outfit's day correctly.
-    def _build_outfit_message(self, outfit: Outfit, user: User) -> NotificationMessage:
+    def _build_outfit_message(
+        self, outfit: Outfit, user: User, planned_day: date | None = None
+    ) -> NotificationMessage:
         today = get_user_today(user)
-        for_tomorrow = outfit.scheduled_for == today + timedelta(days=1)
-        day_label, day_phrase = _outfit_day(outfit.scheduled_for, today)
+        day = planned_day or outfit.scheduled_for
+        for_tomorrow = day == today + timedelta(days=1)
+        day_label, day_phrase = _outfit_day(day, today)
         weather = outfit.weather_data or {}
         temp = weather.get("temperature")
         condition = weather.get("condition")
@@ -450,7 +461,9 @@ class NotificationDispatcher:
             short_body=" \u2022 ".join(short_parts) if short_parts else "Your outfit is ready!",
             heading=f"{day_label}'s Outfit: {occasion}",
             greeting=(
-                f"{greeting}, {user.display_name}! Here's your outfit suggestion for {day_phrase}:"
+                f"{greeting}, {user.display_name}! Here's your planned outfit for {day_phrase}:"
+                if planned_day is not None
+                else f"{greeting}, {user.display_name}! Here's your outfit suggestion for {day_phrase}:"
             ),
             weather=(
                 WeatherSummary(

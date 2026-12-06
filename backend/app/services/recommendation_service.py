@@ -779,8 +779,12 @@ class RecommendationService:
         exclude_items = exclude_items or []
         include_items = include_items or []
 
+        # A suggestion for a later day is for the whole day, in that day's forecast.
+        days_ahead = (
+            (scheduled_date - get_user_today(user)).days if scheduled_date is not None else 0
+        )
         if not time_of_day:
-            time_of_day = get_time_of_day(user)
+            time_of_day = TimeOfDay.full_day if days_ahead > 0 else get_time_of_day(user)
 
         # Determine cache eligibility before auto-merge
         use_cache = not exclude_items and not single_outfit
@@ -815,7 +819,10 @@ class RecommendationService:
                     code="LOCATION_NOT_SET",
                 )
             try:
-                weather = await self.weather_service.get_current_weather(lat, lon)
+                if days_ahead > 0:
+                    weather = await self.weather_service.get_day_weather(lat, lon, days_ahead)
+                else:
+                    weather = await self.weather_service.get_current_weather(lat, lon)
             except WeatherServiceError as e:
                 logger.error(f"Weather service failed: {e}")
                 raise CodedValueError(

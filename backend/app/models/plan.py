@@ -1,0 +1,40 @@
+"""Planned outfits: which look the user means to wear on a day.
+
+A plan is not an outfit record. It only points at a look (any outfit row: a lookbook look or a
+suggestion), so wear counts, the "Worn" tag, history, statistics, the gap report and the family
+feed never see it. Only when the user confirms the day does a dated wear record come into being.
+One plan per user and day; the database enforces it.
+"""
+
+import uuid
+from datetime import date, datetime
+from typing import TYPE_CHECKING
+
+from sqlalchemy import Date, DateTime, ForeignKey, UniqueConstraint, func
+from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.database import Base
+
+if TYPE_CHECKING:
+    from app.models.outfit import Outfit
+
+
+class OutfitPlan(Base):
+    __tablename__ = "outfit_plans"
+    __table_args__ = (UniqueConstraint("user_id", "day", name="uq_outfit_plans_user_day"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    day: Mapped[date] = mapped_column(Date, nullable=False)
+    outfit_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("outfits.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+    outfit: Mapped["Outfit"] = relationship("Outfit")
