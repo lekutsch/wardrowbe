@@ -1,30 +1,14 @@
 {
-  "title": "Hast du es getragen?",
-  "description": "Deine ausgewählten Outfits der letzten Tage. Getragen wird für den Tag gezählt, für den das Outfit gedacht war.",
-  "allAnswered": "Alles beantwortet. Hier kannst du ein ungeplantes Outfit eintragen.",
+  "title": "Getragenes eintragen",
+  "description": "Ein geplantes Outfit zählt nach seinem Tag von selbst als getragen. Hier trägst du ein, was du ohne Plan oder statt des Plans getragen hast.",
   "today": "Heute",
   "yesterday": "Gestern",
-  "pieces": "{count, plural, one {# Teil} other {# Teile}}",
-  "question": "Hast du es getragen?",
-  "wore": "Ja, getragen",
-  "notThis": "Dieses nicht",
-  "somethingElse": "Etwas anderes",
   "selected": "{count, plural, =0 {Nichts ausgewählt} one {# Teil ausgewählt} other {# Teile ausgewählt}}",
   "error": "Das hat nicht geklappt. Bitte versuch es noch einmal.",
-  "toast": {
-    "wore": "Für jedes Teil wurde einmal Tragen gezählt",
-    "notThis": "Notiert: nicht getragen",
-    "instead": "Gespeichert, was du stattdessen getragen hast"
-  },
-  "instead": {
-    "title": "Was hast du stattdessen getragen?",
-    "body": "Wähl die Teile aus, die du wirklich getragen hast. Sie bekommen für diesen Tag einmal Tragen.",
-    "save": "Speichern"
-  },
   "log": {
     "open": "Getragenes eintragen",
     "title": "Getragenes eintragen",
-    "body": "Für ein ungeplantes Outfit: Tag und getragene Teile auswählen.",
+    "body": "Für einen Tag ohne Plan, oder wenn du etwas anderes getragen hast: Tag und getragene Teile auswählen.",
     "day": "Tag",
     "save": "Outfit eintragen",
     "saved": "Outfit eingetragen"

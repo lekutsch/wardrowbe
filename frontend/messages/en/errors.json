@@ -121,7 +121,6 @@
   "PLAN_DAY_OUT_OF_RANGE": "You can plan today and the days ahead. Use “Log what I wore” for earlier days.",
   "PLAN_DAY_TAKEN": "This day already has an outfit.",
   "PLAN_LOOK_EMPTY": "This outfit has no pieces left. Choose another one.",
-  "PLAN_NOT_DUE": "This day hasn't come yet.",
   "PLAN_NOT_FOUND": "This plan no longer exists.",
   "PROXY_EMAIL_INVALID": "The auth proxy sent a Remote-Email that is not a valid email address.",
   "PROXY_HEADERS_MISSING": "The auth proxy must send the Remote-User and Remote-Email headers.",

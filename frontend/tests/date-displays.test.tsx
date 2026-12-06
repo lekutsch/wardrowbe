@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import HistoryPage from '@/app/dashboard/history/page'
 import { OutfitCalendar } from '@/components/outfit-calendar'
@@ -28,6 +28,13 @@ vi.mock('@/lib/hooks/use-outfits', async (importOriginal) => ({
   useCalendarOutfits: () => ({ data: calendarOutfits, isLoading: false, isError: false }),
 }))
 
+// Planned days have their own tests; here only the dates matter.
+vi.mock('@/lib/hooks/use-plans', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/hooks/use-plans')>()),
+  usePlans: () => ({ data: [], isLoading: false }),
+}))
+vi.mock('@/components/plans/day-plan-panel', () => ({ CalendarDayPlan: () => null }))
+
 vi.mock('@/lib/hooks/use-user', () => ({
   useUserToday: () => () => '2026-10-05',
 }))
@@ -36,21 +43,21 @@ const CASES = [
   {
     locale: 'en',
     heading: 'Monday, October 5',
-    emptyDate: 'noOutfitsForDate: October 5, 2026',
+    emptyDate: 'noOutfitsForDate: October 1, 2026',
     month: 'October 2026',
     relative: 'in 3 days',
   },
   {
     locale: 'de',
     heading: 'Montag, 5. Oktober',
-    emptyDate: 'noOutfitsForDate: 5. Oktober 2026',
+    emptyDate: 'noOutfitsForDate: 1. Oktober 2026',
     month: 'Oktober 2026',
     relative: 'in 3 Tagen',
   },
   {
     locale: 'ja',
     heading: '10月5日月曜日',
-    emptyDate: 'noOutfitsForDate: 2026年10月5日',
+    emptyDate: 'noOutfitsForDate: 2026年10月1日',
     month: '2026年10月',
     relative: '3 日後',
   },
@@ -76,6 +83,8 @@ describe.each(CASES)('date displays under $locale', ({ locale, heading, emptyDat
   it('renders the history day heading and empty-day date on the app locale', () => {
     render(<HistoryPage />)
     expect(screen.getByRole('heading', { level: 2 }).textContent).toBe(heading)
+    // Today and later days show the plan panel; the empty-day message is for a past day.
+    fireEvent.click(screen.getByRole('button', { name: '1' }))
     expect(screen.getByText(emptyDate)).toBeInTheDocument()
   })
 

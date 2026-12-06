@@ -1,0 +1,65 @@
+{
+  "today": "Heute",
+  "tomorrow": "Morgen",
+  "wearOrPlan": "Tragen / Planen",
+  "planned": "Geplant für {day}",
+  "plannedShort": "Geplant",
+  "planned_badge": "Geplant",
+  "worn": "Getragen",
+  "swapped": "Outfit getauscht",
+  "removed": "Plan entfernt",
+  "error": "Das hat nicht geklappt. Bitte versuch es noch einmal.",
+  "emptyLook": "In diesem Outfit sind keine Teile mehr. Tausch es gegen ein anderes.",
+  "nothingPlanned": "Noch nichts geplant.",
+  "nothingThatDay": "Für diesen Tag ist nichts geplant oder eingetragen.",
+  "legendPlanned": "Geplant",
+  "plannedFor": "Geplant für {days}",
+  "sheet": {
+    "title": "Tragen / Planen",
+    "moveTitle": "Anderen Tag wählen",
+    "body": "Wähl den Tag, an dem du es tragen willst. Pro Tag gibt es ein Outfit. Ist der Tag vorbei, zählt es als getragen. Bis dahin kannst du es tauschen oder entfernen.",
+    "confirm": "Für {day} planen"
+  },
+  "taken": {
+    "title": "{day} ist schon belegt",
+    "planned": "Für diesen Tag ist „{name}“ geplant.",
+    "worn": "An diesem Tag hast du schon „{name}“ getragen.",
+    "replacePlanned": "Ersetzen tauscht es gegen „{name}“.",
+    "replaceWorn": "Ersetzen nimmt „Getragen“ für dieses Outfit zurück, auch bei den Teilen.",
+    "cancel": "Abbrechen",
+    "replace": "Ersetzen"
+  },
+  "actions": {
+    "move": "Anderer Tag",
+    "swap": "Tauschen",
+    "remove": "Entfernen",
+    "suggest": "Vorschlag holen",
+    "fromLookbook": "Aus Lookbook wählen"
+  },
+  "picker": {
+    "title": "Outfit wählen",
+    "body": "Deine Looks aus dem Lookbook. Das gewählte wird für diesen Tag geplant.",
+    "suggest": "Neuer Vorschlag für diesen Tag",
+    "search": "Lookbook durchsuchen",
+    "empty": "Keine Looks gefunden. Speichere zuerst Outfits im Lookbook."
+  },
+  "dashboard": {
+    "today": "Outfit des Tages",
+    "tomorrow": "Outfit für morgen",
+    "setLocation": "Ort festlegen, um die Wetterprognose zu sehen"
+  },
+  "suggestFor": {
+    "label": "Für welchen Tag?",
+    "today": "Heute",
+    "tomorrow": "Morgen",
+    "pick": "Anderer Tag",
+    "hint": "Bis 7 Tage voraus nutzt der Vorschlag die aktuelle Wetterprognose für deinen Ort. Später nimmt er Erfahrungswerte für dieses Datum."
+  },
+  "deleteWarning": "Dieses Outfit ist für {days} geplant. Löschen nimmt es auch aus dem Kalender.",
+  "weather": {
+    "usual": "Erfahrungswert",
+    "usualHint": "Mehr als 7 Tage voraus: Durchschnitt der letzten 5 Jahre um dieses Datum. 7 Tage vorher kommt die echte Prognose.",
+    "umbrella": "Regen erwartet: Regenschirm mitnehmen",
+    "umbrellaUsual": "Um dieses Datum regnet es oft: an einen Regenschirm denken"
+  }
+}

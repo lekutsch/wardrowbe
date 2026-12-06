@@ -57,7 +57,7 @@ def upgrade() -> None:
         LEFT JOIN user_feedback f ON f.outfit_id = o.id
         WHERE o.status = 'accepted'
           AND o.scheduled_for IS NOT NULL
-          AND o.scheduled_for >= current_date - 7
+          AND o.scheduled_for >= current_date
           AND o.occasion <> 'pairing'
           AND (f.id IS NULL OR (f.actually_worn IS NULL AND f.worn_at IS NULL
                                 AND f.wore_instead_items IS NULL))

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Check, NotebookPen, Shirt, X } from 'lucide-react';
+import { NotebookPen, Shirt } from 'lucide-react';
 import { toast } from 'sonner';
 import { useFormatter, useTranslations } from 'next-intl';
 
@@ -18,13 +18,8 @@ import {
 import { ItemPicker } from '@/components/shared/item-picker';
 import { useDescribeError } from '@/lib/errors';
 import { useUserToday } from '@/lib/hooks/use-user';
-import { useOccasionLabel, useTypeLabel } from '@/lib/hooks/use-translated-constants';
-import {
-  type WearAnswer,
-  useAnswerWearCheck,
-  useLogWorn,
-  useWearChecks,
-} from '@/lib/hooks/use-wear-check';
+import { useTypeLabel } from '@/lib/hooks/use-translated-constants';
+import { useLogWorn } from '@/lib/hooks/use-wear-check';
 import type { Item, Outfit } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
@@ -36,7 +31,7 @@ function shiftDay(iso: string, days: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-function useDayLabel() {
+export function useDayLabel() {
   const t = useTranslations('wearCheck');
   const format = useFormatter();
   const today = useUserToday();
@@ -53,8 +48,8 @@ function useDayLabel() {
   };
 }
 
-/** Pick pieces from the wardrobe, then confirm. Used for "Something else" and Log What I Wore. */
-function PiecesDialog({
+/** Pick pieces from the wardrobe, then confirm. Used for Log What I Wore. */
+export function PiecesDialog({
   open,
   onOpenChange,
   title,
@@ -85,7 +80,7 @@ function PiecesDialog({
 
   return (
     <Dialog open={open} onOpenChange={(o) => !busy && onOpenChange(o)}>
-      <DialogContent className="max-h-dialog overflow-y-auto sm:max-w-lg">
+      <DialogContent className="max-h-dialog grid-cols-1 overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
@@ -110,74 +105,30 @@ function PiecesDialog({
   );
 }
 
-function CheckRow({ outfit, onSomethingElse }: { outfit: Outfit; onSomethingElse: () => void }) {
-  const t = useTranslations('wearCheck');
-  const occasionLabel = useOccasionLabel();
+/** Small photo stack of an outfit's pieces. */
+export function OutfitThumbs({ outfit, size = 12 }: { outfit: Outfit; size?: 10 | 12 }) {
   const typeLabel = useTypeLabel();
-  const dayLabel = useDayLabel();
-  const describeError = useDescribeError();
-  const answer = useAnswerWearCheck();
-
-  const send = async (value: WearAnswer) => {
-    try {
-      await answer.mutateAsync({ outfitId: outfit.id, answer: value });
-      toast.success(t(value === 'wore' ? 'toast.wore' : 'toast.notThis'));
-    } catch (err) {
-      toast.error(describeError(err, t('error')));
-    }
-  };
-
+  const box = size === 10 ? 'h-10 w-10' : 'h-12 w-12';
   return (
-    <li className="space-y-3 rounded-lg border p-3" data-testid="wear-check">
-      <div className="flex items-center gap-3">
-        <div className="flex -space-x-3">
-          {outfit.items.slice(0, 4).map((item) => (
-            <div
-              key={item.id}
-              className="h-12 w-12 overflow-hidden rounded-md border-2 border-background bg-muted"
-            >
-              {item.thumbnail_url || item.image_url ? (
-                // eslint-disable-next-line @next/next/no-img-element -- signed private URL
-                <img
-                  src={item.thumbnail_url || item.image_url || ''}
-                  alt={item.name || typeLabel(item.type)}
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                <Shirt className="m-3 h-6 w-6 text-muted-foreground" aria-hidden="true" />
-              )}
-            </div>
-          ))}
-        </div>
-        <div className="min-w-0">
-          <p className="font-medium">{dayLabel(outfit.scheduled_for || '')}</p>
-          <p className="truncate text-sm text-muted-foreground">
-            {outfit.name || occasionLabel(outfit.occasion)}
-            {' · '}
-            {t('pieces', { count: outfit.items.length })}
-          </p>
-        </div>
-      </div>
-      <p className="text-sm font-medium">{t('question')}</p>
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-        <Button size="sm" disabled={answer.isPending} onClick={() => send('wore')}>
-          <Check className="mr-1.5 h-4 w-4" aria-hidden="true" />
-          {t('wore')}
-        </Button>
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={answer.isPending}
-          onClick={() => send('not_this')}
+    <div className="flex shrink-0 -space-x-3">
+      {outfit.items.slice(0, 4).map((item) => (
+        <div
+          key={item.id}
+          className={cn(box, 'overflow-hidden rounded-md border-2 border-background bg-muted')}
         >
-          <X className="mr-1.5 h-4 w-4" aria-hidden="true" />
-          {t('notThis')}
-        </Button>
-        <Button size="sm" variant="outline" disabled={answer.isPending} onClick={onSomethingElse}>
-          {t('somethingElse')}
-        </Button>
-      </div>
-    </li>
+          {item.thumbnail_url || item.image_url ? (
+            // eslint-disable-next-line @next/next/no-img-element -- signed private URL
+            <img
+              src={item.thumbnail_url || item.image_url || ''}
+              alt={item.name || typeLabel(item.type)}
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            <Shirt className="m-3 h-5 w-5 text-muted-foreground" aria-hidden="true" />
+          )}
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -227,67 +178,27 @@ function LogWornDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o
   );
 }
 
-/** "Did you wear it?" for chosen outfits, plus Log What I Wore. */
+/** Log What I Wore: for a day without a plan, or when something else was worn instead.
+ * Planned days count as worn by themselves once they are over (no question asked). */
 export function WearCheckCard() {
   const t = useTranslations('wearCheck');
-  const describeError = useDescribeError();
-  const { data } = useWearChecks();
-  const answer = useAnswerWearCheck();
-  const [somethingElseFor, setSomethingElseFor] = useState<Outfit | null>(null);
   const [logOpen, setLogOpen] = useState(false);
-  const outfits = data?.outfits ?? [];
 
   return (
     <Card data-testid="wear-check-card">
       <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 space-y-0">
         <div className="min-w-0 space-y-1.5">
-          <CardTitle>{t('title')}</CardTitle>
-          <CardDescription>
-            {outfits.length > 0 ? t('description') : t('allAnswered')}
-          </CardDescription>
+          <CardTitle className="flex items-center gap-2 text-sm font-medium">
+            <NotebookPen className="h-4 w-4" aria-hidden="true" />
+            {t('title')}
+          </CardTitle>
+          <CardDescription>{t('description')}</CardDescription>
         </div>
         <Button variant="outline" size="sm" className="shrink-0" onClick={() => setLogOpen(true)}>
           <NotebookPen className="mr-1.5 h-4 w-4" aria-hidden="true" />
           {t('log.open')}
         </Button>
       </CardHeader>
-      {outfits.length > 0 && (
-        <CardContent>
-          <ul className="space-y-3">
-            {outfits.map((outfit) => (
-              <CheckRow
-                key={outfit.id}
-                outfit={outfit}
-                onSomethingElse={() => setSomethingElseFor(outfit)}
-              />
-            ))}
-          </ul>
-        </CardContent>
-      )}
-
-      {somethingElseFor && (
-        <PiecesDialog
-          open
-          onOpenChange={(o) => !o && setSomethingElseFor(null)}
-          title={t('instead.title')}
-          description={t('instead.body')}
-          confirmLabel={t('instead.save')}
-          busy={answer.isPending}
-          onConfirm={async (items) => {
-            try {
-              await answer.mutateAsync({
-                outfitId: somethingElseFor.id,
-                answer: 'something_else',
-                items,
-              });
-              toast.success(t('toast.instead'));
-              setSomethingElseFor(null);
-            } catch (err) {
-              toast.error(describeError(err, t('error')));
-            }
-          }}
-        />
-      )}
       {logOpen && <LogWornDialog open={logOpen} onOpenChange={setLogOpen} />}
     </Card>
   );

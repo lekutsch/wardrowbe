@@ -7,7 +7,6 @@ from app.services.plan_service import (
     PlanDayTakenError,
     PlanLookEmptyError,
     PlanLookNotFoundError,
-    PlanNotDueError,
     PlanNotFoundError,
     WearInFutureError,
 )
@@ -19,7 +18,7 @@ def plan_error(exc: Exception) -> CodedHTTPException:
     """The HTTP answer for a plan rule that was not met."""
     if isinstance(exc, (PlanNotFoundError, PlanLookNotFoundError)):
         return http_error(status.HTTP_404_NOT_FOUND, exc, "PLAN_NOT_FOUND")
-    if isinstance(exc, (PlanDayTakenError, PlanLookEmptyError, PlanNotDueError)):
+    if isinstance(exc, (PlanDayTakenError, PlanLookEmptyError)):
         return http_error(status.HTTP_409_CONFLICT, exc, "PLAN_CONFLICT")
     if isinstance(exc, (PlanDayOutOfRangeError, WearInFutureError)):
         return http_error(status.HTTP_400_BAD_REQUEST, exc, "INVALID_INPUT")
@@ -37,7 +36,6 @@ PLAN_ERRORS = (
     PlanLookNotFoundError,
     PlanDayTakenError,
     PlanLookEmptyError,
-    PlanNotDueError,
     PlanDayOutOfRangeError,
     WearInFutureError,
     ItemOwnershipError,

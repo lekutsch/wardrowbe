@@ -1,6 +1,9 @@
-"""Planned outfits: planning, one outfit per day, the wear check, and every view staying honest.
+"""Planned outfits: planning, one outfit per day, past days counting as worn, and every view
+staying honest.
 
-The rule under test everywhere: planned is not worn. Only a confirmed day adds wears.
+The rule under test everywhere: planned is not worn while its day can still change. Once the
+day is over (the user's midnight) the plan counts as worn, with no question asked (Michael,
+2026-12-06).
 """
 
 from datetime import UTC, date, datetime, timedelta
@@ -108,17 +111,11 @@ async def _wear_count(db: AsyncSession, item_id) -> int:
     return (await db.get(ClothingItem, item_id)).wear_count
 
 
-async def _due(client: AsyncClient, headers) -> list[str]:
-    response = await client.get(f"{API}/wear-check", headers=headers)
-    assert response.status_code == 200, response.text
-    return [p["day"] for p in response.json()["plans"]]
-
-
-async def _answer(client, headers, plan_id, answer, items=None):
+async def _log(client, headers, day: date, item_ids):
     return await client.post(
-        f"{API}/plans/{plan_id}/answer",
+        f"{API}/wear-check/log",
         headers=headers,
-        json={"answer": answer, "items": [str(i) for i in items or []]},
+        json={"worn_on": day.isoformat(), "items": [str(i) for i in item_ids]},
     )
 
 
@@ -402,106 +399,133 @@ class TestRecordsGoingAway:
         assert [i["id"] for i in plans[0]["outfit"]["items"]] == [str(items[1].id)]
 
 
-class TestWearCheck:
-    async def test_asks_about_plans_of_the_last_week_and_today_from_5pm(
-        self, client, db_session, test_user, auth_headers, clock
-    ):
-        look, _ = await _look(db_session, test_user)
-        for days_ago in (0, 1, 7, 8):
-            db_session.add(
-                OutfitPlan(
-                    user_id=test_user.id, day=TODAY - timedelta(days=days_ago), outfit_id=look.id
-                )
-            )
-        db_session.add(
-            OutfitPlan(user_id=test_user.id, day=TODAY + timedelta(days=1), outfit_id=look.id)
-        )
-        await db_session.commit()
-
-        clock(TODAY, 9)
-        assert await _due(client, auth_headers) == ["2026-12-03", "2026-11-27"]
-        clock(TODAY, 18)
-        assert await _due(client, auth_headers) == ["2026-12-04", "2026-12-03", "2026-11-27"]
-
-    async def test_wore_it_makes_a_wear_on_the_plan_day(
+class TestPastDaysCountAsWorn:
+    async def test_a_plan_stays_a_plan_through_its_day_and_is_worn_after(
         self, client, db_session, test_user, auth_headers, clock
     ):
         look, items = await _look(db_session, test_user)
         ids = [i.id for i in items]
-        yesterday = TODAY - timedelta(days=1)
-        clock(yesterday)
-        plan = (await _plan(client, auth_headers, look.id, yesterday)).json()
+        plan = (await _plan(client, auth_headers, look.id, TODAY)).json()
+
+        clock(TODAY, 23)
+        assert await _plans(client, auth_headers) == [(TODAY.isoformat(), str(look.id))]
         assert await _wears(db_session, ids) == []
 
-        clock(TODAY)
-        r = await _answer(client, auth_headers, plan["id"], "wore")
-        assert r.status_code == 200, r.text
-        wear = r.json()["wear"]
-        assert wear["scheduled_for"] == yesterday.isoformat()
-        assert wear["feedback"]["worn_at"] == yesterday.isoformat()
-        assert await _wears(db_session, ids) == sorted((i, yesterday) for i in ids)
+        # The next request after midnight finds the day over.
+        clock(TODAY + timedelta(days=1), 0)
         assert await _plans(client, auth_headers) == []
-        assert await _due(client, auth_headers) == []
-        again = await _answer(client, auth_headers, plan["id"], "wore")
-        assert again.status_code == 404
+        assert await _wears(db_session, ids) == sorted((i, TODAY) for i in ids)
+        cards = await _day_cards(client, auth_headers, TODAY)
+        assert [c["group"]["tags"] for c in cards] == [["worn"]]
+        assert cards[0]["scheduled_for"] == TODAY.isoformat()
+        assert cards[0]["feedback"]["worn_at"] == TODAY.isoformat()
+        # The plan is gone; changing it now is not possible.
+        r = await client.delete(f"{API}/plans/{plan['id']}", headers=auth_headers)
+        assert r.status_code == 404
+        # The look itself stays in the lookbook.
+        assert "lookbook" in (await _outfit_card(client, auth_headers, look.id))["tags"]
 
-    async def test_a_piece_counts_once_a_day(
+    async def test_the_user_s_own_midnight_counts(
+        self, client, db_session, test_user, auth_headers, clock
+    ):
+        test_user.timezone = "America/New_York"
+        await db_session.commit()
+        look, items = await _look(db_session, test_user)
+        clock(TODAY, 15)
+        await _plan(client, auth_headers, look.id, TODAY)
+        # 2 am UTC the next day is still the evening of TODAY in New York.
+        clock(TODAY + timedelta(days=1), 2)
+        assert await _plans(client, auth_headers) == [(TODAY.isoformat(), str(look.id))]
+        clock(TODAY + timedelta(days=1), 6)
+        assert await _plans(client, auth_headers) == []
+        assert await _wears(db_session, [items[0].id]) == [(items[0].id, TODAY)]
+
+    async def test_several_past_days_all_count_once(
         self, client, db_session, test_user, auth_headers, clock
     ):
         look, items = await _look(db_session, test_user)
-        plan = (await _plan(client, auth_headers, look.id, TODAY)).json()
-        # The jeans were already logged today.
-        await client.post(
-            f"{API}/wear-check/log",
-            headers=auth_headers,
-            json={"worn_on": TODAY.isoformat(), "items": [str(items[1].id)]},
-        )
-        # Logging settled today's plan, so there is nothing left to answer.
-        assert (await _answer(client, auth_headers, plan["id"], "wore")).status_code == 404
-        assert await _wear_count(db_session, items[1].id) == 1
+        days = [TODAY, TODAY + timedelta(days=1), TODAY + timedelta(days=2)]
+        for day in days:
+            await _plan(client, auth_headers, look.id, day)
+        clock(TODAY + timedelta(days=5))
+        await _plans(client, auth_headers)
+        await _plans(client, auth_headers)
+        assert await _wears(db_session, [items[0].id]) == [(items[0].id, d) for d in days]
+        assert await _wear_count(db_session, items[0].id) == 3
 
-    async def test_not_this_records_nothing(
-        self, client, db_session, test_user, auth_headers, clock
+    async def test_the_hourly_job_does_it_for_users_who_stay_away(
+        self, db_session, test_user, clock
     ):
-        suggestion, items = await _suggestion(db_session, test_user, TODAY)
-        plan = (await _plan(client, auth_headers, suggestion.id, TODAY)).json()
-        r = await _answer(client, auth_headers, plan["id"], "not_this")
-        assert r.status_code == 200
-        assert r.json()["wear"] is None
-        assert await _wears(db_session, [i.id for i in items]) == []
-        db_session.expire_all()
-        fb = (
-            await db_session.execute(
-                select(UserFeedback).where(UserFeedback.outfit_id == suggestion.id)
-            )
-        ).scalar_one()
-        assert fb.actually_worn is False  # the suggestion of that day keeps the answer
+        from app.workers.plans import _wear_past_plans_inner
 
-    async def test_something_else_records_those_pieces(
+        look, items = await _look(db_session, test_user)
+        db_session.add(OutfitPlan(user_id=test_user.id, day=TODAY, outfit_id=look.id))
+        await db_session.commit()
+        clock(TODAY + timedelta(days=1), 1)
+
+        class _Session:
+            """The job closes its session; the test keeps using this one."""
+
+            def __getattr__(self, name):
+                return getattr(db_session, name)
+
+            async def close(self):
+                return None
+
+        with (
+            patch("app.workers.plans.get_db_session", return_value=_Session()),
+            patch("app.workers.plans.date") as mocked_date,
+        ):
+            mocked_date.today.return_value = TODAY + timedelta(days=1)
+            result = await _wear_past_plans_inner({})
+        assert result["worn"] >= 1  # other tests leave plans in the shared test database
+        assert await _wears(db_session, [items[0].id]) == [(items[0].id, TODAY)]
+
+    async def test_logging_a_planned_day_replaces_the_plan(
         self, client, db_session, test_user, auth_headers, clock
     ):
         look, items = await _look(db_session, test_user)
         dress = await _item(db_session, test_user, "dress")
         await db_session.commit()
         dress_id = dress.id
-        plan = (await _plan(client, auth_headers, look.id, TODAY)).json()
-        missing = await _answer(client, auth_headers, plan["id"], "something_else")
-        assert missing.status_code == 400
-        assert missing.json()["error_code"] == "WEAR_CHECK_ITEMS_REQUIRED"
-        r = await _answer(client, auth_headers, plan["id"], "something_else", [dress_id])
-        assert r.status_code == 200, r.text
+        await _plan(client, auth_headers, look.id, TODAY)
+        r = await _log(client, auth_headers, TODAY, [dress_id])
+        assert r.status_code == 201, r.text
+        assert await _plans(client, auth_headers) == []
+        clock(TODAY + timedelta(days=1))
+        await _plans(client, auth_headers)
         assert await _wears(db_session, [i.id for i in items]) == []
         assert await _wears(db_session, [dress_id]) == [(dress_id, TODAY)]
 
-    async def test_a_coming_day_cannot_be_answered(
+    async def test_a_piece_counts_once_a_day(
         self, client, db_session, test_user, auth_headers, clock
     ):
         look, items = await _look(db_session, test_user)
-        plan = (await _plan(client, auth_headers, look.id, TODAY + timedelta(days=1))).json()
-        r = await _answer(client, auth_headers, plan["id"], "wore")
-        assert r.status_code == 409
-        assert r.json()["error_code"] == "PLAN_NOT_DUE"
-        assert await _wears(db_session, [i.id for i in items]) == []
+        await _log(client, auth_headers, TODAY, [items[1].id])
+        await _log(client, auth_headers, TODAY, [items[1].id])
+        assert await _wear_count(db_session, items[1].id) == 1
+
+    async def test_a_coming_day_cannot_be_logged(
+        self, client, db_session, test_user, auth_headers, clock
+    ):
+        look, items = await _look(db_session, test_user)
+        r = await _log(client, auth_headers, TODAY + timedelta(days=1), [items[0].id])
+        assert r.status_code == 400
+        assert await _wears(db_session, [items[0].id]) == []
+
+    async def test_a_look_without_pieces_left_is_dropped_without_a_wear(
+        self, client, db_session, test_user, auth_headers, clock
+    ):
+        look, items = await _look(db_session, test_user)
+        await _plan(client, auth_headers, look.id, TODAY)
+        for item in items:
+            await db_session.execute(
+                OutfitItem.__table__.delete().where(OutfitItem.item_id == item.id)
+            )
+        await db_session.commit()
+        clock(TODAY + timedelta(days=1))
+        assert await _plans(client, auth_headers) == []
+        assert await _day_cards(client, auth_headers, TODAY) == []
 
 
 class TestNothingInTheFutureIsWorn:
@@ -552,10 +576,10 @@ class TestNothingInTheFutureIsWorn:
 
 
 class TestSuggestionsForADay:
-    async def test_a_day_beyond_the_forecast_is_refused(
+    async def test_any_plannable_day_but_no_past_or_later_day(
         self, client, db_session, test_user, auth_headers, clock
     ):
-        for day in (TODAY - timedelta(days=1), TODAY + timedelta(days=15)):
+        for day in (TODAY - timedelta(days=1), TODAY + timedelta(days=366)):
             r = await client.post(
                 f"{API}/outfits/suggest-options",
                 headers=auth_headers,
@@ -604,7 +628,7 @@ class TestFullFlow:
             "planned_days": card["planned_days"],
         }
 
-    async def test_planned_is_not_worn_until_confirmed(
+    async def test_planned_is_not_worn_until_the_day_is_over(
         self, client, db_session, test_user, auth_headers, clock
     ):
         family = Family(name="Fam", invite_code=f"PLN{uuid4().hex[:6]}", created_by=test_user.id)
@@ -638,16 +662,27 @@ class TestFullFlow:
             "planned_days": [saturday.isoformat()],
         }
 
-        # Saturday comes. Before 5 pm nothing is asked; in the evening it is.
+        # Saturday comes: still a plan the whole day, so it can still be swapped.
         clock(saturday, 10)
-        assert await _due(client, auth_headers) == []
         day = (await client.get(f"{API}/plans/day/{saturday}", headers=auth_headers)).json()
         assert day["plan"]["id"] == plan["id"] and day["worn"] == []
-        clock(saturday, 19)
-        assert await _due(client, auth_headers) == [saturday.isoformat()]
+        other, _ = await _look(db_session, test_user, name="Weekend")
+        swapped = await client.patch(
+            f"{API}/plans/{plan['id']}", headers=auth_headers, json={"outfit_id": str(other.id)}
+        )
+        assert swapped.status_code == 200, swapped.text
+        back = await client.patch(
+            f"{API}/plans/{plan['id']}", headers=auth_headers, json={"outfit_id": str(look.id)}
+        )
+        assert back.status_code == 200, back.text
+        clock(saturday, 23)
+        views = await self._views(
+            client, db_session, auth_headers, look.id, items, saturday, sister_headers
+        )
+        assert views["wears"] == [] and views["planned_days"] == [saturday.isoformat()]
 
-        r = await _answer(client, auth_headers, plan["id"], "wore")
-        assert r.status_code == 200, r.text
+        # Sunday: Saturday is over, so the plan counts as worn everywhere.
+        clock(saturday + timedelta(days=1), 8)
         views = await self._views(
             client, db_session, auth_headers, look.id, items, saturday, sister_headers
         )
@@ -660,7 +695,6 @@ class TestFullFlow:
         assert views["card_tags"] == ["lookbook", "worn"]
         assert views["card_wear_count"] == 1
         assert views["planned_days"] == []
-        assert await _due(client, auth_headers) == []
         day = (await client.get(f"{API}/plans/day/{saturday}", headers=auth_headers)).json()
         assert day["plan"] is None and len(day["worn"]) == 1
 
@@ -676,9 +710,10 @@ class TestFullFlow:
 
 
 class TestMigration:
-    async def test_open_choices_of_the_last_week_became_plans(self, db_session, test_user):
-        """Before plans, "Wear this" left an accepted, unanswered outfit; the wear check asked
-        about those. The migration turns the recent ones into plans, newest per day."""
+    async def test_open_choices_from_today_on_became_plans(self, db_session, test_user):
+        """Before plans, "Wear this" left an accepted, unanswered outfit for a day. The migration
+        turns those of today and later into plans, newest per day; past ones stay as they were
+        (they never counted, and nobody is asked any more)."""
         from sqlalchemy import text
 
         from tests.migration_helpers import migration_downgrade
@@ -703,19 +738,20 @@ class TestMigration:
                     await db_session.commit()
                 return outfit.id
 
-            await chosen(today - timedelta(days=1))
-            newest = await chosen(today - timedelta(days=1))
-            answered = await chosen(today - timedelta(days=2), actually_worn=False)
-            too_old = await chosen(today - timedelta(days=9))
+            await chosen(today)
+            newest = await chosen(today)
+            coming = await chosen(today + timedelta(days=3))
+            answered = await chosen(today + timedelta(days=1), actually_worn=False)
+            past = await chosen(today - timedelta(days=1))
             await db_session.commit()
             from tests.migration_helpers import alembic
 
             alembic("upgrade", "head")
             rows = (
                 await db_session.execute(
-                    text("SELECT day, outfit_id FROM outfit_plans WHERE user_id = :u"),
+                    text("SELECT day, outfit_id FROM outfit_plans WHERE user_id = :u ORDER BY day"),
                     {"u": test_user.id},
                 )
             ).all()
-            assert rows == [(today - timedelta(days=1), newest)]
-            assert answered not in [r[1] for r in rows] and too_old not in [r[1] for r in rows]
+            assert rows == [(today, newest), (today + timedelta(days=3), coming)]
+            assert answered not in [r[1] for r in rows] and past not in [r[1] for r in rows]

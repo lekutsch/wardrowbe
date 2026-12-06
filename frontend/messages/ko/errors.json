@@ -121,7 +121,6 @@
   "PLAN_DAY_OUT_OF_RANGE": "오늘과 앞으로의 날짜만 계획할 수 있어요.",
   "PLAN_DAY_TAKEN": "이 날에는 이미 코디가 있어요.",
   "PLAN_LOOK_EMPTY": "이 코디에 남은 아이템이 없어요. 다른 코디를 골라 주세요.",
-  "PLAN_NOT_DUE": "아직 오지 않은 날이에요.",
   "PLAN_NOT_FOUND": "이 계획은 더 이상 없어요.",
   "PROXY_EMAIL_INVALID": "인증 프록시가 올바른 이메일 주소가 아닌 Remote-Email을 보냈어요.",
   "PROXY_HEADERS_MISSING": "인증 프록시는 Remote-User와 Remote-Email 헤더를 보내야 해요.",

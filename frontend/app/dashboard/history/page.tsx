@@ -26,7 +26,9 @@ import { OutfitStatusFilter } from '@/components/outfit-status';
 import { FeedbackDialog } from '@/components/feedback-dialog';
 import { OutfitPreviewDialog } from '@/components/outfit-preview-dialog';
 import { isSameDay, parseISO } from 'date-fns';
-import { formatDate, parseDateString } from '@/lib/utils';
+import { formatDate, formatDateKey, parseDateString } from '@/lib/utils';
+import { usePlans } from '@/lib/hooks/use-plans';
+import { CalendarDayPlan } from '@/components/plans/day-plan-panel';
 import { useUserToday } from '@/lib/hooks/use-user';
 import { useAiUiEnabled } from '@/lib/hooks/use-features';
 
@@ -124,6 +126,10 @@ export default function HistoryPage() {
   const [previewOutfit, setPreviewOutfit] = useState<Outfit | null>(null);
 
   const { data, isLoading, isError } = useCalendarOutfits(year, month, filters);
+  const monthFrom = formatDateKey(new Date(year, month - 1, 1));
+  const monthTo = formatDateKey(new Date(year, month, 0));
+  const { data: plans } = usePlans(monthFrom, monthTo);
+  const plannedDays = useMemo(() => new Set((plans ?? []).map((p) => p.day)), [plans]);
 
   // Filter outfits for the selected date
   const selectedDateOutfits = useMemo(() => {
@@ -201,6 +207,7 @@ export default function HistoryPage() {
                 selectedDate={selectedDate}
                 onSelectDate={setPickedDate}
                 onMonthChange={handleMonthChange}
+                plannedDays={plannedDays}
               />
             )}
           </CardContent>
@@ -220,12 +227,16 @@ export default function HistoryPage() {
             </div>
           )}
 
+          {selectedDate && <CalendarDayPlan day={formatDateKey(selectedDate)} />}
+
           {isLoading ? (
             <LoadingSkeleton />
-          ) : !data || data.outfits.length === 0 ? (
+          ) : (!data || data.outfits.length === 0) && plannedDays.size === 0 ? (
             <EmptyHistory t={t} />
           ) : selectedDate && selectedDateOutfits.length === 0 ? (
-            <EmptyDate date={selectedDate} t={t} />
+            formatDateKey(selectedDate) < todayKey && !plannedDays.has(formatDateKey(selectedDate)) ? (
+              <EmptyDate date={selectedDate} t={t} />
+            ) : null
           ) : (
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
               {selectedDateOutfits.map((outfit) => (

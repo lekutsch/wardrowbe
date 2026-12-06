@@ -9,9 +9,11 @@ The rules, in one place:
   wear back, as removing the "Worn" tag does.
 - Days can be planned from today up to PLAN_DAYS_AHEAD days ahead. Earlier days are logged as
   worn instead ("Log what I wore").
-- Only a confirmed day counts as worn: answering "wore" makes a dated wear record of the look on
-  the plan's day and records one wear per piece for that day.
-- Whatever records a wear on a day settles that day's plan (wear check answer, log, feedback).
+- Up to and including its day a plan can be moved, swapped or removed, and counts for nothing.
+  Once the day is over (the user's midnight) it counts as worn: wear_past_plans turns it into a
+  dated wear record of the look, with one wear per piece for that day. There is no "Did you
+  wear it?" step (Michael, 2026-12-06); a wrong day is undone by removing its "Worn" tag.
+- Whatever records a wear on a day settles that day's plan ("Log what I wore", feedback).
 - A plan follows its look: edits show, and when the look's record is deleted the plan moves to
   another record with the same pieces, or goes when none is left.
 """
@@ -35,16 +37,9 @@ from app.models.plan import OutfitPlan
 from app.models.user import User
 from app.services.item_service import ItemService
 from app.utils.errors import Coded
-from app.utils.timezone import get_user_now, get_user_today
+from app.utils.timezone import get_user_today
 
 PLAN_DAYS_AHEAD = 365
-# The wear check asks about plans of the last week, and from this hour about today's too.
-CHECK_DAYS_BACK = 7
-ASK_TODAY_FROM_HOUR = 17
-
-ANSWER_WORE = "wore"
-ANSWER_NOT_THIS = "not_this"
-ANSWER_SOMETHING_ELSE = "something_else"
 
 # Suggestions that were not answered yet; choosing one for a day accepts it.
 _OPEN_STATUSES = (
@@ -76,10 +71,6 @@ class PlanDayTakenError(Coded, ValueError):
     """The day already has a plan or a worn outfit; GET /plans/day/{day} shows which."""
 
     code = "PLAN_DAY_TAKEN"
-
-
-class PlanNotDueError(Coded, ValueError):
-    code = "PLAN_NOT_DUE"
 
 
 class WearInFutureError(Coded, ValueError):
@@ -172,22 +163,6 @@ class PlanService:
         return DayOutfits(
             plan=await self.plan_for_day(user_id, day), worn=await self.worn_on_day(user_id, day)
         )
-
-    async def due_plans(self, user: User) -> list[OutfitPlan]:
-        """Plans whose day came and that wait for "Did you wear it?", newest day first."""
-        now = get_user_now(user)
-        today = now.date()
-        last = today if now.hour >= ASK_TODAY_FROM_HOUR else today - timedelta(days=1)
-        rows = await self.db.execute(
-            _plan_query()
-            .where(
-                OutfitPlan.user_id == user.id,
-                OutfitPlan.day >= today - timedelta(days=CHECK_DAYS_BACK),
-                OutfitPlan.day <= last,
-            )
-            .order_by(OutfitPlan.day.desc())
-        )
-        return list(rows.scalars().unique().all())
 
     async def planned_days_by_outfit(self, user_id: UUID, outfit_ids: list[UUID]) -> dict:
         """Days each of these records is planned for, from today on, keyed by outfit id."""
@@ -322,46 +297,38 @@ class PlanService:
 
     # ---- the day came --------------------------------------------------------------------
 
-    async def answer(
-        self, user: User, plan_id: UUID, answer: str, item_ids: list[UUID] | None = None
-    ) -> Outfit | None:
-        """Settle a plan whose day came. Returns the wear record, if one was made."""
+    async def wear_past_plans(self, user: User) -> list[UUID]:
+        """Plans whose day is over become worn records. Returns the new wear records' ids.
+
+        Runs on every signed-in request and hourly in the worker, so every view shows a past
+        plan as worn. A plan whose look has no pieces left is dropped without a wear.
+        """
         from app.services.studio_service import StudioService
 
-        plan = await self.get_plan(user.id, plan_id, lock=True)
-        day = plan.day
-        if day > get_user_today(user):
-            raise PlanNotDueError("the day has not come yet")
-        look = plan.outfit
+        today = get_user_today(user)
+        plans = (
+            (
+                await self.db.execute(
+                    _plan_query()
+                    .where(OutfitPlan.user_id == user.id, OutfitPlan.day < today)
+                    .order_by(OutfitPlan.day)
+                    .with_for_update(of=OutfitPlan, skip_locked=True)
+                )
+            )
+            .scalars()
+            .unique()
+            .all()
+        )
         studio = StudioService(self.db)
-
-        wear: Outfit | None = None
-        if answer == ANSWER_WORE:
-            if not look.items:
-                raise PlanLookEmptyError("the outfit has no pieces left")
-            wear = await studio.wear_copy(user, look, day)
-        elif answer == ANSWER_SOMETHING_ELSE:
-            if not item_ids:
-                raise ValueError("pick what you wore instead")
-            wear = await studio.log_worn(user, list(dict.fromkeys(item_ids)), day, look.occasion)
-            self._note_not_worn(look, day, item_ids)
-        elif answer == ANSWER_NOT_THIS:
-            self._note_not_worn(look, day, None)
-        else:
-            raise ValueError(f"unknown answer {answer}")
-
-        await self.db.delete(plan)
-        await self.db.flush()
-        return wear
-
-    def _note_not_worn(self, look: Outfit, day: date, instead: list[UUID] | None) -> None:
-        # A suggestion made for this very day keeps the answer, as the wear check did before
-        # plans existed; the learning reads it. A lookbook look is not about one day.
-        if look.scheduled_for != day or look.feedback is None or is_worn_record(look):
-            return
-        look.feedback.actually_worn = False
-        if instead:
-            look.feedback.wore_instead_items = [str(i) for i in instead]
+        wear_ids: list[UUID] = []
+        for plan in plans:
+            look, day = plan.outfit, plan.day
+            await self.db.delete(plan)
+            await self.db.flush()
+            if look.items:
+                wear = await studio.wear_copy(user, look, day)
+                wear_ids.append(wear.id)
+        return wear_ids
 
     async def settle_day(self, user_id: UUID, day: date) -> None:
         """Something was recorded as worn on this day, so its plan is done."""
@@ -431,20 +398,51 @@ class PlanService:
 
 
 __all__ = [
-    "ANSWER_NOT_THIS",
-    "ANSWER_SOMETHING_ELSE",
-    "ANSWER_WORE",
-    "CHECK_DAYS_BACK",
     "PLAN_DAYS_AHEAD",
     "DayOutfits",
     "PlanDayOutOfRangeError",
     "PlanDayTakenError",
     "PlanLookEmptyError",
     "PlanLookNotFoundError",
-    "PlanNotDueError",
     "PlanNotFoundError",
     "PlanService",
     "WearInFutureError",
     "ensure_not_future",
     "is_worn_record",
 ]
+
+
+async def has_past_plans(db: AsyncSession, user: User) -> bool:
+    found = await db.scalar(
+        select(OutfitPlan.id)
+        .where(OutfitPlan.user_id == user.id, OutfitPlan.day < get_user_today(user))
+        .limit(1)
+    )
+    return found is not None
+
+
+async def settle_past_plans(db: AsyncSession, user: User) -> int:
+    """Turn the user's plans of days that are over into wears, commit, and teach the learning
+    from them. Never fails the caller: a problem is logged and tried again next time."""
+    import logging
+
+    from app.services.learning_service import LearningService
+
+    log = logging.getLogger(__name__)
+    try:
+        if not await has_past_plans(db, user):
+            return 0
+        wear_ids = await PlanService(db).wear_past_plans(user)
+        await db.commit()
+    except Exception:
+        log.exception("Could not turn past plans of user %s into wears", user.id)
+        await db.rollback()
+        # A rollback expires every loaded object; the caller goes on using this user.
+        await db.refresh(user)
+        return 0
+    for wear_id in wear_ids:
+        try:
+            await LearningService(db).process_feedback(wear_id, user.id)
+        except Exception:
+            log.exception("learning failed for planned wear %s", wear_id)
+    return len(wear_ids)

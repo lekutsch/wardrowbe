@@ -63,7 +63,7 @@
     "deleted": "Outfit deleted",
     "items": "Items ({count})",
     "lookbookTemplate": "Lookbook template",
-    "notWornYet": "This look has not been worn yet. Click \"Wear today\" to log it.",
+    "notWornYet": "This look has not been worn yet. Tap \"Wear or plan\" to put it on a day.",
     "saveToLookbook": "Save to lookbook",
     "seeAll": "See all",
     "stylingTip": "Tip:",
@@ -165,7 +165,8 @@
       "description": "Worn outfits can't be edited because they're part of your wear history.",
       "saveAsNew": "Save as new",
       "title": "This outfit has been worn"
-    }
+    },
+    "saveAndPlan": "Save & plan"
   },
   "newOutfit": "New Outfit",
   "search": "Search lookbook...",

@@ -1,0 +1,65 @@
+{
+  "today": "Today",
+  "tomorrow": "Tomorrow",
+  "wearOrPlan": "Wear or plan",
+  "planned": "Planned for {day}",
+  "plannedShort": "Planned",
+  "planned_badge": "Planned",
+  "worn": "Worn",
+  "swapped": "Outfit swapped",
+  "removed": "Plan removed",
+  "error": "That didn't work. Please try again.",
+  "emptyLook": "This outfit has no pieces left. Swap it for another one.",
+  "nothingPlanned": "Nothing planned yet.",
+  "nothingThatDay": "Nothing was planned or recorded for this day.",
+  "legendPlanned": "Planned",
+  "plannedFor": "Planned for {days}",
+  "sheet": {
+    "title": "Wear or plan",
+    "moveTitle": "Choose another day",
+    "body": "Pick the day you want to wear it. Each day holds one outfit. Once the day is over, it counts as worn; until then you can swap or remove it.",
+    "confirm": "Plan for {day}"
+  },
+  "taken": {
+    "title": "{day} already has an outfit",
+    "planned": "“{name}” is planned for this day.",
+    "worn": "You already wore “{name}” on this day.",
+    "replacePlanned": "Replace swaps it for “{name}”.",
+    "replaceWorn": "Replace takes back “Worn” for that outfit, including the wears of its pieces.",
+    "cancel": "Cancel",
+    "replace": "Replace"
+  },
+  "actions": {
+    "move": "Other day",
+    "swap": "Swap",
+    "remove": "Remove",
+    "suggest": "Get a suggestion",
+    "fromLookbook": "Choose from Lookbook"
+  },
+  "picker": {
+    "title": "Choose an outfit",
+    "body": "Your Lookbook looks. The one you pick is planned for this day.",
+    "suggest": "New suggestion for this day",
+    "search": "Search the Lookbook",
+    "empty": "No looks found. Save outfits to your Lookbook first."
+  },
+  "dashboard": {
+    "today": "Outfit of the day",
+    "tomorrow": "Outfit for tomorrow",
+    "setLocation": "Set your location to see the forecast"
+  },
+  "suggestFor": {
+    "label": "For which day?",
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "pick": "Other day",
+    "hint": "Up to 7 days ahead, suggestions use the live forecast for your location. Later days use the usual weather for that date."
+  },
+  "deleteWarning": "This outfit is planned for {days}. Deleting it also takes it out of the calendar.",
+  "weather": {
+    "usual": "Usual weather",
+    "usualHint": "More than 7 days ahead: the average of the last 5 years around this date. The live forecast takes over 7 days before.",
+    "umbrella": "Rain expected: take an umbrella",
+    "umbrellaUsual": "It often rains around this date: think of an umbrella"
+  }
+}

@@ -22,7 +22,8 @@ import {
   useSubmitFeedback,
 } from '@/lib/hooks/use-outfits'
 import { useCreateStudioOutfit, useCreateWoreInstead, useWearToday } from '@/lib/hooks/use-studio'
-import { useAnswerWearCheck, useLogWorn } from '@/lib/hooks/use-wear-check'
+import { useLogWorn } from '@/lib/hooks/use-wear-check'
+import { useCreatePlan, useDeletePlan, useUpdatePlan } from '@/lib/hooks/use-plans'
 import { useReviewDecision, useRestoreItem, useUndoReview } from '@/lib/hooks/use-review'
 
 vi.mock('@/lib/api', async (importOriginal) => ({
@@ -57,7 +58,7 @@ const OUTFIT_LISTS = [
   ['pendingOutfits'],
   ['analytics'],
   ['outfit-group'],
-  ['wear-check'],
+  ['plans'],
 ]
 const ITEM_WEAR = [['items'], ['item', 'i1'], ['wear-stats', 'i1'], ['wear-history', 'i1']]
 const EVERY_ITEM_WEAR = [['items'], ['item'], ['wear-stats'], ['wear-history']]
@@ -68,7 +69,7 @@ const OUTFIT_AND_LISTS = [
   ['pendingOutfits'],
   ['analytics'],
   ['outfit-group'],
-  ['wear-check'],
+  ['plans'],
 ]
 
 describe('mutation cache invalidation', () => {
@@ -168,13 +169,15 @@ describe('mutation cache invalidation', () => {
     expect(await run()).toEqual(expected)
   })
 
-  // "Did you wear it?" and "Log what I wore" change what the calendar, history, outfit tags and
-  // analytics show, not only the outfit list.
+  // "Log what I wore" and every plan change (replacing a worn day takes its wears back) change
+  // what the calendar, history, outfit tags, plans and analytics show, not only the outfit list.
   it.each([
     [
-      'useAnswerWearCheck',
-      () => invalidatedKeys(useAnswerWearCheck, { outfitId: 'o1', answer: 'wore' as const }),
+      'useCreatePlan',
+      () => invalidatedKeys(useCreatePlan, { outfit_id: 'o1', day: '2026-12-08', replace: true }),
     ],
+    ['useUpdatePlan', () => invalidatedKeys(useUpdatePlan, { planId: 'p1', day: '2026-12-09' })],
+    ['useDeletePlan', () => invalidatedKeys(useDeletePlan, 'p1')],
     ['useLogWorn', () => invalidatedKeys(useLogWorn, { worn_on: '2026-12-05', items: ['i1'] })],
   ])('%s refreshes every view of outfits and wears', async (_name, run) => {
     const keys = await run()

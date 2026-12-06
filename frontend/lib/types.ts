@@ -391,10 +391,13 @@ export interface OutfitGroupInfo {
   members: OutfitGroupMember[];
   wear_count: number;
   last_worn: string | null;
+  // Days this look is planned for; a plan is not a tag and never counts as worn.
+  planned_days?: string[];
 }
 
 export interface SuggestRequest {
   occasion: string;
+  for_date?: string;
   weather_override?: {
     temperature: number;
     feels_like?: number;

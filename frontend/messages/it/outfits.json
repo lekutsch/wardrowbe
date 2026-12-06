@@ -63,7 +63,7 @@
     "deleted": "Outfit eliminato",
     "items": "Capi ({count})",
     "lookbookTemplate": "Modello lookbook",
-    "notWornYet": "Questo look non è ancora stato indossato. Clicca «Indossa oggi» per registrarlo.",
+    "notWornYet": "Questo look non è ancora stato indossato. Tocca «Indossa / Pianifica» per assegnarlo a un giorno.",
     "saveToLookbook": "Salva nel lookbook",
     "seeAll": "Vedi tutto",
     "stylingTip": "Suggerimento:",
@@ -165,7 +165,8 @@
       "description": "Gli outfit indossati non possono essere modificati perché fanno parte della tua cronologia.",
       "saveAsNew": "Salva come nuovo",
       "title": "Questo outfit è stato indossato"
-    }
+    },
+    "saveAndPlan": "Salva e pianifica"
   },
   "newOutfit": "Nuovo outfit",
   "search": "Cerca nel lookbook...",

@@ -121,7 +121,6 @@
   "PLAN_DAY_OUT_OF_RANGE": "Planen geht für heute und die kommenden Tage. Frühere Tage trägst du mit „Getragen eintragen“ ein.",
   "PLAN_DAY_TAKEN": "Für diesen Tag gibt es schon ein Outfit.",
   "PLAN_LOOK_EMPTY": "In diesem Outfit sind keine Teile mehr. Wähl ein anderes.",
-  "PLAN_NOT_DUE": "Dieser Tag ist noch nicht da.",
   "PLAN_NOT_FOUND": "Diesen Plan gibt es nicht mehr.",
   "PROXY_EMAIL_INVALID": "Der Auth-Proxy hat eine Remote-Email gesendet, die keine gültige E-Mail-Adresse ist.",
   "PROXY_HEADERS_MISSING": "Der Auth-Proxy muss die Header Remote-User und Remote-Email senden.",

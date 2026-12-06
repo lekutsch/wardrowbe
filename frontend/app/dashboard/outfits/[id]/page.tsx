@@ -7,6 +7,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import {
   BookmarkPlus,
+  CalendarClock,
   CalendarPlus,
   ChevronLeft,
   Loader2,
@@ -35,7 +36,7 @@ import {
   useRemoveOutfitTag,
   type OutfitTag,
 } from '@/lib/hooks/use-outfits';
-import { useWearToday } from '@/lib/hooks/use-studio';
+import { PlanDaySheet, usePlanDayLabel } from '@/components/plans/plan-day-sheet';
 import { useUserToday } from '@/lib/hooks/use-user';
 import { useOutfitTitle } from '@/lib/hooks/use-outfit-title';
 import { useOccasionLabel, useTypeLabel } from '@/lib/hooks/use-translated-constants';
@@ -60,8 +61,10 @@ export default function OutfitDetailPage() {
   const { data: group } = useOutfitGroup(outfitId);
   const removeTagMutation = useRemoveOutfitTag();
   const tagLabel = useOutfitTagLabel();
-  const wearTodayMutation = useWearToday(outfitId ?? '');
   const getUserToday = useUserToday();
+  const tp = useTranslations('plans');
+  const planDayLabel = usePlanDayLabel();
+  const [planOpen, setPlanOpen] = useState(false);
 
   const [cloneDialogOpen, setCloneDialogOpen] = useState(false);
 
@@ -84,20 +87,16 @@ export default function OutfitDetailPage() {
     );
   }
 
-  const handleWearToday = async () => {
-    try {
-      const result = await wearTodayMutation.mutateAsync({ scheduled_for: getUserToday() });
-      toast.success(t('detail.addedToToday'));
-      router.push(`/dashboard/outfits/${result.id}`);
-    } catch (error) {
-      toast.error(describeError(error, t('detail.wearTodayError')));
-    }
-  };
-
   // Opened from its card, the outfit is every record with the same items, so deleting it
   // deletes all of them. Opened from one day (for example the calendar), only that day goes.
   const groupIds = group?.members.map((m) => m.id) ?? [];
   const deletesGroup = groupIds.length > 1 && group?.representative_id === outfit.id;
+  // Plans follow a record with the same items; they go only when no such record is left.
+  const plannedDays = group?.planned_days ?? [];
+  const plannedLabel = plannedDays.map(planDayLabel).join(', ');
+  const dropsPlans = plannedDays.length > 0 && (deletesGroup || groupIds.length <= 1);
+  const withPlanWarning = (message: string) =>
+    dropsPlans ? `${tp('deleteWarning', { days: plannedLabel })}\n\n${message}` : message;
 
   // The days this look was worn: dated copies made from this lookbook entry, plus every other
   // worn record with the same items (an AI suggestion worn before it was saved, a logged day).
@@ -149,7 +148,8 @@ export default function OutfitDetailPage() {
 
   const handleDelete = async () => {
     if (deletesGroup) {
-      if (!confirm(t('detail.deleteGroupConfirm', { count: groupIds.length }))) return;
+      if (!confirm(withPlanWarning(t('detail.deleteGroupConfirm', { count: groupIds.length }))))
+        return;
       try {
         const result = await deleteGroupMutation.mutateAsync({ outfit_ids: groupIds });
         if (result.failed > 0) throw new Error('partial delete');
@@ -160,7 +160,7 @@ export default function OutfitDetailPage() {
       }
       return;
     }
-    if (!confirm(t('detail.deleteConfirm'))) return;
+    if (!confirm(withPlanWarning(t('detail.deleteConfirm')))) return;
     try {
       await deleteMutation.mutateAsync(outfit.id);
       toast.success(t('detail.deleted'));
@@ -195,6 +195,12 @@ export default function OutfitDetailPage() {
               ? formatRelativeDate(outfit.scheduled_for, locale, getUserToday())
               : t('detail.lookbookTemplate')}
           </span>
+          {plannedDays.length > 0 && (
+            <Badge variant="outline" data-testid="planned-days">
+              <CalendarClock className="h-3 w-3 mr-1" aria-hidden="true" />
+              {tp('plannedFor', { days: plannedLabel })}
+            </Badge>
+          )}
         </div>
 
         {/* AI reasoning */}
@@ -292,15 +298,19 @@ export default function OutfitDetailPage() {
       </Card>
 
       <div className="flex flex-wrap gap-2">
-        {isTemplate && (
-          <Button onClick={handleWearToday} disabled={wearTodayMutation.isPending}>
-            {wearTodayMutation.isPending ? (
-              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-            ) : (
-              <CalendarPlus className="h-4 w-4 mr-2" />
-            )}
-            {t('detail.wearToday')}
+        {outfit.items.length > 0 && (
+          <Button onClick={() => setPlanOpen(true)}>
+            <CalendarPlus className="h-4 w-4 mr-2" />
+            {tp('wearOrPlan')}
           </Button>
+        )}
+        {planOpen && (
+          <PlanDaySheet
+            open
+            onOpenChange={setPlanOpen}
+            outfit={outfit}
+            initialDay={outfit.scheduled_for ?? undefined}
+          />
         )}
         {!isTemplate && (
           <Button variant="outline" onClick={() => setCloneDialogOpen(true)}>

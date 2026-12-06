@@ -38,7 +38,7 @@ export function invalidateOutfitCaches(queryClient: QueryClient, outfitId?: stri
   queryClient.invalidateQueries({ queryKey: queryKeys.pendingOutfits.all });
   queryClient.invalidateQueries({ queryKey: queryKeys.analytics.all });
   queryClient.invalidateQueries({ queryKey: queryKeys.outfitGroups });
-  queryClient.invalidateQueries({ queryKey: queryKeys.wearCheck });
+  queryClient.invalidateQueries({ queryKey: queryKeys.plans.all });
 }
 
 // Archiving, restoring or editing a piece changes what the gap report and analytics count.

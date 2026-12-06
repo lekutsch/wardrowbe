@@ -1,30 +1,14 @@
 {
-  "title": "L'hai indossato?",
-  "description": "I tuoi outfit scelti negli ultimi giorni. L'utilizzo viene contato per il giorno previsto dell'outfit.",
-  "allAnswered": "Tutto fatto. Qui puoi registrare un outfit non pianificato.",
+  "title": "Registra cosa ho indossato",
+  "description": "Un outfit pianificato conta come indossato da solo quando il suo giorno è passato. Registra qui cosa hai indossato senza piano o al posto del piano.",
   "today": "Oggi",
   "yesterday": "Ieri",
-  "pieces": "{count, plural, one {# capo} other {# capi}}",
-  "question": "L'hai indossato?",
-  "wore": "Sì, l'ho indossato",
-  "notThis": "Non questo",
-  "somethingElse": "Altro",
   "selected": "{count, plural, =0 {Niente selezionato} one {# capo selezionato} other {# capi selezionati}}",
   "error": "Non ha funzionato. Riprova.",
-  "toast": {
-    "wore": "Utilizzo contato per ogni capo",
-    "notThis": "Annotato: non indossato",
-    "instead": "Salvato ciò che hai indossato al suo posto"
-  },
-  "instead": {
-    "title": "Cosa hai indossato invece?",
-    "body": "Scegli i capi che hai davvero indossato. Riceveranno un utilizzo per quel giorno.",
-    "save": "Salva"
-  },
   "log": {
     "open": "Registra cosa ho indossato",
     "title": "Registra cosa ho indossato",
-    "body": "Per un outfit non pianificato: scegli il giorno e i capi indossati.",
+    "body": "Per un giorno senza piano, o se hai indossato altro: scegli il giorno e i capi indossati.",
     "day": "Giorno",
     "save": "Registra outfit",
     "saved": "Outfit registrato"

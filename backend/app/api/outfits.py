@@ -46,7 +46,12 @@ from app.services.outfit_groups import (
     remove_tag,
 )
 from app.services.outfit_service import OutfitListFilters, OutfitService, parse_enum_csv
-from app.services.plan_service import PlanService, WearInFutureError, ensure_not_future
+from app.services.plan_service import (
+    PLAN_DAYS_AHEAD,
+    PlanService,
+    WearInFutureError,
+    ensure_not_future,
+)
 from app.services.recommendation_service import (
     AIRecommendationError,
     InsufficientWardrobeError,
@@ -116,13 +121,14 @@ class SuggestRequest(BaseModel):
         None,
         description=(
             "The day the outfit is for, today up to SUGGEST_DAYS_AHEAD days ahead; a later day "
-            "uses that day's forecast. Defaults to today."
+            "uses that day's weather. Defaults to today."
         ),
     )
 
 
-# The weather forecast reaches 16 days; suggestions for later days would be guesses.
-SUGGEST_DAYS_AHEAD = 14
+# Any day that can be planned can get a suggestion: the live forecast up to 7 days ahead,
+# the usual weather of that date after (day_weather).
+SUGGEST_DAYS_AHEAD = PLAN_DAYS_AHEAD
 
 
 def _suggestion_day(request: "SuggestRequest", user: User) -> date | None:
@@ -133,7 +139,7 @@ def _suggestion_day(request: "SuggestRequest", user: User) -> date | None:
         raise CodedHTTPException(
             status.HTTP_400_BAD_REQUEST,
             "SUGGEST_DAY_OUT_OF_RANGE",
-            "Suggestions are for today and the next two weeks",
+            "Suggestions are for today up to a year ahead",
             {"days": SUGGEST_DAYS_AHEAD},
         )
     return request.for_date

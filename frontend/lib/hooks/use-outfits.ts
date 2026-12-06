@@ -18,6 +18,7 @@ import type {
   OutfitTag,
 } from '@/lib/types';
 import { formatDateKey } from '@/lib/utils';
+import { useUserToday } from '@/lib/hooks/use-user';
 import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE } from '@/lib/pagination';
 import { queryKeys } from '@/lib/hooks/query-keys';
 import { invalidateEveryItemWearCache, invalidateOutfitCaches } from '@/lib/hooks/cache-invalidation';
@@ -347,14 +348,20 @@ export function useCalendarOutfits(year: number, month: number, filters: OutfitF
   });
 }
 
+/** Suggestions for today or a coming day that wait for an answer. Lookbook looks and past
+ * days are not waiting for anything, so they are not listed. */
 export function usePendingOutfits(limit = 3) {
   const { status } = useSession();
   useSetTokenIfAvailable();
+  const today = useUserToday()();
 
   const params: Record<string, string> = {
     page: '1',
     page_size: String(limit),
-    status: 'pending',
+    status: 'pending,sent,viewed',
+    source: 'scheduled,on_demand,external',
+    date_from: today,
+    worn: 'false',
   };
 
   return useQuery({

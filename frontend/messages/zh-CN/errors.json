@@ -121,7 +121,6 @@
   "PLAN_DAY_OUT_OF_RANGE": "只能计划今天及以后的日期。",
   "PLAN_DAY_TAKEN": "这一天已经有穿搭了。",
   "PLAN_LOOK_EMPTY": "这套穿搭已没有单品，请换一套。",
-  "PLAN_NOT_DUE": "这一天还没到。",
   "PLAN_NOT_FOUND": "此计划已不存在。",
   "PROXY_EMAIL_INVALID": "认证代理发送的 Remote-Email 不是有效的邮箱地址。",
   "PROXY_HEADERS_MISSING": "认证代理必须发送 Remote-User 和 Remote-Email 请求头。",

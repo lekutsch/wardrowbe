@@ -23,6 +23,7 @@ from app.models.outfit import (
 )
 from app.models.preference import UserPreference
 from app.models.user import User
+from app.services import day_weather
 from app.services.ai_service import AIResponseTruncatedError, AIService, require_internal_ai
 from app.services.item_scorer import (
     get_season,
@@ -819,8 +820,14 @@ class RecommendationService:
                     code="LOCATION_NOT_SET",
                 )
             try:
+                day_forecast = None
                 if days_ahead > 0:
-                    weather = await self.weather_service.get_day_weather(lat, lon, days_ahead)
+                    # Forecast up to 7 days ahead, the usual weather of that date after.
+                    day_forecast = await day_weather.get_day_weather(
+                        lat, lon, scheduled_date, get_user_today(user)
+                    )
+                if day_forecast is not None:
+                    weather = day_weather.to_weather_data(day_forecast)
                 else:
                     weather = await self.weather_service.get_current_weather(lat, lon)
             except WeatherServiceError as e:

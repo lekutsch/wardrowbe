@@ -56,9 +56,15 @@ import { api } from '@/lib/api';
 import { useDescribeError } from '@/lib/errors';
 import { applySessionToken } from '@/lib/hooks/use-session-token';
 import { ClothingTypeValue, CurrentWeather, Item, Outfit, SuggestRequest } from '@/lib/types';
-import { useWeather } from '@/lib/hooks/use-weather';
+import { useDayWeather, useWeather } from '@/lib/hooks/use-weather';
+import { useUserToday } from '@/lib/hooks/use-user';
+import { SUGGEST_DAYS_AHEAD } from '@/lib/hooks/use-plans';
+import { PlanDaySheet } from '@/components/plans/plan-day-sheet';
+import { ForecastLine } from '@/components/plans/day-plan-panel';
+import { addDays } from 'date-fns';
 import { usePreferences } from '@/lib/hooks/use-preferences';
-import { cn, formatShortDate } from '@/lib/utils';
+import { cn, formatDateKey, formatShortDate, parseDateString } from '@/lib/utils';
+import { Input } from '@/components/ui/input';
 import { TempUnit, formatTemp, displayValue, toF, toCelsius } from '@/lib/temperature';
 
 type Translator = (key: string, values?: Record<string, string | number>) => string;
@@ -584,11 +590,23 @@ const BASE_ITEM_FILTER_TYPES = [
 function SuggestContent() {
   const typeLabel = useTypeLabel();
   const t = useTranslations('suggest');
+  const tp = useTranslations('plans');
   const tCommon = useTranslations('common');
   const tTypes = useTranslations('constants.types');
   const describeError = useDescribeError();
   const searchParams = useSearchParams();
   const preselectedItemId = searchParams.get('item');
+  const todayKey = useUserToday()();
+  const lastSuggestDay = formatDateKey(addDays(parseDateString(todayKey), SUGGEST_DAYS_AHEAD));
+  const requestedDay = searchParams.get('day');
+  // The day the suggestion is for: its weather is used, and choosing it plans it for that day.
+  const [forDay, setForDay] = useState<string>(() =>
+    requestedDay && requestedDay >= todayKey && requestedDay <= lastSuggestDay
+      ? requestedDay
+      : todayKey
+  );
+  const [planFor, setPlanFor] = useState<Outfit | null>(null);
+  const { data: forecastDay } = useDayWeather(forDay !== todayKey ? forDay : null);
   const { data: preselectedItem } = useItem(preselectedItemId || '');
   const { data: session } = useSession();
   const { data: weather, isLoading: weatherLoading } = useWeather();
@@ -631,6 +649,7 @@ function SuggestContent() {
       const request: SuggestRequest = {
         occasion: selectedOccasion,
         include_items: selectedItem ? [selectedItem.id] : [],
+        for_date: forDay,
       };
 
       if (weatherOverride) {
@@ -654,23 +673,23 @@ function SuggestContent() {
     }
   };
 
-  const handleAccept = async (targetOutfit?: Outfit) => {
+  // Choosing a look opens the day picker, set to the day the suggestion was made for. Once it
+  // is planned, the other options are let go, as before.
+  const handleAccept = (targetOutfit?: Outfit) => {
     const outfitToAccept = targetOutfit || outfits[activeOptionIndex];
     if (!outfitToAccept) return;
+    setPlanFor(outfitToAccept);
+  };
 
+  const handlePlanned = async (plannedOutfit: Outfit) => {
     applySessionToken(session);
-
-    try {
-      await api.post(`/outfits/${outfitToAccept.id}/accept`);
-      // Every look was already persisted, so the ones left over are marked skipped rather
-      // than rejected: rejecting would auto-exclude their items from today's suggestions,
-      // and those items mostly overlap with the outfit just accepted.
-      await discardAlternatives(outfits, outfitToAccept.id);
-      setOutfits([]);
-      setSelectedOccasion(null);
-    } catch (err) {
-      console.error('Accept error:', err);
-    }
+    // Every look was already persisted, so the ones left over are marked skipped rather
+    // than rejected: rejecting would auto-exclude their items from today's suggestions,
+    // and those items mostly overlap with the outfit just chosen.
+    await discardAlternatives(outfits, plannedOutfit.id);
+    setPlanFor(null);
+    setOutfits([]);
+    setSelectedOccasion(null);
   };
 
   const handleTryAnother = async () => {
@@ -735,13 +754,50 @@ function SuggestContent() {
       {outfits.length === 0 ? (
         <div className="space-y-6">
           {/* Weather context */}
-          <WeatherCard weather={weather} isLoading={weatherLoading} temperatureUnit={temperatureUnit} t={t} />
+          {forDay === todayKey && (
+            <WeatherCard weather={weather} isLoading={weatherLoading} temperatureUnit={temperatureUnit} t={t} />
+          )}
 
           {/* Main selection card */}
           <Card>
             <CardContent className="p-6 space-y-6">
+              {/* Day selection */}
+              <div className="space-y-3" data-testid="suggest-day">
+                <h2 className="font-semibold">{tp('suggestFor.label')}</h2>
+                <div className="flex flex-wrap items-center gap-2">
+                  {[todayKey, formatDateKey(addDays(parseDateString(todayKey), 1))].map((d, i) => (
+                    <Button
+                      key={d}
+                      type="button"
+                      size="sm"
+                      variant={forDay === d ? 'default' : 'outline'}
+                      aria-pressed={forDay === d}
+                      onClick={() => setForDay(d)}
+                    >
+                      {tp(i === 0 ? 'suggestFor.today' : 'suggestFor.tomorrow')}
+                    </Button>
+                  ))}
+                  <Input
+                    type="date"
+                    aria-label={tp('suggestFor.pick')}
+                    className="h-9 w-auto"
+                    min={todayKey}
+                    max={lastSuggestDay}
+                    value={forDay}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      if (v && v >= todayKey && v <= lastSuggestDay) setForDay(v);
+                    }}
+                  />
+                </div>
+                {forDay !== todayKey && <ForecastLine forecast={forecastDay} />}
+                <p className="text-xs text-muted-foreground">
+                  {tp('suggestFor.hint')}
+                </p>
+              </div>
+
               {/* Occasion selection */}
-              <div className="space-y-3">
+              <div className="space-y-3 pt-1 border-t">
                 <h2 className="font-semibold">{t('occasionPrompt')}</h2>
                 <OccasionChips
                   selected={selectedOccasion}
@@ -891,6 +947,16 @@ function SuggestContent() {
           onTryAnother={handleTryAnother}
           onNewRequest={handleNewRequest}
           t={t}
+        />
+      )}
+
+      {planFor && (
+        <PlanDaySheet
+          open
+          onOpenChange={(o) => !o && setPlanFor(null)}
+          outfit={planFor}
+          initialDay={planFor.scheduled_for ?? forDay}
+          onPlanned={() => handlePlanned(planFor)}
         />
       )}
 

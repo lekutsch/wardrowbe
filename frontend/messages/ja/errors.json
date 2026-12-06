@@ -121,7 +121,6 @@
   "PLAN_DAY_OUT_OF_RANGE": "予定は今日以降の日に立てられます。",
   "PLAN_DAY_TAKEN": "この日にはすでにコーデがあります。",
   "PLAN_LOOK_EMPTY": "このコーデにはアイテムが残っていません。別のものを選んでください。",
-  "PLAN_NOT_DUE": "この日はまだ来ていません。",
   "PLAN_NOT_FOUND": "この予定はもうありません。",
   "PROXY_EMAIL_INVALID": "認証プロキシが送った Remote-Email は有効なメールアドレスではありません。",
   "PROXY_HEADERS_MISSING": "認証プロキシは Remote-User と Remote-Email ヘッダーを送る必要があります。",

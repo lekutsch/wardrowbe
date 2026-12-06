@@ -121,7 +121,6 @@
   "PLAN_DAY_OUT_OF_RANGE": "Vous pouvez planifier aujourd'hui et les jours à venir.",
   "PLAN_DAY_TAKEN": "Ce jour a déjà une tenue.",
   "PLAN_LOOK_EMPTY": "Cette tenue n'a plus de pièces. Choisissez-en une autre.",
-  "PLAN_NOT_DUE": "Ce jour n'est pas encore arrivé.",
   "PLAN_NOT_FOUND": "Ce plan n'existe plus.",
   "PROXY_EMAIL_INVALID": "Le proxy d'authentification a envoyé un Remote-Email qui n'est pas une adresse e-mail valide.",
   "PROXY_HEADERS_MISSING": "Le proxy d'authentification doit envoyer les en-têtes Remote-User et Remote-Email.",

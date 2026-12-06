@@ -1,11 +1,11 @@
 """Planned outfits: wear a look on a day, today or ahead. See app/services/plan_service.py."""
 
 from datetime import date
-from typing import Annotated, Literal
+from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, status
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict
 
 from app.api.outfits import (
     OutfitResponse,
@@ -19,7 +19,6 @@ from app.models.outfit import Outfit
 from app.models.plan import OutfitPlan
 from app.models.user import User
 from app.services.plan_service import PlanService
-from app.services.studio_service import StudioService
 from app.services.suggestion_cache import clear_suggestions
 from app.utils.auth import get_current_user
 from app.utils.errors import CodedHTTPException
@@ -53,17 +52,6 @@ class PlanUpdateRequest(BaseModel):
     day: date | None = None
     outfit_id: UUID | None = None
     replace: bool = False
-
-
-class PlanAnswerRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    answer: Literal["wore", "not_this", "something_else"]
-    items: list[UUID] = Field(default_factory=list, max_length=30)
-
-
-class PlanAnswerResponse(BaseModel):
-    wear: OutfitResponse | None = None
 
 
 async def plans_to_response(db, plans: list[OutfitPlan], user_id: UUID) -> list[PlanResponse]:
@@ -161,33 +149,3 @@ async def delete_plan(
     except PLAN_ERRORS as e:
         raise plan_error(e) from None
     await db.commit()
-
-
-@router.post("/{plan_id}/answer", response_model=PlanAnswerResponse)
-async def answer_plan(
-    plan_id: UUID,
-    request: PlanAnswerRequest,
-    db: DbSession,
-    current_user: Annotated[User, Depends(get_current_user)],
-) -> PlanAnswerResponse:
-    """The plan's day came: did you wear it?"""
-    if request.answer == "something_else" and not request.items:
-        raise CodedHTTPException(
-            status.HTTP_400_BAD_REQUEST, "WEAR_CHECK_ITEMS_REQUIRED", "Pick what you wore instead"
-        )
-    service = PlanService(db)
-    try:
-        plan = await service.get_plan(current_user.id, plan_id)
-        look_id, occasion = plan.outfit_id, plan.outfit.occasion
-        wear = await service.answer(current_user, plan_id, request.answer, request.items)
-    except PLAN_ERRORS as e:
-        raise plan_error(e) from None
-    wear_id = wear.id if wear is not None else None
-    await db.commit()
-    await _run_learning_safely(db, look_id, current_user.id)
-    if wear_id is None:
-        return PlanAnswerResponse()
-    await _run_learning_safely(db, wear_id, current_user.id)
-    await clear_suggestions(current_user.id, occasion)
-    full = await StudioService(db).get_full_outfit(wear_id)
-    return PlanAnswerResponse(wear=(await _outfits_response(db, [full], current_user.id))[0])

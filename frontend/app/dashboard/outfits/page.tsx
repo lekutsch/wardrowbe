@@ -14,6 +14,8 @@ import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { OutfitCard } from '@/components/outfits/outfit-card';
 import { OutfitCalendar } from '@/components/outfit-calendar';
+import { CalendarDayPlan } from '@/components/plans/day-plan-panel';
+import { usePlans } from '@/lib/hooks/use-plans';
 import { BulkActionToolbar, BulkSelection } from '@/components/bulk-action-toolbar';
 import {
   useBulkDeleteOutfits,
@@ -290,6 +292,12 @@ function OutfitsPageContent() {
   };
 
   const calendarOutfits: Outfit[] = calendarQuery.data?.outfits ?? [];
+  const { data: monthPlans } = usePlans(
+    formatDateKey(new Date(monthRef.year, monthRef.month - 1, 1)),
+    formatDateKey(new Date(monthRef.year, monthRef.month, 0)),
+    view === 'calendar'
+  );
+  const plannedDays = useMemo(() => new Set((monthPlans ?? []).map((p) => p.day)), [monthPlans]);
   const dateSet = useMemo(() => outfitDateSet(calendarOutfits), [calendarOutfits]);
   const dateMap = useMemo(() => outfitsByDate(calendarOutfits), [calendarOutfits]);
   const selectedDayOutfits: Outfit[] = selectedDate
@@ -573,12 +581,14 @@ function OutfitsPageContent() {
                   selectedDate={selectedDate ? parseDateString(selectedDate) : null}
                   onSelectDate={(d: Date) => setSelectedDate(formatDateKey(d))}
                   onMonthChange={handleMonthChange}
+                  plannedDays={plannedDays}
                 />
               )}
             </CardContent>
           </Card>
 
           <div className="space-y-4">
+            {selectedDate && <CalendarDayPlan day={selectedDate} />}
             {calendarError ? (
               <div className="text-center py-8 text-destructive">{t('loadError')}</div>
             ) : calendarLoading ? (
@@ -588,12 +598,14 @@ function OutfitsPageContent() {
                 ))}
               </div>
             ) : selectedDate && selectedDayOutfits.length === 0 ? (
+              selectedDate >= todayKey || plannedDays.has(selectedDate) ? null : (
               <div className="flex flex-col items-center justify-center py-8 px-4 text-center">
                 <CalendarDays className="h-8 w-8 text-muted-foreground mb-2" />
                 <p className="text-sm text-muted-foreground">
                   {t('calendar.noOutfitsOnDay')}
                 </p>
               </div>
+              )
             ) : (
               <>
                 {selectedDate && (
