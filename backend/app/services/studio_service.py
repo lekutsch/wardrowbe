@@ -20,7 +20,7 @@ from app.services.item_service import ItemService
 from app.services.learning_service import LearningService
 from app.utils.clothing import canonical_item_order
 from app.utils.errors import Coded, CodedValueError
-from app.utils.outfit_summary import mark_summary_stale
+from app.utils.outfit_summary import copy_ai_summary, mark_summary_stale
 from app.utils.timezone import get_user_today
 
 
@@ -345,6 +345,7 @@ class StudioService:
             source_item_id=source.source_item_id,
             name=name,
         )
+        copy_ai_summary(source, clone)
         self.db.add(clone)
         await self.db.flush()
 
@@ -404,6 +405,7 @@ class StudioService:
             source_item_id=look.source_item_id,
             name=look.name,
         )
+        copy_ai_summary(look, wear)
         self.db.add(wear)
         await self.db.flush()
 

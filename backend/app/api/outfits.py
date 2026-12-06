@@ -70,7 +70,7 @@ from app.services.studio_service import (
     StudioService,
     record_day_wears,
 )
-from app.services.suggestion_cache import clear_suggestions
+from app.services.suggestion_cache import clear_suggestions, remember_dismissed
 from app.services.weather_service import WeatherData
 from app.utils.auth import get_current_user
 from app.utils.errors import CodedHTTPException, http_error
@@ -1030,18 +1030,23 @@ async def reject_outfit(
     )
 
 
-@router.post("/{outfit_id}/skip", response_model=OutfitResponse)
+@router.post("/{outfit_id}/skip", status_code=status.HTTP_204_NO_CONTENT)
 async def skip_outfit(
     outfit_id: UUID,
     db: DbSession,
     current_user: Annotated[User, Depends(get_current_user)],
-) -> OutfitResponse:
-    service = OutfitService(db)
-    outfit = await service.set_status(outfit_id, current_user.id, OutfitStatus.skipped)
-    await clear_suggestions(current_user.id, outfit.occasion)
-    return outfit_to_response(
-        outfit, await fetch_wore_instead_items_map(db, [outfit], user_id=current_user.id)
+) -> None:
+    """ "Try another": the suggestion is not wanted and is deleted (see dismiss_suggestion)."""
+    occasion = await db.scalar(
+        select(Outfit.occasion).where(
+            and_(Outfit.id == outfit_id, Outfit.user_id == current_user.id)
+        )
     )
+    item_ids = await OutfitService(db).dismiss_suggestion(outfit_id, current_user.id)
+    if item_ids:
+        await remember_dismissed(current_user.id, item_ids)
+    if occasion:
+        await clear_suggestions(current_user.id, occasion)
 
 
 @router.delete("/{outfit_id}", status_code=status.HTTP_204_NO_CONTENT)

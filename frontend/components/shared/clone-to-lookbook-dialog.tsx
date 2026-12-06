@@ -20,10 +20,14 @@ import { useDescribeError } from '@/lib/errors';
 import { formatDate } from '@/lib/utils';
 import { useLocale, useTranslations } from 'next-intl';
 
+const NAME_MAX_LENGTH = 100;
+
 interface CloneToLookbookDialogProps {
   open: boolean;
   sourceOutfitId: string;
   sourceOccasion: string;
+  // The AI's headline for the look; the suggested name is "<occasion> · <headline>".
+  sourceHeadline?: string | null;
   onClose: () => void;
   onSuccess?: (newOutfitId: string) => void;
 }
@@ -32,6 +36,7 @@ export function CloneToLookbookDialog({
   open,
   sourceOutfitId,
   sourceOccasion,
+  sourceHeadline,
   onClose,
   onSuccess,
 }: CloneToLookbookDialogProps) {
@@ -44,13 +49,17 @@ export function CloneToLookbookDialog({
 
   useEffect(() => {
     if (!open) return;
+    const occasion = occasionLabel(sourceOccasion);
+    const headline = sourceHeadline?.trim();
     setName(
-      t('defaultName', {
-        occasion: occasionLabel(sourceOccasion),
-        date: formatDate(new Date(), locale, { month: 'short', day: 'numeric' }),
-      })
+      headline
+        ? t('defaultNameWithHeadline', { occasion, headline }).slice(0, NAME_MAX_LENGTH).trim()
+        : t('defaultName', {
+            occasion,
+            date: formatDate(new Date(), locale, { month: 'short', day: 'numeric' }),
+          })
     );
-  }, [open, sourceOccasion, occasionLabel, locale, t]);
+  }, [open, sourceOccasion, sourceHeadline, occasionLabel, locale, t]);
   const clone = useCloneToLookbook(sourceOutfitId);
 
   const handleConfirm = async () => {
@@ -84,7 +93,7 @@ export function CloneToLookbookDialog({
             id="lookbook-name"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            maxLength={100}
+            maxLength={NAME_MAX_LENGTH}
             placeholder={t('namePlaceholder')}
             autoFocus
           />

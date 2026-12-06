@@ -9,7 +9,7 @@ from sqlalchemy import Select, and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.models.item import ClothingItem
+from app.models.item import ClothingItem, ItemHistory
 from app.models.outfit import (
     FamilyOutfitRating,
     Outfit,
@@ -65,6 +65,16 @@ def _escape_like(term: str) -> str:
     return term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
+# Suggestions nobody answered yet; "Try another" deletes them.
+_DISMISSABLE_STATUSES = (
+    OutfitStatus.pending,
+    OutfitStatus.sent,
+    OutfitStatus.viewed,
+    OutfitStatus.skipped,
+    OutfitStatus.expired,
+)
+
+
 class OutfitService:
     def __init__(self, db: AsyncSession):
         self.db = db
@@ -94,6 +104,50 @@ class OutfitService:
             )
         )
         return refreshed.scalar_one()
+
+    async def dismiss_suggestion(self, outfit_id: UUID, user_id: UUID) -> list[UUID]:
+        """ "Try another": the user does not want this suggestion, so it is deleted.
+
+        Only an unanswered suggestion for a day goes. Anything the user kept in some way (a
+        lookbook entry, a worn or planned look, a look with wear history) is only marked
+        skipped, as before. Returns the pieces of the deleted suggestion, or [] if it stayed.
+        """
+        outfit = await self.db.scalar(
+            select(Outfit)
+            .where(and_(Outfit.id == outfit_id, Outfit.user_id == user_id))
+            .options(selectinload(Outfit.items), selectinload(Outfit.feedback))
+        )
+        if not outfit:
+            raise CodedHTTPException(
+                status.HTTP_404_NOT_FOUND, "OUTFIT_NOT_FOUND", "Outfit not found"
+            )
+
+        kept = (
+            outfit.status not in _DISMISSABLE_STATUSES
+            or outfit.scheduled_for is None
+            or outfit.source not in (OutfitSource.scheduled, OutfitSource.on_demand)
+            or (outfit.feedback is not None and outfit.feedback.worn_at is not None)
+            or await self.db.scalar(
+                select(func.count())
+                .select_from(OutfitPlan)
+                .where(OutfitPlan.outfit_id == outfit.id)
+            )
+            or await self.db.scalar(
+                select(func.count())
+                .select_from(ItemHistory)
+                .where(ItemHistory.outfit_id == outfit.id)
+            )
+        )
+        if kept:
+            outfit.status = OutfitStatus.skipped
+            outfit.responded_at = datetime.utcnow()
+            await self.db.commit()
+            return []
+
+        item_ids = [oi.item_id for oi in outfit.items]
+        await self.db.delete(outfit)
+        await self.db.commit()
+        return item_ids
 
     def _build_filter_clauses(self, filters: OutfitListFilters) -> list:
         clauses = [Outfit.user_id == filters.user_id]

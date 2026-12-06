@@ -46,6 +46,7 @@
   },
   "cloneToLookbook": {
     "defaultName": "{occasion} · {date}",
+    "defaultNameWithHeadline": "{occasion} · {headline}",
     "description": "Gib diesem Look einen Namen, damit du ihn später wiederfindest und erneut tragen kannst.",
     "errorEmpty": "Bitte gib einen Namen ein",
     "name": "Name",

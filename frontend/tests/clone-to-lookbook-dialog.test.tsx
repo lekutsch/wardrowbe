@@ -17,12 +17,12 @@ const messagesFor = (locale: string) =>
     ]),
   )
 
-function renderDialog(locale: string, occasion: string) {
+function renderDialog(locale: string, occasion: string, headline?: string | null) {
   const client = new QueryClient()
   const tree = (open: boolean) => (
     <QueryClientProvider client={client}>
       <NextIntlClientProvider locale={locale} messages={messagesFor(locale)}>
-        <CloneToLookbookDialog open={open} sourceOutfitId="o1" sourceOccasion={occasion} onClose={() => {}} />
+        <CloneToLookbookDialog open={open} sourceOutfitId="o1" sourceOccasion={occasion} sourceHeadline={headline} onClose={() => {}} />
       </NextIntlClientProvider>
     </QueryClientProvider>
   )
@@ -64,5 +64,21 @@ describe('CloneToLookbookDialog default name', () => {
     dialog.setOpen(true)
 
     expect(dialog.input().value).toBe('Business casual · Oct 6')
+  })
+
+  it('uses the AI headline instead of the date when the look has one', () => {
+    expect(renderDialog('de', 'business-casual', 'Cozy Autumn Layers').input().value).toBe(
+      'Business Casual · Cozy Autumn Layers'
+    )
+  })
+
+  it('keeps the name within 100 characters when the headline is long', () => {
+    const value = renderDialog('en', 'casual', 'x'.repeat(150)).input().value
+    expect(value.length).toBeLessThanOrEqual(100)
+    expect(value.startsWith('Casual · xxx')).toBe(true)
+  })
+
+  it('falls back to the date when the headline is blank', () => {
+    expect(renderDialog('en', 'business-casual', '  ').input().value).toBe('Business casual · Oct 5')
   })
 })

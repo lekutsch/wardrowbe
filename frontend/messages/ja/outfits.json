@@ -46,6 +46,7 @@
   },
   "cloneToLookbook": {
     "defaultName": "{occasion}・{date}",
+    "defaultNameWithHeadline": "{occasion}・{headline}",
     "description": "このコーデに名前を付けて、後から見つけてまた着られるようにしましょう。",
     "errorEmpty": "名前を入力してください",
     "name": "名前",

@@ -326,6 +326,7 @@ export default function StudioEditorPage() {
           open={cloneDialogOpen}
           sourceOutfitId={editId}
           sourceOccasion={editOutfit.occasion}
+          sourceHeadline={editOutfit.reasoning}
           onClose={() => setCloneDialogOpen(false)}
           onSuccess={(newId) => router.push(`/dashboard/outfits/${newId}`)}
         />
@@ -488,6 +489,7 @@ export default function StudioEditorPage() {
           open={cloneDialogOpen}
           sourceOutfitId={editId}
           sourceOccasion={editOutfit.occasion}
+          sourceHeadline={editOutfit.reasoning}
           onClose={() => setCloneDialogOpen(false)}
           onSuccess={(newId) => router.push(`/dashboard/outfits/${newId}`)}
         />
