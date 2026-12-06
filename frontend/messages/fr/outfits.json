@@ -183,5 +183,10 @@
     "removeWornConfirm": "Retirer l'étiquette « {tag} » ? Cela supprime {count, plural, one {# port} other {# ports}} de votre historique et de votre calendrier. La tenue et ses autres étiquettes restent.",
     "removed": "Étiquette retirée",
     "removeError": "Impossible de retirer l'étiquette"
+  },
+  "summary": {
+    "refreshing": "L'IA réécrit le texte pour les nouvelles pièces…",
+    "retry": "Réécrire le texte",
+    "stale": "Ce texte ne correspond peut-être plus aux pièces modifiées."
   }
 }

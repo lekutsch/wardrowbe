@@ -351,6 +351,8 @@ export interface Outfit {
   palette: string[] | null;
   notes: string | null;
   highlights: string[] | null;
+  // The AI text was written for pieces that have since been changed (being rewritten).
+  summary_stale?: boolean;
   weather: WeatherData | null;
   items: OutfitItem[];
   feedback: FeedbackSummary | null;

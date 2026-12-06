@@ -183,5 +183,10 @@
     "removeWornConfirm": "Togliere il tag \"{tag}\"? Verranno eliminati {count, plural, one {# utilizzo} other {# utilizzi}} da cronologia e calendario. L'outfit e gli altri tag restano.",
     "removed": "Tag tolto",
     "removeError": "Impossibile togliere il tag"
+  },
+  "summary": {
+    "refreshing": "L'IA sta riscrivendo il testo per i nuovi capi…",
+    "retry": "Riscrivi il testo",
+    "stale": "Questo testo potrebbe non corrispondere più ai capi modificati."
   }
 }

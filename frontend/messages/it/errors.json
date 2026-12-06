@@ -156,6 +156,8 @@
   "STUDIO_UNAVAILABLE": "Lo studio è temporaneamente non disponibile. Le funzioni IA continuano a funzionare.",
   "SUGGESTION_FAILED": "Qualcosa è andato storto durante la creazione del suggerimento. Riprova.",
   "SUGGEST_DAY_OUT_OF_RANGE": "I suggerimenti sono possibili per oggi e i prossimi {days} giorni.",
+  "SUMMARY_ITEMS_CHANGED": "I capi sono cambiati di nuovo mentre l'IA scriveva. Il testo viene riscritto per i nuovi capi.",
+  "SUMMARY_REFRESH_FAILED": "L'IA non è riuscita a riscrivere il testo dell'outfit. Riprova.",
   "TRYON_BUSY": "Attendi che le prove in corso siano terminate.",
   "TRYON_DAILY_LIMIT": "Hai raggiunto il limite giornaliero di {limit} prove. Riprova domani.",
   "TRYON_DISABLED": "La prova virtuale non è ancora configurata su questo server.",

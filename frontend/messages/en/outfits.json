@@ -183,5 +183,10 @@
     "removeWornConfirm": "Remove the tag \"{tag}\"? This deletes {count, plural, one {# wear entry} other {# wear entries}} from your history and calendar. The outfit and its other tags stay.",
     "removed": "Tag removed",
     "removeError": "Couldn't remove the tag"
+  },
+  "summary": {
+    "refreshing": "The AI is rewriting the text for the new pieces…",
+    "retry": "Rewrite text",
+    "stale": "This text may no longer fit the changed pieces."
   }
 }

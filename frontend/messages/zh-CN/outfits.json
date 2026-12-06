@@ -183,5 +183,10 @@
     "removeWornConfirm": "移除标签“{tag}”？这会从历史和日历中删除 {count} 条穿着记录。搭配和其他标签会保留。",
     "removed": "标签已移除",
     "removeError": "无法移除标签"
+  },
+  "summary": {
+    "refreshing": "AI 正在为新单品重写说明…",
+    "retry": "重写说明",
+    "stale": "这段说明可能与修改后的单品不再相符。"
   }
 }

@@ -28,6 +28,7 @@ export type OutfitPreview = Pick<
   | 'reasoning'
   | 'highlights'
   | 'style_notes'
+  | 'summary_stale'
   | 'family_ratings'
   | 'family_rating_average'
   | 'family_rating_count'
@@ -45,6 +46,7 @@ export function OutfitPreviewDialog({ outfit, open, onClose, isOwner = true }: O
   const t = useTranslations('suggest.outfitPreview');
   const ts = useTranslations('suggest');
   const tc = useTranslations('common');
+  const tsum = useTranslations('outfits.summary');
   const locale = useLocale();
   const subtypeLabel = useSubtypeLabel();
   const occasionLabel = useOccasionLabel();
@@ -287,6 +289,9 @@ export function OutfitPreviewDialog({ outfit, open, onClose, isOwner = true }: O
                     <span className="font-medium text-foreground">{ts('tip')}</span> {outfit.style_notes}
                   </p>
                 </div>
+              )}
+              {outfit.summary_stale && (
+                <p className="text-xs text-amber-700 dark:text-amber-400">{tsum('stale')}</p>
               )}
             </div>
           )}

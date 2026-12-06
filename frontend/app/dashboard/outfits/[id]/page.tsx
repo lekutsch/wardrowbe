@@ -28,6 +28,10 @@ import { LineageCard } from '@/components/shared/lineage-card';
 import { CloneToLookbookDialog } from '@/components/shared/clone-to-lookbook-dialog';
 import { OutfitTagBadge, useOutfitTagLabel } from '@/components/outfits/outfit-tag-badge';
 import {
+  OutfitSummaryStatus,
+  useOutfitSummaryRefresh,
+} from '@/components/outfits/outfit-summary-refresh';
+import {
   useBulkDeleteOutfits,
   useDeleteOutfit,
   useOutfit,
@@ -67,6 +71,7 @@ export default function OutfitDetailPage() {
   const [planOpen, setPlanOpen] = useState(false);
 
   const [cloneDialogOpen, setCloneDialogOpen] = useState(false);
+  const summary = useOutfitSummaryRefresh(outfitId, !!outfit?.summary_stale);
 
   const isTemplate =
     outfit !== undefined && outfit !== null && outfit.scheduled_for === null;
@@ -206,7 +211,11 @@ export default function OutfitDetailPage() {
         {/* AI reasoning */}
         {((outfit.name && outfit.reasoning) ||
           (outfit.highlights && outfit.highlights.length > 0)) && (
-          <div className="mt-2 space-y-1.5 text-xs flex-1">
+          <div
+            className={`mt-2 space-y-1.5 text-xs flex-1 transition-opacity ${
+              summary.refreshing ? 'opacity-50' : ''
+            }`}
+          >
             {outfit.name && outfit.reasoning && (
               <p className="font-medium text-foreground break-words">{outfit.reasoning}</p>
             )}
@@ -225,12 +234,24 @@ export default function OutfitDetailPage() {
 
         {/* Styling tip */}
         {outfit.style_notes && (
-          <div className="mt-2 p-2 bg-muted rounded border text-xs">
+          <div
+            className={`mt-2 p-2 bg-muted rounded border text-xs transition-opacity ${
+              summary.refreshing ? 'opacity-50' : ''
+            }`}
+          >
             <p className="text-muted-foreground">
               <span className="font-medium text-foreground">{t('detail.stylingTip')}</span>{' '}
               {outfit.style_notes}
             </p>
           </div>
+        )}
+
+        {(outfit.summary_stale || summary.refreshing) && (
+          <OutfitSummaryStatus
+            refreshing={summary.refreshing}
+            error={summary.error}
+            onRetry={summary.retry}
+          />
         )}
 
       </div>

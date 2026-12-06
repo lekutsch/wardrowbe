@@ -232,6 +232,23 @@ export function useOutfitGroup(outfitId: string | undefined) {
   });
 }
 
+// Has the AI rewrite the headline, highlights and tip of an outfit whose pieces were changed.
+// Takes as long as a suggestion (up to about a minute); the old text stays until it is done.
+export function useRefreshOutfitSummary() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (outfitId: string) => api.post<Outfit>(`/outfits/${outfitId}/refresh-summary`),
+    onSuccess: (outfit, outfitId) => {
+      // Show the new text at once, without a flash of the old "may not fit" note.
+      queryClient.setQueryData(queryKeys.outfit(outfitId), outfit);
+    },
+    onSettled: (_, __, outfitId) => {
+      invalidateOutfitCaches(queryClient, outfitId);
+    },
+  });
+}
+
 export function useRemoveOutfitTag() {
   const queryClient = useQueryClient();
 

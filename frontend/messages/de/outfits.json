@@ -183,5 +183,10 @@
     "removeWornConfirm": "Tag „{tag}“ entfernen? Damit {count, plural, one {wird # Trage-Eintrag} other {werden # Trage-Einträge}} aus Verlauf und Kalender gelöscht. Das Outfit und seine anderen Tags bleiben.",
     "removed": "Tag entfernt",
     "removeError": "Tag konnte nicht entfernt werden"
+  },
+  "summary": {
+    "refreshing": "Die KI schreibt den Text für die neuen Teile neu …",
+    "retry": "Text neu schreiben",
+    "stale": "Dieser Text passt evtl. nicht mehr zu den geänderten Teilen."
   }
 }

@@ -33,6 +33,7 @@ vi.mock('@/lib/hooks/use-outfits', () => ({
   useBulkDeleteOutfits: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useOutfitGroup: () => ({ data: undefined }),
   useRemoveOutfitTag: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useRefreshOutfitSummary: () => ({ mutate: vi.fn(), isPending: false, error: null }),
 }))
 vi.mock('@/lib/hooks/use-studio', () => ({
   useWearToday: () => ({ mutateAsync: vi.fn(), isPending: false }),
