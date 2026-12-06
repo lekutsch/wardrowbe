@@ -11,8 +11,7 @@
     "confirmTitleAll": "Alle {count, plural, one {# Outfit} other {# Outfits}} löschen?"
   },
   "calendar": {
-    "legendOnDemand": "Auf Anfrage",
-    "legendScheduled": "Geplant",
+    "legendWorn": "Getragen",
     "monthlyCount": "{count, plural, one {# Outfit} other {# Outfits}} diesen Monat",
     "nextMonth": "Nächster Monat",
     "noOutfitsOnDay": "Keine Outfits an diesem Tag",
@@ -39,6 +38,7 @@
     "lookbookTemplate": "Lookbook-Vorlage",
     "outfitFallback": "{occasion}-Outfit",
     "pairing": "Kombination",
+    "planned": "Geplant",
     "replacement": "Ersatz",
     "studio": "Studio",
     "woreInsteadFallback": "{occasion} (stattdessen getragen)",
@@ -99,7 +99,7 @@
     "myLooks": "Noch keine Lookbook-Vorlagen.",
     "pairings": "Noch keine Kombinationen.",
     "replacements": "Noch keine Ersatz-Outfits.",
-    "worn": "Noch keine getragenen Outfits."
+    "worn": "Noch keine getragenen oder geplanten Outfits."
   },
   "filters": {
     "ai": "KI",
@@ -107,7 +107,7 @@
     "lookbook": "Lookbook",
     "pairings": "Kombinationen",
     "replacements": "Ersatz",
-    "worn": "Getragen"
+    "worn": "Getragen / Geplant"
   },
   "itemPicker": {
     "loadingMore": "Mehr wird geladen...",
@@ -181,6 +181,7 @@
     "remove": "Tag {tag} entfernen",
     "removeConfirm": "Tag „{tag}“ entfernen? Das Outfit und seine anderen Tags bleiben.",
     "removeWornConfirm": "Tag „{tag}“ entfernen? Damit {count, plural, one {wird # Trage-Eintrag} other {werden # Trage-Einträge}} aus Verlauf und Kalender gelöscht. Das Outfit und seine anderen Tags bleiben.",
+    "removePlannedConfirm": "Tag „{tag}“ entfernen? Das Outfit verschwindet aus dem Kalender ({count, plural, one {# geplanter Tag} other {# geplante Tage}}). Das Outfit und seine anderen Tags bleiben.",
     "removed": "Tag entfernt",
     "removeError": "Tag konnte nicht entfernt werden"
   }

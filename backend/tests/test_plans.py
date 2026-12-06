@@ -713,6 +713,134 @@ class TestEveryWayToADayHoldsOneOutfit:
         ]
 
 
+class TestPlannedTag:
+    """Outfits list: a planned look carries "planned" until its day is over, then "worn"; the
+    "Worn / Planned" chip (worn_or_planned) shows both (Michael, 2026-12-06)."""
+
+    async def _list(self, client, headers, **params):
+        r = await client.get(
+            f"{API}/outfits", headers=headers, params={"group": "outfit", **params}
+        )
+        assert r.status_code == 200, r.text
+        return {o["id"]: o["group"]["tags"] for o in r.json()["outfits"]}
+
+    async def test_planned_then_worn_and_both_under_one_chip(
+        self, client, db_session, test_user, auth_headers, clock
+    ):
+        look, _ = await _look(db_session, test_user)
+        other, _ = await _look(db_session, test_user, name="Other")
+        await _plan(client, auth_headers, look.id, TODAY + timedelta(days=1))
+
+        cards = await self._list(client, auth_headers)
+        assert cards[str(look.id)] == ["lookbook", "planned"]
+        assert cards[str(other.id)] == ["lookbook"]
+        assert list(await self._list(client, auth_headers, worn_or_planned="true")) == [
+            str(look.id)
+        ]
+        assert await self._list(client, auth_headers, worn="true") == {}
+
+        # The day comes and goes: planned turns into worn, still under the same chip.
+        clock(TODAY + timedelta(days=2))
+        cards = await self._list(client, auth_headers, worn_or_planned="true")
+        assert cards == {str(look.id): ["lookbook", "worn"]}
+
+    async def test_swapping_moves_the_tag(self, client, db_session, test_user, auth_headers, clock):
+        look, _ = await _look(db_session, test_user)
+        other, _ = await _look(db_session, test_user, name="Other")
+        plan = (await _plan(client, auth_headers, look.id, TODAY)).json()
+        await client.patch(
+            f"{API}/plans/{plan['id']}", headers=auth_headers, json={"outfit_id": str(other.id)}
+        )
+        cards = await self._list(client, auth_headers, worn_or_planned="true")
+        assert cards == {str(other.id): ["lookbook", "planned"]}
+
+    async def test_removing_the_tag_unplans_and_keeps_the_look(
+        self, client, db_session, test_user, auth_headers, clock
+    ):
+        look, _ = await _look(db_session, test_user)
+        await _plan(client, auth_headers, look.id, TODAY + timedelta(days=3))
+        await _plan(client, auth_headers, look.id, TODAY + timedelta(days=5))
+        r = await client.post(
+            f"{API}/outfits/{look.id}/tags/remove", headers=auth_headers, json={"tag": "planned"}
+        )
+        assert r.status_code == 200, r.text
+        assert r.json()["tags"] == ["lookbook"]
+        assert await _plans(client, auth_headers) == []
+        assert (await self._list(client, auth_headers))[str(look.id)] == ["lookbook"]
+        again = await client.post(
+            f"{API}/outfits/{look.id}/tags/remove", headers=auth_headers, json={"tag": "planned"}
+        )
+        assert again.status_code == 404
+
+    async def test_bulk_delete_under_the_chip_unplans_looks_and_deletes_wears(
+        self, client, db_session, test_user, auth_headers, clock
+    ):
+        look, items = await _look(db_session, test_user)
+        worn_look, worn_items = await _look(db_session, test_user, name="Worn one")
+        await _plan(client, auth_headers, look.id, TODAY + timedelta(days=1))
+        await _plan(client, auth_headers, worn_look.id, TODAY)
+        clock(TODAY + timedelta(days=1))
+        cards = await client.get(
+            f"{API}/outfits",
+            headers=auth_headers,
+            params={"group": "outfit", "worn_or_planned": "true"},
+        )
+        ids = [
+            m["id"]
+            for card in cards.json()["outfits"]
+            for m in card["group"]["members"]
+            if m["matches_filter"]
+        ]
+        r = await client.post(
+            f"{API}/outfits/bulk/delete",
+            headers=auth_headers,
+            json={"outfit_ids": ids, "keep_planned_looks": True},
+        )
+        assert r.status_code == 200, r.text
+        assert await _plans(client, auth_headers) == []
+        assert await _wears(db_session, [i.id for i in worn_items]) == []
+        listed = await self._list(client, auth_headers)
+        # Both looks stay in the lookbook; the wear and the plan are gone.
+        assert listed == {str(look.id): ["lookbook"], str(worn_look.id): ["lookbook"]}
+
+        # Select all under the chip does the same.
+        await _plan(client, auth_headers, look.id, TODAY + timedelta(days=2))
+        r = await client.post(
+            f"{API}/outfits/bulk/delete",
+            headers=auth_headers,
+            json={
+                "select_all": True,
+                "filters": {"worn_or_planned": True},
+                "keep_planned_looks": True,
+            },
+        )
+        assert r.status_code == 200, r.text
+        assert await _plans(client, auth_headers) == []
+        assert str(look.id) in await self._list(client, auth_headers)
+
+    async def test_day_cards_and_family_do_not_show_plans(
+        self, client, db_session, test_user, auth_headers, clock
+    ):
+        family = Family(name="Fam", invite_code=f"PLT{uuid4().hex[:6]}", created_by=test_user.id)
+        db_session.add(family)
+        await db_session.flush()
+        test_user.family_id = family.id
+        await db_session.commit()
+        user_id = test_user.id
+        _, sister_headers = await _other_user(db_session, family_id=family.id)
+        suggestion, _ = await _suggestion(db_session, test_user, TODAY + timedelta(days=1))
+        await _plan(client, auth_headers, suggestion.id, TODAY + timedelta(days=2))
+        day = await _day_cards(client, auth_headers, TODAY + timedelta(days=1))
+        assert [c["group"]["tags"] for c in day] == [["ai"]]
+        seen = await client.get(
+            f"{API}/outfits",
+            headers=sister_headers,
+            params={"family_member_id": str(user_id), "group": "day", "worn_or_planned": "true"},
+        )
+        assert seen.status_code == 200, seen.text
+        assert seen.json()["total"] == 0
+
+
 class TestNothingInTheFutureIsWorn:
     async def test_wear_today_and_studio_refuse_a_future_day(
         self, client, db_session, test_user, auth_headers, clock
@@ -842,7 +970,7 @@ class TestFullFlow:
             "worn_list": 0,
             "day_cards": [],
             "family": 0,
-            "card_tags": ["lookbook"],
+            "card_tags": ["lookbook", "planned"],
             "card_wear_count": 0,
             "planned_days": [saturday.isoformat()],
         }

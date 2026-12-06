@@ -54,6 +54,8 @@ export interface OutfitFilters {
   is_replacement?: boolean;
   has_source_item?: boolean;
   worn?: boolean;
+  /** Worn outfits and looks planned for today or a coming day (the Worn / Planned chip). */
+  worn_or_planned?: boolean;
   search?: string;
   occasions?: string[];
   cloned_from_outfit_id?: string;
@@ -110,6 +112,7 @@ function outfitListParams(filters: OutfitFilters, page: number, pageSize: number
   if (filters.has_source_item !== undefined)
     params.has_source_item = String(filters.has_source_item);
   if (filters.worn !== undefined) params.worn = String(filters.worn);
+  if (filters.worn_or_planned) params.worn_or_planned = 'true';
   if (filters.search) params.search = filters.search;
   if (filters.occasions?.length) params.occasions = filters.occasions.join(',');
   if (filters.cloned_from_outfit_id)
@@ -259,6 +262,8 @@ export interface BulkOutfitOperationParams {
   excluded_ids?: string[];
   // Filters to apply when using select_all (to match the current view)
   filters?: OutfitFilters;
+  // Worn / Planned chip: a look that is only planned is unplanned, not deleted.
+  keep_planned_looks?: boolean;
 }
 
 export function useBulkDeleteOutfits() {

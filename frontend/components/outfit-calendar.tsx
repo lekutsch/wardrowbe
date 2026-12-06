@@ -17,7 +17,7 @@ import {
   subMonths,
 } from 'date-fns';
 import type { Outfit } from '@/lib/hooks/use-outfits';
-import { buildCalendarIndicators } from '@/lib/outfits/calendar-indicators';
+import { buildWornDays, dayMark } from '@/lib/outfits/calendar-indicators';
 import { useLocale, useTranslations } from 'next-intl';
 
 const WEEKDAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const;
@@ -29,7 +29,7 @@ interface OutfitCalendarProps {
   selectedDate: Date | null;
   onSelectDate: (date: Date) => void;
   onMonthChange: (year: number, month: number) => void;
-  /** Days with a plan; planned is not worn, so they get their own ring marker. */
+  /** Days with a plan: a ring instead of the filled worn dot. */
   plannedDays?: Set<string>;
 }
 
@@ -47,7 +47,7 @@ export function OutfitCalendar({
   const locale = useLocale();
   const currentMonth = new Date(year, month - 1, 1);
 
-  const outfitsByDate = useMemo(() => buildCalendarIndicators(outfits), [outfits]);
+  const wornDays = useMemo(() => buildWornDays(outfits), [outfits]);
   const todayKey = useUserToday()();
 
   // Generate calendar days
@@ -108,10 +108,7 @@ export function OutfitCalendar({
       <div className="grid grid-cols-7 gap-1">
         {calendarDays.map((day) => {
           const dateKey = formatDateKey(day);
-          const indicators = outfitsByDate.get(dateKey);
-          const hasScheduled = indicators?.scheduled;
-          const hasOnDemand = indicators?.onDemand;
-          const hasPlan = plannedDays?.has(dateKey);
+          const mark = dayMark(dateKey, wornDays, plannedDays);
           const isSelected = selectedDate && isSameDay(day, selectedDate);
           const isCurrentMonth = isSameMonth(day, currentMonth);
           const isDayToday = dateKey === todayKey;
@@ -132,35 +129,19 @@ export function OutfitCalendar({
               )}
             >
               <span>{day.getDate()}</span>
-              {/* Outfit indicators */}
-              {(hasScheduled || hasOnDemand || hasPlan) && (
-                <div className="absolute bottom-1 left-1/2 -translate-x-1/2 flex gap-0.5">
-                  {hasScheduled && (
-                    <span
-                      className={cn(
-                        'w-1.5 h-1.5 rounded-full',
-                        isSelected ? 'bg-primary-foreground' : 'bg-primary'
-                      )}
-                    />
+              {/* One dot: worn (filled) or planned (ring) */}
+              {mark && (
+                <span
+                  data-testid={mark === 'worn' ? 'worn-marker' : 'planned-marker'}
+                  className={cn(
+                    'absolute bottom-1 left-1/2 h-1.5 w-1.5 -translate-x-1/2 rounded-full',
+                    mark === 'worn'
+                      ? isSelected
+                        ? 'bg-primary-foreground'
+                        : 'bg-emerald-600'
+                      : cn('border', isSelected ? 'border-primary-foreground' : 'border-emerald-600')
                   )}
-                  {hasOnDemand && (
-                    <span
-                      className={cn(
-                        'w-1.5 h-1.5 rounded-full',
-                        isSelected ? 'bg-primary-foreground' : 'bg-orange-500'
-                      )}
-                    />
-                  )}
-                  {hasPlan && (
-                    <span
-                      data-testid="planned-marker"
-                      className={cn(
-                        'w-1.5 h-1.5 rounded-full border',
-                        isSelected ? 'border-primary-foreground' : 'border-primary'
-                      )}
-                    />
-                  )}
-                </div>
+                />
               )}
             </button>
           );
@@ -170,16 +151,12 @@ export function OutfitCalendar({
       {/* Legend */}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-4 text-xs text-muted-foreground">
         <div className="flex items-center gap-1.5">
-          <span className="w-2 h-2 rounded-full bg-primary" />
-          <span>{t('legendScheduled')}</span>
-        </div>
-        <div className="flex items-center gap-1.5">
-          <span className="w-2 h-2 rounded-full bg-orange-500" />
-          <span>{t('legendOnDemand')}</span>
+          <span className="h-2 w-2 rounded-full bg-emerald-600" />
+          <span>{t('legendWorn')}</span>
         </div>
         {plannedDays && (
           <div className="flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full border border-primary" />
+            <span className="h-2 w-2 rounded-full border border-emerald-600" />
             <span>{tp('legendPlanned')}</span>
           </div>
         )}

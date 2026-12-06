@@ -132,8 +132,8 @@ describe('outfit search', () => {
   })
 })
 
-describe('worn filter', () => {
-  it('asks for outfits with a wear date, whatever their status', async () => {
+describe('worn / planned filter', () => {
+  it('asks for worn and planned outfits, whatever their status', async () => {
     nav.params = new URLSearchParams('filter=worn')
     vi.mocked(api.get).mockResolvedValue({
       outfits: [],
@@ -147,7 +147,9 @@ describe('worn filter', () => {
 
     await waitFor(() => expect(api.get).toHaveBeenCalled())
     const params = vi.mocked(api.get).mock.calls[0][1]?.params
-    expect(params).toEqual(expect.objectContaining({ worn: 'true', is_lookbook: 'false' }))
+    expect(params).toEqual(expect.objectContaining({ worn_or_planned: 'true' }))
+    // Planned looks are usually lookbook looks, so the chip must not hide those.
+    expect(params).not.toHaveProperty('is_lookbook')
     expect(params).not.toHaveProperty('status')
   })
 })

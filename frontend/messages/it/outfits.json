@@ -11,8 +11,7 @@
     "confirmTitleAll": "{count, plural, one {Eliminare # outfit?} other {Eliminare tutti gli outfit (#)?}}"
   },
   "calendar": {
-    "legendOnDemand": "Su richiesta",
-    "legendScheduled": "Programmato",
+    "legendWorn": "Indossati",
     "monthlyCount": "{count, plural, one {# outfit} other {# outfit}} questo mese",
     "nextMonth": "Mese successivo",
     "noOutfitsOnDay": "Nessun outfit in questo giorno",
@@ -39,6 +38,7 @@
     "lookbookTemplate": "Modello lookbook",
     "outfitFallback": "Outfit {occasion}",
     "pairing": "Abbinamento",
+    "planned": "Pianificato",
     "replacement": "Sostituzione",
     "studio": "Studio",
     "woreInsteadFallback": "{occasion} (indossato al posto)",
@@ -99,7 +99,7 @@
     "myLooks": "Nessun modello lookbook ancora.",
     "pairings": "Nessun abbinamento ancora.",
     "replacements": "Nessun outfit di sostituzione ancora.",
-    "worn": "Nessun outfit indossato ancora."
+    "worn": "Ancora nessun outfit indossato o pianificato."
   },
   "filters": {
     "ai": "IA",
@@ -107,7 +107,7 @@
     "lookbook": "Lookbook",
     "pairings": "Abbinamenti",
     "replacements": "Sostituzioni",
-    "worn": "Indossati"
+    "worn": "Indossati / Pianificati"
   },
   "itemPicker": {
     "loadingMore": "Caricamento altro...",
@@ -181,6 +181,7 @@
     "remove": "Togli il tag {tag}",
     "removeConfirm": "Togliere il tag \"{tag}\"? L'outfit e gli altri tag restano.",
     "removeWornConfirm": "Togliere il tag \"{tag}\"? Verranno eliminati {count, plural, one {# utilizzo} other {# utilizzi}} da cronologia e calendario. L'outfit e gli altri tag restano.",
+    "removePlannedConfirm": "Rimuovere il tag «{tag}»? L'outfit esce dal calendario ({count, plural, one {# giorno pianificato} other {# giorni pianificati}}). L'outfit e gli altri tag restano.",
     "removed": "Tag tolto",
     "removeError": "Impossibile togliere il tag"
   }

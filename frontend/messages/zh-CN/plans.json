@@ -4,8 +4,6 @@
   "wearOrPlan": "穿 / 计划",
   "planned": "计划于{day}",
   "plannedShort": "已计划",
-  "planned_badge": "已计划",
-  "worn": "已穿",
   "swapped": "已更换穿搭",
   "removed": "已移除计划",
   "error": "操作失败,请重试。",

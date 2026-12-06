@@ -280,6 +280,7 @@ class BulkOutfitFilters(BaseModel):
     is_replacement: bool | None = None
     has_source_item: bool | None = None
     worn: bool | None = None
+    worn_or_planned: bool = False
     item_type: str | None = None
     search: str | None = None
     occasions: Annotated[list[str] | None, Field(max_length=MAX_SEARCH_OCCASIONS)] = None
@@ -306,6 +307,9 @@ class BulkDeleteOutfitsRequest(BaseModel):
     select_all: bool = False
     excluded_ids: list[UUID] | None = None
     filters: BulkOutfitFilters | None = None
+    # The "Worn / Planned" chip: a look that is only planned is taken out of the calendar,
+    # not deleted, as removing its "planned" tag does. Worn records are deleted as usual.
+    keep_planned_looks: bool = False
 
     # Cursor into a select_all walk; see BulkSelectionRequest in schemas/item.py
     # for why a capped select_all is resumed rather than rejected.
@@ -705,6 +709,9 @@ async def list_outfits(
     is_replacement: bool | None = Query(None),
     has_source_item: bool | None = Query(None),
     worn: bool | None = Query(None, description="true for outfits with a wear date"),
+    worn_or_planned: bool = Query(
+        False, description="Worn outfits and looks planned for today or a coming day"
+    ),
     item_type: str | None = Query(None),
     source_type: str | None = Query(
         None, description="Legacy alias for item_type used by /pairings"
@@ -741,6 +748,7 @@ async def list_outfits(
         is_replacement=is_replacement,
         has_source_item=has_source_item,
         worn=worn,
+        worn_or_planned=worn_or_planned,
         item_type=item_type or source_type,
         family_member_view=family_member_id is not None,
         search=search,
@@ -787,6 +795,17 @@ async def list_outfits(
         page_size=pagination.page_size,
         has_more=pagination.has_more(total),
     )
+
+
+async def _is_worn_record(db: AsyncSession, outfit_id: UUID) -> bool:
+    found = await db.scalar(
+        select(UserFeedback.id).where(
+            UserFeedback.outfit_id == outfit_id,
+            UserFeedback.worn_at.is_not(None),
+            UserFeedback.actually_worn.is_not(False),
+        )
+    )
+    return found is not None
 
 
 @router.post("/bulk/delete", response_model=BulkDeleteOutfitsResponse)
@@ -841,6 +860,10 @@ async def bulk_delete_outfits(
                 failed += 1
                 continue
 
+            if request.keep_planned_looks and not await _is_worn_record(db, outfit.id):
+                await PlanService(db).drop_plans_of(current_user.id, outfit.id)
+                deleted += 1
+                continue
             await ItemService(db).forget_outfit_wears(current_user.id, [outfit.id])
             await PlanService(db).release_looks(current_user.id, [outfit.id])
             await db.delete(outfit)

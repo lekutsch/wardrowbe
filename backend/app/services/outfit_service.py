@@ -18,6 +18,7 @@ from app.models.outfit import (
     OutfitStatus,
     UserFeedback,
 )
+from app.models.plan import OutfitPlan
 from app.models.user import User
 from app.utils.errors import CodedHTTPException
 
@@ -34,6 +35,8 @@ class OutfitListFilters:
     is_replacement: bool | None = None
     has_source_item: bool | None = None
     worn: bool | None = None
+    # The Outfits list's "Worn / Planned" chip: worn records and looks planned for a day.
+    worn_or_planned: bool = False
     item_type: str | None = None
     family_member_view: bool = False
     search: str | None = None
@@ -144,6 +147,20 @@ class OutfitService:
                 )
             )
             clauses.append(worn if filters.worn else ~worn)
+
+        if filters.worn_or_planned:
+            worn_clause = Outfit.feedback.has(
+                and_(
+                    UserFeedback.worn_at.is_not(None),
+                    UserFeedback.actually_worn.is_not(False),
+                )
+            )
+            if filters.family_member_view:
+                # Someone else's plans are theirs; the family sees what was worn.
+                clauses.append(worn_clause)
+            else:
+                planned = select(OutfitPlan.id).where(OutfitPlan.outfit_id == Outfit.id).exists()
+                clauses.append(or_(worn_clause, planned))
 
         if filters.item_type:
             clauses.append(Outfit.source_item.has(ClothingItem.type == filters.item_type))

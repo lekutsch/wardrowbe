@@ -1,107 +1,62 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildCalendarIndicators } from '@/lib/outfits/calendar-indicators';
-import type { Outfit, OutfitSource } from '@/lib/hooks/use-outfits';
+import { buildWornDays, dayMark } from '@/lib/outfits/calendar-indicators';
+import type { Outfit } from '@/lib/hooks/use-outfits';
 
-function makeOutfit(
-  source: OutfitSource,
-  occasion: string,
+function outfit(
   scheduled_for: string | null,
+  worn: boolean,
+  extra: Partial<Outfit> = {},
 ): Outfit {
   return {
-    id: `${source}-${occasion}-${scheduled_for}`,
-    occasion,
+    id: `${scheduled_for}-${worn}`,
+    occasion: 'casual',
     scheduled_for,
-    status: 'pending',
-    source,
-    name: null,
-    replaces_outfit_id: null,
-    cloned_from_outfit_id: null,
-    reasoning: null,
-    style_notes: null,
-    season: null,
-    formality: null,
-    palette: null,
-    notes: null,
-    highlights: null,
-    weather: null,
-    items: [],
-    feedback: null,
-    family_ratings: null,
-    family_rating_average: null,
-    family_rating_count: null,
-    is_starter_suggestion: false,
-    created_at: '2026-07-30T00:00:00Z',
-  };
+    source: 'scheduled',
+    feedback: worn ? { worn_at: scheduled_for, actually_worn: true } : null,
+    ...extra,
+  } as unknown as Outfit;
 }
 
-describe('buildCalendarIndicators', () => {
-  it('marks scheduled outfits on their day', () => {
-    const map = buildCalendarIndicators([makeOutfit('scheduled', 'casual', '2026-07-30')]);
-    expect(map.get('2026-07-30')).toEqual({ scheduled: true, onDemand: false });
+// The calendar shows one dot per day: worn or planned, nothing about where an outfit came
+// from (Michael, 2026-12-06).
+describe('calendar day marks', () => {
+  it('marks worn days only, not suggestions that were not worn', () => {
+    const worn = buildWornDays([outfit('2026-12-03', true), outfit('2026-12-04', false)]);
+    expect(Array.from(worn)).toEqual(['2026-12-03']);
   });
 
-  it('treats on_demand, manual and external as the on-demand indicator', () => {
-    const map = buildCalendarIndicators([
-      makeOutfit('on_demand', 'casual', '2026-07-30'),
-      makeOutfit('manual', 'office', '2026-07-31'),
-      makeOutfit('external', 'formal', '2026-08-01'),
-    ]);
-    expect(map.get('2026-07-30')?.onDemand).toBe(true);
-    expect(map.get('2026-07-31')?.onDemand).toBe(true);
-    expect(map.get('2026-08-01')?.onDemand).toBe(true);
+  it('an answered "not worn" is not worn', () => {
+    const notWorn = outfit('2026-12-03', false, {
+      feedback: { worn_at: '2026-12-03', actually_worn: false },
+    } as Partial<Outfit>);
+    expect(buildWornDays([notWorn]).size).toBe(0);
   });
 
-  it('excludes externally-authored pairings', () => {
-    const map = buildCalendarIndicators([makeOutfit('external', 'pairing', '2026-07-30')]);
-    expect(map.has('2026-07-30')).toBe(false);
-  });
-
-  it('excludes internally-generated pairings', () => {
-    const map = buildCalendarIndicators([makeOutfit('pairing', 'pairing', '2026-07-30')]);
-    expect(map.has('2026-07-30')).toBe(false);
-  });
-
-  it('keeps a day marked when a pairing shares it with a real suggestion', () => {
-    const map = buildCalendarIndicators([
-      makeOutfit('external', 'pairing', '2026-07-30'),
-      makeOutfit('external', 'casual', '2026-07-30'),
-    ]);
-    expect(map.get('2026-07-30')).toEqual({ scheduled: false, onDemand: true });
-  });
-
-  it('combines both indicators on the same day', () => {
-    const map = buildCalendarIndicators([
-      makeOutfit('scheduled', 'casual', '2026-07-30'),
-      makeOutfit('external', 'office', '2026-07-30'),
-    ]);
-    expect(map.get('2026-07-30')).toEqual({ scheduled: true, onDemand: true });
-  });
-
-  it('skips lookbook entries with no date', () => {
-    const map = buildCalendarIndicators([makeOutfit('manual', 'casual', null)]);
-    expect(map.size).toBe(0);
-  });
-});
-
-describe('grouped calendar cards', () => {
-  it('counts every record of a day card, so a worn suggestion keeps its dot', () => {
+  it('counts a grouped day card by its records', () => {
     const card = {
       id: 'wear',
       scheduled_for: '2026-12-05',
-      source: 'manual',
-      occasion: 'casual',
       group: {
         members: [
-          { id: 'wear', scheduled_for: '2026-12-05', source: 'manual', occasion: 'casual' },
-          { id: 'ai', scheduled_for: '2026-12-05', source: 'scheduled', occasion: 'casual' },
+          { id: 'ai', scheduled_for: '2026-12-05', tags: ['ai'] },
+          { id: 'wear', scheduled_for: '2026-12-05', tags: ['worn'] },
         ],
       },
-    } as unknown as Outfit
+    } as unknown as Outfit;
+    expect(buildWornDays([card]).has('2026-12-05')).toBe(true);
+  });
 
-    expect(buildCalendarIndicators([card]).get('2026-12-05')).toEqual({
-      scheduled: true,
-      onDemand: true,
-    })
-  })
-})
+  it('skips lookbook looks without a day', () => {
+    expect(buildWornDays([outfit(null, true)]).size).toBe(0);
+  });
+
+  it('one mark per day: worn wins, else planned, else none', () => {
+    const worn = new Set(['2026-12-03']);
+    const planned = new Set(['2026-12-03', '2026-12-08']);
+    expect(dayMark('2026-12-03', worn, planned)).toBe('worn');
+    expect(dayMark('2026-12-08', worn, planned)).toBe('planned');
+    expect(dayMark('2026-12-09', worn, planned)).toBeNull();
+    expect(dayMark('2026-12-08', worn)).toBeNull();
+  });
+});

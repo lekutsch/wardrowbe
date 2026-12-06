@@ -119,8 +119,8 @@ function chipToFilters(chip: FilterChip, search: string, occasions: string[]): O
       filters.is_lookbook = true;
       return filters;
     case 'worn':
-      filters.is_lookbook = false;
-      filters.worn = true;
+      // Worn and planned looks together; a plan turns into a wear once its day is over.
+      filters.worn_or_planned = true;
       return filters;
     case 'pairings':
       filters.has_source_item = true;
@@ -365,6 +365,8 @@ function OutfitsPageContent() {
   };
 
   const getBulkParams = (): BulkOutfitOperationParams => {
+    // Under Worn / Planned a planned look loses its plan and stays in the lookbook.
+    const keep = chip === 'worn' ? { keep_planned_looks: true } : {};
     if (selection.mode === 'all') {
       const { group: _grouped, ...recordFilters } = filters;
       return {
@@ -372,9 +374,13 @@ function OutfitsPageContent() {
         // Every record of an excluded card stays, whichever tag it carries.
         excluded_ids: recordIdsForCards(outfits, selection.excludedIds, false),
         filters: recordFilters,
+        ...keep,
       };
     }
-    return { outfit_ids: recordIdsForCards(outfits, selection.selectedIds, chip !== 'all') };
+    return {
+      outfit_ids: recordIdsForCards(outfits, selection.selectedIds, chip !== 'all'),
+      ...keep,
+    };
   };
 
   const handleBulkDelete = async () => {
