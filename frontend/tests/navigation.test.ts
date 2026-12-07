@@ -45,4 +45,18 @@ describe('menus', () => {
     }
     expect(isHiddenRoute('/dashboard/notifications', true)).toBe(true)
   })
+
+  it('bottom bar and menu start in the same order (Michael, 2026-12-07)', () => {
+    const start = [
+      '/dashboard',
+      '/dashboard/calendar',
+      '/dashboard/suggest',
+      '/dashboard/try-on',
+      '/dashboard/outfits',
+      '/dashboard/wardrobe',
+    ]
+    expect(hrefs(bottomNavigation(true))).toEqual(start)
+    expect(hrefs(mainNavigation(true)).slice(0, 6)).toEqual(start)
+    expect(hrefs(bottomNavigation(true))).not.toContain('/dashboard/settings')
+  })
 })
