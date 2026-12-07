@@ -32,7 +32,7 @@
     "uploadButton": "选择衣物照片",
     "labelPlaceholder": "这是什么？（可选，例如：灰色牛仔夹克）",
     "tips": "上衣、连衣裙和外套效果最好。裤子和鞋子的效果不太稳定。",
-    "missing": "请从衣橱中选择一件衣物，或上传一张照片。"
+    "missing": "从衣橱中选择单品，或上传一张衣物照片。"
   },
   "outfit": {
     "title": "整套搭配",
@@ -40,7 +40,7 @@
     "skippedNote": "鞋子、包和配饰不包含在预览中。",
     "includeExtras": "包含鞋子和配饰",
     "includeExtrasHint": "准确度较低：手表、腰带等小件可能与实物不同，只有照片中拍到脚时才会显示鞋子。",
-    "singleInstead": "改为试穿单件衣物",
+    "singleInstead": "改为自己挑选单品",
     "notFound": "未找到该搭配"
   },
   "generate": "生成试穿",
@@ -79,5 +79,12 @@
     "deleteError": "无法删除试穿",
     "seconds": "{seconds} 秒",
     "tryAgain": "重试"
+  },
+  "pieces": {
+    "pickHint": "选择一件或多件单品。多件会像一套搭配一样一起穿上。",
+    "skippedTag": "已跳过",
+    "remove": "移除{name}",
+    "onlyExtras": "你只选择了鞋子或配饰。打开“包含鞋子和配饰”即可试穿。",
+    "max": "最多选择 {max} 件。"
   }
 }

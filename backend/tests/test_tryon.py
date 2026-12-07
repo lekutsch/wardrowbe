@@ -287,6 +287,7 @@ class TestOutfit:
         assert [g["type"] for g in body["garments"]] == ["jeans", "shirt", "jacket"]
         assert [g["type"] for g in body["skipped"]] == ["sneakers"]
         assert body["outfit_id"] == str(outfit.id)
+        assert body["include_extras"] is False
 
         await svc.run(started[0], session_maker)
         assert [g.label for g in fake_generate[0]["garments"]] == ["jeans", "shirt", "jacket"]
@@ -342,6 +343,7 @@ class TestOutfit:
         order = ["jeans", "shirt", "jacket", "sneakers", "bag"]
         assert [g["type"] for g in body["garments"]] == order
         assert body["skipped"] == []
+        assert body["include_extras"] is True
 
         await svc.run(started[0], session_maker)
         garments = fake_generate[0]["garments"]
@@ -362,6 +364,129 @@ class TestOutfit:
         )
         assert response.status_code == 202, response.text
         assert response.json()["category"] == "full_body"
+
+
+class TestWardrobePieces:
+    """The Try-On tab uses the same shoes-and-accessories switch as an outfit."""
+
+    async def test_picked_pieces_skip_shoes_by_default(
+        self,
+        client: AsyncClient,
+        auth_headers,
+        db_session,
+        session_maker,
+        test_user,
+        enabled,
+        started,
+        fake_generate,
+    ):
+        shoes = await _item(db_session, test_user, "sneakers")
+        shirt = await _item(db_session, test_user, "shirt")
+        jeans = await _item(db_session, test_user, "jeans")
+        response = await client.post(
+            "/api/v1/try-on",
+            headers=auth_headers,
+            data={"item_ids": [str(shoes.id), str(shirt.id), str(jeans.id)]},
+            files=_files(person_photo=_jpeg()),
+        )
+        assert response.status_code == 202, response.text
+        body = response.json()
+        assert body["category"] == "full_body"
+        assert [g["type"] for g in body["garments"]] == ["jeans", "shirt"]
+        assert [g["type"] for g in body["skipped"]] == ["sneakers"]
+        assert body["include_extras"] is False
+        assert body["outfit_id"] is None
+
+        await svc.run(started[0], session_maker)
+        assert [g.label for g in fake_generate[0]["garments"]] == ["jeans", "shirt"]
+
+    async def test_picked_pieces_with_the_switch_dress_shoes_and_accessories(
+        self,
+        client: AsyncClient,
+        auth_headers,
+        db_session,
+        session_maker,
+        test_user,
+        enabled,
+        started,
+        fake_generate,
+    ):
+        bag = await _item(db_session, test_user, "bag")
+        shoes = await _item(db_session, test_user, "sneakers")
+        shirt = await _item(db_session, test_user, "shirt")
+        response = await client.post(
+            "/api/v1/try-on",
+            headers=auth_headers,
+            data={
+                "item_ids": [str(bag.id), str(shoes.id), str(shirt.id)],
+                "include_extras": "true",
+            },
+            files=_files(person_photo=_jpeg()),
+        )
+        assert response.status_code == 202, response.text
+        body = response.json()
+        assert [g["type"] for g in body["garments"]] == ["shirt", "sneakers", "bag"]
+        assert body["skipped"] == []
+        assert body["include_extras"] is True
+
+        await svc.run(started[0], session_maker)
+        garments = fake_generate[0]["garments"]
+        assert "shoes on their feet" in svc.build_prompt(fake_generate[0]["category"], garments)
+
+        listed = await client.get("/api/v1/try-on", headers=auth_headers)
+        assert listed.json()["items"][0]["include_extras"] is True
+
+    async def test_single_shoe_needs_the_switch(
+        self, client: AsyncClient, auth_headers, db_session, test_user, enabled, started
+    ):
+        shoes = await _item(db_session, test_user, "boots")
+        off = await client.post(
+            "/api/v1/try-on",
+            headers=auth_headers,
+            data={"item_id": str(shoes.id)},
+            files=_files(person_photo=_jpeg()),
+        )
+        assert off.status_code == 400
+        assert off.json()["error_code"] == "TRYON_NOTHING_TO_WEAR"
+        assert started == []
+
+        on = await client.post(
+            "/api/v1/try-on",
+            headers=auth_headers,
+            data={"item_id": str(shoes.id), "include_extras": "true"},
+            files=_files(person_photo=_jpeg()),
+        )
+        assert on.status_code == 202, on.text
+        assert on.json()["category"] == "full_body"
+        assert on.json()["include_extras"] is True
+
+    async def test_someone_elses_piece_in_a_selection_is_not_found(
+        self, client: AsyncClient, auth_headers, db_session, test_user, enabled, started
+    ):
+        mine = await _item(db_session, test_user, "shirt")
+        other, _ = await _other_user(db_session)
+        theirs = await _item(db_session, other, "jeans")
+        response = await client.post(
+            "/api/v1/try-on",
+            headers=auth_headers,
+            data={"item_ids": [str(mine.id), str(theirs.id)]},
+            files=_files(person_photo=_jpeg()),
+        )
+        assert response.status_code == 404
+        assert started == []
+
+    async def test_pieces_and_an_outfit_are_two_sources(
+        self, client: AsyncClient, auth_headers, db_session, test_user, enabled, started
+    ):
+        shirt = await _item(db_session, test_user, "shirt")
+        outfit = await _outfit(db_session, test_user, [shirt])
+        response = await client.post(
+            "/api/v1/try-on",
+            headers=auth_headers,
+            data={"item_ids": [str(shirt.id)], "outfit_id": str(outfit.id)},
+            files=_files(person_photo=_jpeg()),
+        )
+        assert response.json()["error_code"] == "TRYON_ONE_GARMENT_SOURCE"
 
 
 class TestTryableItems:

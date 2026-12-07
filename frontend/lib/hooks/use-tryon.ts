@@ -24,6 +24,8 @@ export interface TryOn {
   garments: TryOnGarment[];
   skipped: TryOnGarment[];
   outfit_id: string | null;
+  /** Shoes and accessories were dressed ("Include shoes and accessories" was on). */
+  include_extras: boolean;
   model: string | null;
   error: string | null;
   duration_ms: number | null;
@@ -118,10 +120,12 @@ export interface StartTryOn {
   saveAsProfilePhoto?: boolean;
   category?: TryOnCategory;
   itemId?: string;
+  /** Wardrobe pieces picked on the Try-On tab; they follow the same rules as an outfit. */
+  itemIds?: string[];
   outfitId?: string;
   garmentPhoto?: File | null;
   garmentLabel?: string;
-  /** Outfit only: also dress shoes, socks, tights, ties and accessories. */
+  /** Wardrobe pieces and outfits: also dress shoes, socks, tights, ties and accessories. */
   includeExtras?: boolean;
 }
 
@@ -136,6 +140,7 @@ export function useStartTryOn() {
       if (input.saveAsProfilePhoto) form.append('save_as_profile_photo', 'true');
       if (input.category) form.append('category', input.category);
       if (input.itemId) form.append('item_id', input.itemId);
+      input.itemIds?.forEach((id) => form.append('item_ids', id));
       if (input.outfitId) form.append('outfit_id', input.outfitId);
       if (input.garmentPhoto) form.append('garment_photo', input.garmentPhoto);
       if (input.garmentLabel) form.append('garment_label', input.garmentLabel);

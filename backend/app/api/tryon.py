@@ -60,6 +60,9 @@ class TryOnResponse(BaseModel):
     garments: list[TryOnGarment]
     skipped: list[TryOnGarment]
     outfit_id: UUID | None
+    # Whether shoes and accessories were dressed ("Include shoes and accessories"), so a retry
+    # starts with the same switch setting.
+    include_extras: bool
     model: str | None
     error: str | None
     duration_ms: int | None
@@ -111,6 +114,7 @@ async def _to_response(db, tryon: TryOn) -> TryOnResponse:
         garments=garments,
         skipped=skipped,
         outfit_id=tryon.outfit_id,
+        include_extras=svc.dressed_extras(tryon.garments),
         model=tryon.model,
         error=tryon.error,
         duration_ms=tryon.duration_ms,
@@ -202,6 +206,7 @@ async def create_try_on(
     current_user: Annotated[User, Depends(get_current_user)],
     category: TryOnCategory | None = Form(None),
     item_id: UUID | None = Form(None),
+    item_ids: Annotated[list[UUID] | None, Form()] = None,
     outfit_id: UUID | None = Form(None),
     garment_label: str | None = Form(None, max_length=100),
     save_as_profile_photo: bool = Form(False),
@@ -209,12 +214,15 @@ async def create_try_on(
     person_photo: UploadFile | None = File(None),
     garment_photo: UploadFile | None = File(None),
 ) -> TryOnResponse:
-    """Starts a try-on of one garment (from the wardrobe or uploaded) or of a whole outfit.
+    """Starts a try-on of wardrobe pieces (item_id/item_ids), a whole outfit or an uploaded photo.
 
-    The person photo is the upload if given, otherwise the saved try-on photo. For an outfit,
-    include_extras also dresses shoes, socks, tights, ties and accessories (less reliable).
+    The person photo is the upload if given, otherwise the saved try-on photo. Wardrobe pieces and
+    outfits go through the same selection (svc.tryable_items): shoes, socks, tights, ties and
+    accessories are only dressed with include_extras, whichever way the pieces were chosen, and
+    the category follows from the pieces. Only an uploaded photo uses the category given.
     """
-    sources = sum(x is not None for x in (item_id, outfit_id, garment_photo))
+    wardrobe_ids = list(dict.fromkeys([*([item_id] if item_id else []), *(item_ids or [])]))
+    sources = sum(x for x in (bool(wardrobe_ids), outfit_id is not None, garment_photo is not None))
     if sources != 1:
         raise CodedHTTPException(
             status.HTTP_400_BAD_REQUEST,
@@ -234,44 +242,57 @@ async def create_try_on(
         raise http_error(status.HTTP_429_TOO_MANY_REQUESTS, e, "TRYON_DAILY_LIMIT") from e
 
     garments: list[dict] = []
-    item_ids: list[str] = []
+    item_ids_used: list[str] = []
     skipped_ids: list[str] = []
     garment_path: str | None = None
 
-    if outfit_id is not None:
-        items = await svc.load_outfit_items(db, current_user.id, outfit_id)
-        if items is None:
-            raise CodedHTTPException(
-                status.HTTP_404_NOT_FOUND, "OUTFIT_NOT_FOUND", "Outfit not found"
+    if outfit_id is not None or wardrobe_ids:
+        if outfit_id is not None:
+            items = await svc.load_outfit_items(db, current_user.id, outfit_id)
+            if items is None:
+                raise CodedHTTPException(
+                    status.HTTP_404_NOT_FOUND, "OUTFIT_NOT_FOUND", "Outfit not found"
+                )
+        else:
+            if len(wardrobe_ids) > svc.MAX_PICKED_ITEMS:
+                raise CodedHTTPException(
+                    status.HTTP_400_BAD_REQUEST,
+                    "TRYON_TOO_MANY_PIECES",
+                    f"Choose at most {svc.MAX_PICKED_ITEMS} pieces",
+                )
+            rows = await db.execute(
+                select(ClothingItem).where(
+                    and_(
+                        ClothingItem.id.in_(wardrobe_ids),
+                        ClothingItem.user_id == current_user.id,
+                    )
+                )
             )
+            by_id = {i.id: i for i in rows.scalars()}
+            if len(by_id) != len(wardrobe_ids):
+                raise CodedHTTPException(
+                    status.HTTP_404_NOT_FOUND, "ITEM_NOT_FOUND", "Item not found"
+                )
+            items = [by_id[i] for i in wardrobe_ids]
         wearable, skipped = svc.tryable_items(items, include_extras)
         if not wearable:
             raise CodedHTTPException(
                 status.HTTP_400_BAD_REQUEST,
                 "TRYON_NOTHING_TO_WEAR",
-                "This outfit has no pieces that can be tried on",
+                "None of these pieces can be tried on without shoes and accessories",
+            )
+        images = ImageService()
+        # A piece whose photo is gone is left out while generating; nothing left is an error.
+        if not any(images.get_image_path(i.image_path).exists() for i in wearable):
+            raise CodedHTTPException(
+                status.HTTP_404_NOT_FOUND, "IMAGE_NOT_FOUND", "Image not found"
             )
         category = svc.category_for_items(wearable)
-        item_ids = [str(i.id) for i in wearable]
+        item_ids_used = [str(i.id) for i in wearable]
         skipped_ids = [str(i.id) for i in skipped]
         garments = [_garment_entry(i) for i in wearable] + [
             {**_garment_entry(i), "skipped": True} for i in skipped
         ]
-    elif item_id is not None:
-        item = await db.scalar(
-            select(ClothingItem).where(
-                and_(ClothingItem.id == item_id, ClothingItem.user_id == current_user.id)
-            )
-        )
-        if item is None:
-            raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "ITEM_NOT_FOUND", "Item not found")
-        if not ImageService().get_image_path(item.image_path).exists():
-            raise CodedHTTPException(
-                status.HTTP_404_NOT_FOUND, "IMAGE_NOT_FOUND", "Image not found"
-            )
-        category = category or svc.category_for_items([item])
-        item_ids = [str(item.id)]
-        garments = [_garment_entry(item)]
     else:
         assert garment_photo is not None
         garment_path = _store(
@@ -300,7 +321,7 @@ async def create_try_on(
         person_image_path=person_path,
         garment_image_path=garment_path,
         outfit_id=outfit_id,
-        item_ids=item_ids,
+        item_ids=item_ids_used,
         skipped_item_ids=skipped_ids,
         garments=garments,
     )
