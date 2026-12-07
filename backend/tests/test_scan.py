@@ -3,7 +3,6 @@
 from io import BytesIO
 from uuid import uuid4
 
-import httpx
 import pytest
 from httpx import AsyncClient
 from PIL import Image
@@ -62,19 +61,101 @@ class TestCompare:
         assert result["matches"][0]["id"] == str(items[0].id)
 
     def test_good_fit_makes_outfits_and_fills_a_gap(self):
-        items = [_piece("t-shirt", "white"), _piece("shirt", "black"), _piece("sneakers", "white")]
+        items = [
+            _piece("t-shirt", "white"),
+            _piece("shirt", "black"),
+            _piece("sweater", "grey"),
+            _piece("sneakers", "white"),
+        ]
         result = svc.compare(SCAN_JEANS, items, PLAN, [])
         assert result["verdict"] == "good_fit"
-        assert result["outfit_count"] == 2  # 2 tops x 1 pair of shoes
-        assert len(result["outfits"]) == 2
+        assert result["outfit_count"] == 3  # 3 tops x 1 pair of shoes
+        assert len(result["outfits"]) == 3
         kinds = {g["kind"] for g in result["gaps"]}
         assert kinds == {"occasion", "type"}  # bottoms were the next piece; no jeans owned
         assert result["matches"] == []
+        assert {r["kind"] for r in result["reasons"]} == {"new_piece", "fills_gap"}
+        assert all(r["tone"] == "pro" for r in result["reasons"])
 
-    def test_second_look_when_it_makes_few_outfits(self):
-        items = [_piece("t-shirt", "white"), _piece("shirt", "black")]  # no shoes
+    def test_only_two_outfits_is_not_a_good_fit(self):
+        items = [_piece("t-shirt", "white"), _piece("shirt", "black"), _piece("sneakers", "white")]
+        result = svc.compare(SCAN_JEANS, items, PLAN, [])
+        assert result["outfit_count"] == 2
+        assert result["verdict"] == "second_look"
+        assert {"kind": "few_outfits", "tone": "con", "count": 2} in result["reasons"]
+
+    def test_new_but_nothing_it_adds_is_not_a_good_fit(self):
+        jeans = [_piece("jeans", "black", pattern="solid"), _piece("jeans", "grey")]
+        items = [*jeans, *(_piece(t, "white") for t in ("t-shirt", "shirt", "sweater"))]
+        items.append(_piece("sneakers", "white"))
+        scan = {**SCAN_JEANS, "primary_color": "green", "colors": ["green"], "pattern": "striped"}
+        result = svc.compare(scan, items, PLAN, [])
+        assert result["outfit_count"] >= 3
+        # A green pair of jeans when two pairs are owned: no gap, nothing loved, so think again.
+        assert result["verdict"] == "second_look"
+
+    def test_skip_when_it_makes_no_outfit(self):
+        items = [_piece("jeans", "black"), _piece("sneakers", "white")]  # no top to wear it with
         result = svc.compare(SCAN_JEANS, items, PLAN, [])
         assert result["outfit_count"] == 0
+        assert result["verdict"] == "skip"
+        assert {"kind": "no_outfits", "tone": "con"} in result["reasons"]
+
+    def test_no_shoes_in_the_wardrobe_yet(self):
+        # Clothes get photographed long before shoes: count outfits without them, and say so.
+        tee = {"type": "t-shirt", "primary_color": "black", "colors": ["black"]}
+        items = [_piece("jeans", "blue"), _piece("pants", "black"), _piece("shirt", "white")]
+        result = svc.compare(tee, items, PLAN, [])
+        assert result["outfit_count"] == 2
+        assert result["without_shoes"] is True
+        assert [len(o["items"]) for o in result["outfits"]] == [1, 1]
+        with_shoes = svc.compare(tee, [*items, _piece("sneakers", "white")], PLAN, [])
+        assert with_shoes["without_shoes"] is False
+
+    def test_no_missing_basic_when_a_close_one_is_owned(self):
+        # The tagger called the scanned long-sleeve a t-shirt and the owned one a shirt.
+        tee = {"type": "t-shirt", "primary_color": "black", "colors": ["black"]}
+        tee |= {"pattern": "solid", "material": "cotton", "formality": "casual"}
+        owned = _piece("shirt", "black", pattern="solid", material="cotton")
+        items = [owned, _piece("jeans", "blue"), _piece("sneakers", "white")]
+        result = svc.compare(tee, items, PLAN, [])
+        assert result["matches"][0]["id"] == str(owned.id)
+        assert result["matches"][0]["label"] in ("same", "very_close")
+        assert result["verdict"] == "already_own"
+        assert not any(g["kind"] == "type" for g in result["gaps"])
+
+    def test_skip_a_colour_you_avoid(self):
+        items = [_piece(t, "white") for t in ("t-shirt", "shirt", "sweater", "sneakers")]
+        scan = {**SCAN_JEANS, "primary_color": "orange", "colors": ["orange"]}
+        result = svc.compare(scan, items, PLAN, ["orange"], ["Orange"])
+        assert result["verdict"] == "skip"
+        assert {"kind": "avoid_color", "tone": "con", "color": "orange"} in result["reasons"]
+        assert not any(r["kind"] == "favorite_color" for r in result["reasons"])
+
+    def test_style_sliders_count(self):
+        items = [_piece(t, "white") for t in ("t-shirt", "shirt", "sweater", "sneakers")]
+        sporty = {**SCAN_JEANS, "style": ["sporty"]}
+        result = svc.compare(sporty, items, PLAN, [], [], {"sporty": 10, "casual": 50})
+        assert result["verdict"] == "skip"
+        assert {"kind": "style_disliked", "tone": "con", "style": "sporty"} in result["reasons"]
+        liked = svc.compare(sporty, items, PLAN, [], [], {"sporty": 80})
+        assert {"kind": "style_liked", "tone": "pro", "style": "sporty"} in liked["reasons"]
+        assert liked["verdict"] == "good_fit"
+
+    def test_skip_when_it_fits_none_of_your_occasions(self):
+        items = [_piece(t, "white") for t in ("t-shirt", "shirt", "sweater", "sneakers")]
+        gown = {"type": "dress", "primary_color": "black", "formality": "very-formal"}
+        result = svc.compare(gown, items, PLAN, [])
+        assert result["verdict"] == "skip"
+        assert {"kind": "no_occasion", "tone": "con"} in result["reasons"]
+
+    def test_similar_piece_owned_means_think_again(self):
+        items = [
+            _piece("pants", "blue"),
+            *(_piece(t, "white") for t in ("t-shirt", "shirt", "sweater", "sneakers")),
+        ]
+        result = svc.compare(SCAN_JEANS, items, PLAN, ["blue"])
+        assert result["matches"] and result["matches"][0]["label"] == "similar"
         assert result["verdict"] == "second_look"
 
     def test_dress_code_matters(self):
@@ -113,6 +194,36 @@ class TestLinks:
         image, title = svc.product_from_html(html, "https://shop.example/p/1")
         assert image == "https://shop.example/img/shirt.jpg"
         assert title == "Linen & cotton shirt"
+
+    def test_product_image_from_json_ld(self):
+        html = """<html><head><title>Ignored | Shop</title>
+        <script type="application/ld+json">{"@context":"https://schema.org","@graph":[
+          {"@type":"BreadcrumbList"},
+          {"@type":"Product","name":"Gazelle Schuh","brand":{"@type":"Brand","name":"adidas"},
+           "image":[{"@type":"ImageObject","contentUrl":"//assets.example/gazelle.jpg"}]}]}
+        </script></head><body></body></html>"""
+        image, title = svc.product_from_html(html, "https://shop.example/p/1")
+        assert image == "https://assets.example/gazelle.jpg"
+        assert title == "adidas Gazelle Schuh"
+
+    def test_broken_json_ld_falls_back_to_the_page_title(self):
+        html = '<title> Wool  coat </title><script type="application/ld+json">{oops</script>'
+        html += '<link rel="image_src" href="/coat.jpg">'
+        image, title = svc.product_from_html(html, "https://shop.example/p/1")
+        assert image == "https://shop.example/coat.jpg"
+        assert title == "Wool coat"
+
+    @pytest.mark.parametrize(
+        "text,url",
+        [
+            ("https://shop.example/a.html", "https://shop.example/a.html"),
+            ("Look: https://zln.do/abc!", "https://zln.do/abc"),
+            ("(https://shop.example/a?x=1)", "https://shop.example/a?x=1"),
+            ("no link", "no link"),
+        ],
+    )
+    def test_link_from_shared_text(self, text, url):
+        assert svc.link_from_text(text) == url
 
     @pytest.mark.parametrize(
         "url",
@@ -186,7 +297,7 @@ class TestApi:
     async def test_scan_a_photo_then_buy_it(
         self, client: AsyncClient, db_session, test_user, auth_headers, vision, inline
     ):
-        for type_ in ("t-shirt", "shirt", "sneakers"):
+        for type_ in ("t-shirt", "shirt", "sweater", "sneakers"):
             await _ready(db_session, test_user, type_)
         response = await client.post(
             "/api/v1/scans",
@@ -201,7 +312,10 @@ class TestApi:
         body = (await client.get(f"/api/v1/scans/{scan_id}", headers=auth_headers)).json()
         assert body["status"] == "completed", body
         assert body["verdict"] == "good_fit"
-        assert body["outfit_count"] == 2
+        assert body["outfit_count"] == 3
+        assert {"kind": "fills_gap", "tone": "pro"} in [
+            {k: v for k, v in r.items() if v is not None} for r in body["reasons"]
+        ]
         assert body["tags"]["type"] == "jeans"
         image = await client.get(body["image_url"])
         assert image.status_code == 200
@@ -220,7 +334,7 @@ class TestApi:
     async def test_scan_a_link(
         self, client, db_session, test_user, auth_headers, vision, inline, monkeypatch
     ):
-        async def fetch(url):
+        async def fetch(url, locale=None):
             assert url == "https://shop.example/p/1"
             return _jpeg(), "Slim jeans"
 
@@ -242,6 +356,22 @@ class TestApi:
         )
         assert response.status_code == 400
         assert response.json()["error_code"] == "SCAN_LINK_FAILED"
+
+    async def test_blocked_shop_link(self, client, auth_headers, vision, monkeypatch):
+        async def fetch(url, locale=None):
+            assert url == "https://www.zalando.de/x.html"  # taken out of the shared text
+            raise svc.ScanLinkBlockedError("blocked", host="www.zalando.de")
+
+        monkeypatch.setattr(svc, "fetch_product", fetch)
+        response = await client.post(
+            "/api/v1/scans",
+            headers=auth_headers,
+            data={"url": "Schau mal bei Zalando: https://www.zalando.de/x.html"},
+        )
+        assert response.status_code == 400
+        body = response.json()
+        assert body["error_code"] == "SCAN_LINK_BLOCKED"
+        assert body["params"] == {"host": "www.zalando.de"}
 
     async def test_exactly_one_source(self, client, auth_headers, vision):
         r = await client.post("/api/v1/scans", headers=auth_headers, data={})
@@ -313,36 +443,88 @@ class TestApi:
 
 
 class TestFetchProduct:
+    @staticmethod
+    def _fake(monkeypatch, routes, calls=None):
+        """routes: url -> (status, content type, body, location) or a callable(profile)."""
+
+        async def download(url, limit, accept, referer, profile, locale):
+            if calls is not None:
+                calls.append((url, profile, referer))
+            entry = routes[url]
+            if callable(entry):
+                entry = entry(profile)
+            status, ctype, body, location = entry
+            return svc.Fetched(url, status, ctype, body), location
+
+        monkeypatch.setattr(svc, "_download", download)
+
     async def test_follows_the_page_to_its_product_photo(self, monkeypatch):
         monkeypatch.setattr(svc, "_public_host", lambda host: True)
-        page = '<meta property="og:image" content="https://cdn.example/p.jpg"><meta property="og:title" content="Coat">'
-
-        def handler(request: httpx.Request) -> httpx.Response:
-            if request.url.host == "shop.example":
-                return httpx.Response(200, text=page, headers={"content-type": "text/html"})
-            return httpx.Response(200, content=_jpeg(), headers={"content-type": "image/jpeg"})
-
-        real_client = httpx.AsyncClient
-
-        def client_factory(**kwargs):
-            return real_client(transport=httpx.MockTransport(handler), **kwargs)
-
-        monkeypatch.setattr(svc.httpx, "AsyncClient", client_factory)
+        page = b'<meta property="og:image" content="https://cdn.example/p.jpg"><meta property="og:title" content="Coat">'
+        calls = []
+        self._fake(
+            monkeypatch,
+            {
+                "https://shop.example/coat": (200, "text/html", page, None),
+                "https://cdn.example/p.jpg": (200, "image/jpeg", _jpeg(), None),
+            },
+            calls,
+        )
         image, title = await svc.fetch_product("https://shop.example/coat")
         assert title == "Coat"
         assert image[:2] == b"\xff\xd8"
+        # The photo is asked for as the page would: with the page as referer.
+        assert calls[-1] == ("https://cdn.example/p.jpg", "chrome", "https://shop.example/coat")
 
     async def test_redirect_to_a_private_address_is_refused(self, monkeypatch):
         monkeypatch.setattr(svc, "_public_host", lambda host: host == "shop.example")
-
-        def handler(request: httpx.Request) -> httpx.Response:
-            return httpx.Response(302, headers={"location": "http://internal.lan/secret"})
-
-        real_client = httpx.AsyncClient
-        monkeypatch.setattr(
-            svc.httpx,
-            "AsyncClient",
-            lambda **kw: real_client(transport=httpx.MockTransport(handler), **kw),
+        self._fake(
+            monkeypatch,
+            {"https://shop.example/coat": (302, "", b"", "http://internal.lan/secret")},
         )
         with pytest.raises(svc.ScanLinkError):
             await svc.fetch_product("https://shop.example/coat")
+
+    async def test_a_bot_wall_is_tried_as_another_browser(self, monkeypatch):
+        monkeypatch.setattr(svc, "_public_host", lambda host: True)
+        page = b'<meta property="og:image" content="/i.jpg">'
+        self._fake(
+            monkeypatch,
+            {
+                "https://shop.example/coat": lambda p: (
+                    (403, "text/html", b"", None)
+                    if p == "chrome"
+                    else (200, "text/html", page, None)
+                ),
+                "https://shop.example/i.jpg": (200, "image/jpeg", _jpeg(), None),
+            },
+        )
+        image, _ = await svc.fetch_product("https://shop.example/coat")
+        assert image[:2] == b"\xff\xd8"
+
+    async def test_a_shop_that_always_refuses_says_so(self, monkeypatch):
+        monkeypatch.setattr(svc, "_public_host", lambda host: True)
+        captcha = b"<html><title>Access Denied</title>captcha</html>"
+        self._fake(monkeypatch, {"https://shop.example/coat": (200, "text/html", captcha, None)})
+        with pytest.raises(svc.ScanLinkBlockedError) as err:
+            await svc.fetch_product("https://shop.example/coat")
+        assert err.value.code == "SCAN_LINK_BLOCKED"
+        assert err.value.params == {"host": "shop.example"}
+
+    async def test_a_page_without_a_photo(self, monkeypatch):
+        monkeypatch.setattr(svc, "_public_host", lambda host: True)
+        self._fake(
+            monkeypatch,
+            {"https://shop.example/coat": (200, "text/html", b"<html>hello</html>", None)},
+        )
+        with pytest.raises(svc.ScanLinkNoPhotoError):
+            await svc.fetch_product("https://shop.example/coat")
+
+    async def test_shared_text_with_a_link(self, monkeypatch):
+        monkeypatch.setattr(svc, "_public_host", lambda host: True)
+        self._fake(
+            monkeypatch,
+            {"https://shop.example/p.jpg": (200, "image/jpeg", _jpeg(), None)},
+        )
+        image, _ = await svc.fetch_product("Schau mal: https://shop.example/p.jpg.")
+        assert image[:2] == b"\xff\xd8"

@@ -143,6 +143,8 @@
   "SCAN_DAILY_LIMIT": "Hai raggiunto il limite di {limit} scansioni per oggi. Riprova domani.",
   "SCAN_DISABLED": "L'analisi delle foto non è attiva su questo server.",
   "SCAN_LINK_FAILED": "Impossibile ottenere una foto del prodotto da quel link. Scatta o carica una foto.",
+  "SCAN_LINK_BLOCKED": "{host} non permette alle app di leggere le pagine prodotto (protezione anti-bot). Fai uno screenshot della foto del prodotto e scansionalo come foto.",
+  "SCAN_LINK_NO_PHOTO": "Questa pagina non ha una foto prodotto leggibile dall'app. Fai uno screenshot della foto del prodotto e scansionalo come foto.",
   "SCAN_NOT_FOUND": "Questa scansione non esiste più.",
   "SCAN_NOT_READY": "Questa scansione non è ancora finita.",
   "SCAN_ONE_SOURCE": "Aggiungi una foto o un link, non entrambi.",

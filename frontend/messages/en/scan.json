@@ -7,7 +7,7 @@
   "takePhoto": "Take or choose a photo",
   "photoTip": "One garment, well lit. If the photo shows several, the main one is scanned.",
   "linkLabel": "Product link",
-  "linkTip": "Paste the link of the product page. The shop's product photo is used.",
+  "linkTip": "Paste the product page link (or the text a shop app shares). If a shop blocks the app (bot protection), take a screenshot and use Photo.",
   "scan": "Scan",
   "running": "Comparing with your wardrobe…",
   "failed": "This scan didn't work.",
@@ -23,7 +23,11 @@
     },
     "second_look": {
       "title": "Worth a second look",
-      "body": "It makes {count, plural, =0 {no outfits} one {only # outfit} other {# outfits}} with your clothes, or doesn't add much that's new."
+      "body": "It has points against it or adds little. See the reasons below."
+    },
+    "skip": {
+      "title": "Better skip it",
+      "body": "There's a clear point against it. See the reasons below."
     },
     "already_own": {
       "title": "You may already own this",
@@ -34,6 +38,23 @@
       "body": "Fewer than two pieces of your wardrobe are ready, so there's nothing to compare with yet."
     }
   },
+  "reasons": {
+    "pro": "In favour",
+    "con": "Against",
+    "avoid_color": "{color} is on your list of colours to avoid",
+    "style_disliked": "{style} isn't your style (Settings > Style)",
+    "style_liked": "Matches a style you like: {style}",
+    "no_occasion": "It's too dressy or too casual for every occasion you dress for",
+    "no_outfits": "It makes no complete outfit with what you own",
+    "few_outfits": "{count, plural, one {Only # outfit} other {Only # outfits}} with what you own",
+    "many_outfits": "Goes with a lot: {count} outfits with what you own",
+    "already_own": "You already own {count, plural, one {something} other {# things}} the same or very close",
+    "similar_owned": "You own {count, plural, one {something similar} other {# similar pieces}}",
+    "new_piece": "Nothing like it in your wardrobe yet",
+    "fills_gap": "Fills a gap in your wardrobe",
+    "favorite_color": "One of your favourite colours: {color}",
+    "noColorType": "Your colour type isn't checked: the app has no colour type setting yet."
+  },
   "matches": {
     "title": "Close matches you own",
     "same": "Same piece",
@@ -43,7 +64,8 @@
   "outfits": {
     "title": "{count, plural, =0 {Outfits it makes} one {# outfit it makes} other {# outfits it makes}}",
     "none": "No complete outfits with what you own.",
-    "this": "This"
+    "this": "This",
+    "withoutShoes": "You haven't added shoes yet, so outfits are counted without shoes."
   },
   "gaps": {
     "title": "Gaps it fills",
@@ -54,5 +76,21 @@
   "yourCall": "This is a suggestion. The decision stays yours.",
   "bought": "I bought it",
   "boughtToast": "Added to your wardrobe, already tagged",
-  "inWardrobe": "In your wardrobe"
+  "inWardrobe": "In your wardrobe",
+  "blocked": {
+    "title": "This shop doesn't let the app read the page",
+    "body": "Take a screenshot of the product photo in the shop (one piece, cropped if you can) and scan it here as a photo. The result is the same.",
+    "usePhoto": "Scan a screenshot instead"
+  },
+  "tryOn": {
+    "button": "Try on",
+    "title": "Try-on",
+    "starting": "Starting the try-on…",
+    "wornWith": "Worn with these pieces from your wardrobe (tap × to leave one out):",
+    "justThis": "Just this piece, with what you're wearing in your photo.",
+    "again": "Try again with these",
+    "earlier": "Earlier try-ons",
+    "open": "Open try-on",
+    "error": "The try-on couldn't be started"
+  }
 }

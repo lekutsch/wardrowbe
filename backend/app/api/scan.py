@@ -58,6 +58,14 @@ class ScanGap(BaseModel):
     owned: int | None = None
 
 
+class ScanReason(BaseModel):
+    kind: str
+    tone: str
+    color: str | None = None
+    style: str | None = None
+    count: int | None = None
+
+
 class ScanResponse(BaseModel):
     id: UUID
     status: str
@@ -69,7 +77,9 @@ class ScanResponse(BaseModel):
     matches: list[ScanItem]
     outfits: list[ScanOutfit]
     outfit_count: int
+    without_shoes: bool = False
     gaps: list[ScanGap]
+    reasons: list[ScanReason] = []
     item_id: UUID | None
     error: str | None
     created_at: datetime
@@ -108,7 +118,9 @@ def to_response(scan: PurchaseScan) -> ScanResponse:
             for o in result.get("outfits", [])
         ],
         outfit_count=result.get("outfit_count", 0),
+        without_shoes=bool(result.get("without_shoes")),
         gaps=[ScanGap(**g) for g in result.get("gaps", [])],
+        reasons=[ScanReason(**r) for r in result.get("reasons", [])],
         item_id=scan.item_id,
         error=scan.error,
         created_at=scan.created_at,
@@ -152,7 +164,7 @@ async def start_scan(
         raise CodedHTTPException(
             status.HTTP_503_SERVICE_UNAVAILABLE, "SCAN_DISABLED", "Photo analysis is turned off"
         )
-    url = (url or "").strip() or None
+    url = svc.link_from_text(url or "") or None
     if (photo is None) == (url is None):
         raise CodedHTTPException(
             status.HTTP_400_BAD_REQUEST, "SCAN_ONE_SOURCE", "Send a photo or a link"
@@ -197,7 +209,7 @@ async def start_scan(
         filename = photo.filename or "photo.jpg"
     else:
         try:
-            data, title = await svc.fetch_product(url)
+            data, title = await svc.fetch_product(url, current_user.locale)
         except svc.ScanLinkError as e:
             raise http_error(status.HTTP_400_BAD_REQUEST, e, "SCAN_LINK_FAILED") from e
         except Exception as e:  # network trouble, timeouts

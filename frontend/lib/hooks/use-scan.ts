@@ -8,7 +8,28 @@ import { queryKeys } from '@/lib/hooks/query-keys';
 import { gapReportKey } from '@/lib/hooks/use-gap-report';
 import { sendForm } from '@/lib/hooks/use-tryon';
 
-export type ScanVerdict = 'good_fit' | 'second_look' | 'already_own' | 'add_more';
+export type ScanVerdict = 'good_fit' | 'second_look' | 'skip' | 'already_own' | 'add_more';
+export type ScanReasonKind =
+  | 'avoid_color'
+  | 'style_disliked'
+  | 'style_liked'
+  | 'no_occasion'
+  | 'no_outfits'
+  | 'few_outfits'
+  | 'many_outfits'
+  | 'already_own'
+  | 'similar_owned'
+  | 'new_piece'
+  | 'fills_gap'
+  | 'favorite_color';
+
+export interface ScanReason {
+  kind: ScanReasonKind;
+  tone: 'pro' | 'con';
+  color?: string | null;
+  style?: string | null;
+  count?: number | null;
+}
 export type ScanStatus = 'pending' | 'processing' | 'completed' | 'failed';
 export type MatchLabel = 'same' | 'very_close' | 'similar';
 
@@ -51,7 +72,11 @@ export interface Scan {
   matches: ScanPiece[];
   outfits: { occasion: string; items: ScanPiece[] }[];
   outfit_count: number;
+  /** No shoes in the wardrobe yet, so outfits were counted without them. */
+  without_shoes?: boolean;
   gaps: ScanGap[];
+  /** Every point for and against; missing on scans made before reasons existed. */
+  reasons?: ScanReason[];
   item_id: string | null;
   error: string | null;
   created_at: string;

@@ -47,6 +47,11 @@ const BODY_FIELDS = ['height', 'weight', 'chest', 'waist', 'hips', 'inseam'] as 
 const SIZE_FIELDS = ['shirt_size', 'pants_size', 'dress_size', 'shoe_size'] as const;
 const STYLE_VALUES = ['bold', 'casual', 'formal', 'minimalist', 'sporty'] as const;
 const WEATHER_CONDITIONS = ['clear', 'cloudy', 'rain', 'snow'] as const;
+// Mirrors ScanReasonKind in lib/hooks/use-scan.ts (the backend's scan_service._reasons).
+const SCAN_REASONS = [
+  'avoid_color', 'style_disliked', 'style_liked', 'no_occasion', 'no_outfits', 'few_outfits',
+  'many_outfits', 'already_own', 'similar_owned', 'new_piece', 'fills_gap', 'favorite_color',
+] as const;
 
 const DYNAMIC_KEYS: Array<[string, readonly string[]]> = [
   ['constants.types', CLOTHING_TYPES.map((t) => t.value)],
@@ -59,6 +64,7 @@ const DYNAMIC_KEYS: Array<[string, readonly string[]]> = [
   ['notifications.days', NOTIFICATION_DAYS],
   ['outfits.calendar.weekDays', CALENDAR_WEEKDAYS],
   ['wardrobe.sort', WARDROBE_SORTS],
+  ['scan.reasons', SCAN_REASONS],
   ['settings.body.fields', BODY_FIELDS],
   ['settings.body.sizePlaceholders', SIZE_FIELDS],
 ];

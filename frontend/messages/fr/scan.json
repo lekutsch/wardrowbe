@@ -7,7 +7,7 @@
   "takePhoto": "Prendre ou choisir une photo",
   "photoTip": "Un seul vêtement, bien éclairé. S'il y en a plusieurs, le principal est analysé.",
   "linkLabel": "Lien produit",
-  "linkTip": "Collez le lien de la page produit. La photo du produit de la boutique est utilisée.",
+  "linkTip": "Collez le lien de la page produit (ou le texte partagé par une appli de boutique). Si une boutique bloque l'appli (protection anti-robots), faites une capture d'écran et utilisez Photo.",
   "scan": "Analyser",
   "running": "Comparaison avec votre garde-robe…",
   "failed": "Cette analyse n'a pas fonctionné.",
@@ -23,7 +23,11 @@
     },
     "second_look": {
       "title": "À reconsidérer",
-      "body": "Elle donne {count, plural, =0 {aucune tenue} one {une seule tenue} other {# tenues}} avec vos vêtements, ou apporte peu de nouveau."
+      "body": "Il y a des points contre ou il apporte peu. Voir les raisons ci-dessous."
+    },
+    "skip": {
+      "title": "Mieux vaut passer",
+      "body": "Il y a un point clair contre. Voir les raisons ci-dessous."
     },
     "already_own": {
       "title": "Vous l'avez peut-être déjà",
@@ -34,6 +38,23 @@
       "body": "Moins de deux pièces de votre garde-robe sont prêtes, il n'y a encore rien à comparer."
     }
   },
+  "reasons": {
+    "pro": "Pour",
+    "con": "Contre",
+    "avoid_color": "{color} fait partie des couleurs que vous évitez",
+    "style_disliked": "{style} n'est pas votre style (Réglages > Style)",
+    "style_liked": "Correspond à un style que vous aimez : {style}",
+    "no_occasion": "Trop habillé ou trop décontracté pour toutes vos occasions",
+    "no_outfits": "Ne forme aucune tenue complète avec vos vêtements",
+    "few_outfits": "{count, plural, one {Seulement # tenue} other {Seulement # tenues}} avec vos vêtements",
+    "many_outfits": "Va avec beaucoup : {count} tenues avec vos vêtements",
+    "already_own": "Vous avez déjà {count, plural, one {une pièce} other {# pièces}} identique ou très proche",
+    "similar_owned": "Vous avez {count, plural, one {déjà une pièce similaire} other {déjà # pièces similaires}}",
+    "new_piece": "Rien de semblable dans votre garde-robe",
+    "fills_gap": "Comble un manque dans votre garde-robe",
+    "favorite_color": "Une de vos couleurs préférées : {color}",
+    "noColorType": "Votre type de couleur n'est pas vérifié : l'appli n'a pas encore ce réglage."
+  },
   "matches": {
     "title": "Pièces proches que vous avez",
     "same": "Même pièce",
@@ -43,7 +64,8 @@
   "outfits": {
     "title": "{count, plural, =0 {Tenues possibles} one {# tenue possible} other {# tenues possibles}}",
     "none": "Aucune tenue complète avec vos vêtements.",
-    "this": "Celle-ci"
+    "this": "Celle-ci",
+    "withoutShoes": "Vous n'avez pas encore ajouté de chaussures : les tenues sont comptées sans chaussures."
   },
   "gaps": {
     "title": "Manques comblés",
@@ -54,5 +76,21 @@
   "yourCall": "C'est une suggestion. La décision vous appartient.",
   "bought": "Je l'ai acheté",
   "boughtToast": "Ajouté à votre garde-robe, déjà analysé",
-  "inWardrobe": "Dans votre garde-robe"
+  "inWardrobe": "Dans votre garde-robe",
+  "blocked": {
+    "title": "Cette boutique ne laisse pas l'appli lire la page",
+    "body": "Faites une capture d'écran de la photo du produit (une seule pièce, recadrée si possible) et scannez-la ici comme photo. Le résultat est le même.",
+    "usePhoto": "Scanner une capture d'écran"
+  },
+  "tryOn": {
+    "button": "Essayer",
+    "title": "Essayage",
+    "starting": "Lancement de l'essayage…",
+    "wornWith": "Porté avec ces pièces de votre garde-robe (touchez × pour en retirer une) :",
+    "justThis": "Seulement cette pièce, avec ce que vous portez sur votre photo.",
+    "again": "Réessayer avec celles-ci",
+    "earlier": "Essayages précédents",
+    "open": "Ouvrir l'essayage",
+    "error": "L'essayage n'a pas pu être lancé"
+  }
 }

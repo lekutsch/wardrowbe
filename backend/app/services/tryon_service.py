@@ -215,24 +215,32 @@ def verify_url(relative_path: str, expires: str | None, signature: str | None) -
 
 
 def tryable_items(
-    items: list[ClothingItem], include_extras: bool = False
+    items: list[ClothingItem], include_extras: bool = False, always: list[ClothingItem] = ()
 ) -> tuple[list[ClothingItem], list[ClothingItem]]:
     """Splits an outfit into the pieces an image model can dress (in layering order) and the rest.
 
     With include_extras, shoes, socks, tights, ties and accessories are dressed too. Clothing
     always comes first, so a very large outfit drops accessories past MAX_GARMENTS, never a top.
+    `always` pieces are dressed whatever they are (the piece scanned before buying: the person
+    asked to see exactly that one) and take their place in the layering order.
     """
     order = {**ROLE_LAYER_ORDER, **EXTRA_LAYER_ORDER} if include_extras else ROLE_LAYER_ORDER
+    always = list(always)
+    cap = MAX_GARMENTS - len(always)
     wearable = [i for i in items if ITEM_ROLE.get(i.type) in order]
     skipped = [i for i in items if ITEM_ROLE.get(i.type) not in order]
-    if len(wearable) > MAX_GARMENTS:
+    if len(wearable) > cap:
         by_priority = sorted(
             wearable, key=lambda i: ITEM_ROLE[i.type] in EXTRA_ROLES
         )  # stable: clothing first, then extras in outfit order
-        keep = {i.id for i in by_priority[:MAX_GARMENTS]}
+        keep = {i.id for i in by_priority[:cap]}
         skipped += [i for i in wearable if i.id not in keep]
         wearable = [i for i in wearable if i.id in keep]
-    wearable.sort(key=lambda i: order[ITEM_ROLE[i.type]])
+    every_layer = {**ROLE_LAYER_ORDER, **EXTRA_LAYER_ORDER}
+    wearable = [*wearable, *always]
+    wearable.sort(
+        key=lambda i: every_layer.get(ITEM_ROLE.get(i.type), ROLE_LAYER_ORDER["base_top"])
+    )
     return wearable, skipped
 
 
@@ -521,27 +529,41 @@ async def run(tryon_id: uuid.UUID, session_maker) -> None:
 
 
 async def _garment_inputs(db: AsyncSession, tryon: TryOn) -> list[GarmentInput]:
-    if tryon.garment_image_path:
-        label = (tryon.garments[0].get("label") if tryon.garments else None) or "garment"
-        return [GarmentInput(absolute(tryon.garment_image_path), label)]
-    ids = [uuid.UUID(i) for i in tryon.item_ids]
-    if not ids:
-        return []
-    rows = await db.execute(
-        select(ClothingItem).where(
-            and_(ClothingItem.id.in_(ids), ClothingItem.user_id == tryon.user_id)
+    """The garment images in dressing order. Wardrobe pieces come from the wardrobe; the one entry
+    without an item_id (an uploaded garment, or a scanned piece) is the try-on's own garment file.
+    """
+    entries = [g for g in tryon.garments or [] if not g.get("skipped")]
+    if tryon.garment_image_path and not any(not g.get("item_id") for g in entries):
+        entries = [{"label": "garment"}, *entries]  # very old records kept no garment entry
+    ids = [uuid.UUID(g["item_id"]) for g in entries if g.get("item_id")]
+    by_id: dict[uuid.UUID, ClothingItem] = {}
+    if ids:
+        rows = await db.execute(
+            select(ClothingItem).where(
+                and_(ClothingItem.id.in_(ids), ClothingItem.user_id == tryon.user_id)
+            )
         )
-    )
-    by_id = {item.id: item for item in rows.scalars()}
+        by_id = {item.id: item for item in rows.scalars()}
     images = ImageService()
     inputs = []
-    for item_id in ids:
-        item = by_id.get(item_id)
-        if item is None:
-            continue
-        path = images.get_image_path(item.image_path)
-        if path.exists():
-            inputs.append(GarmentInput(path, garment_label(item), ITEM_ROLE.get(item.type)))
+    own_garment_used = False
+    for entry in entries:
+        if entry.get("item_id"):
+            item = by_id.get(uuid.UUID(entry["item_id"]))
+            if item is None:
+                continue
+            path = images.get_image_path(item.image_path)
+            if path.exists():
+                inputs.append(GarmentInput(path, garment_label(item), ITEM_ROLE.get(item.type)))
+        elif tryon.garment_image_path and not own_garment_used:
+            own_garment_used = True
+            inputs.append(
+                GarmentInput(
+                    absolute(tryon.garment_image_path),
+                    entry.get("label") or "garment",
+                    ITEM_ROLE.get(entry.get("type") or ""),
+                )
+            )
     return inputs
 
 
