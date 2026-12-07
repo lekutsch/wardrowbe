@@ -46,6 +46,7 @@
   },
   "cloneToLookbook": {
     "defaultName": "{occasion}・{date}",
+    "defaultNameWithHeadline": "{occasion}・{headline}",
     "description": "このコーデに名前を付けて、後から見つけてまた着られるようにしましょう。",
     "errorEmpty": "名前を入力してください",
     "name": "名前",
@@ -96,6 +97,7 @@
   "empty": {
     "ai": "AIの提案はまだありません。",
     "all": "コーデはまだありません。最初の一着を作りましょう！",
+    "disliked": "好みでないコーデはまだありません。「別のコーデ」や低評価にしたコーデがここに表示されます。",
     "myLooks": "ルックブックのテンプレートはまだありません。",
     "pairings": "ペアリングはまだありません。",
     "replacements": "差し替えコーデはまだありません。",
@@ -104,6 +106,7 @@
   "filters": {
     "ai": "AI",
     "all": "すべて",
+    "disliked": "好みでない",
     "lookbook": "ルックブック",
     "pairings": "ペアリング",
     "replacements": "差し替え",

@@ -46,6 +46,7 @@
   },
   "cloneToLookbook": {
     "defaultName": "{occasion} · {date}",
+    "defaultNameWithHeadline": "{occasion} · {headline}",
     "description": "Gib diesem Look einen Namen, damit du ihn später wiederfindest und erneut tragen kannst.",
     "errorEmpty": "Bitte gib einen Namen ein",
     "name": "Name",
@@ -96,6 +97,7 @@
   "empty": {
     "ai": "Noch keine KI-Vorschläge.",
     "all": "Noch keine Outfits. Erstelle deinen ersten Look!",
+    "disliked": "Noch keine nicht gemochten Outfits. Was du mit „Anderes versuchen“ oder Daumen runter ablehnst, landet hier.",
     "myLooks": "Noch keine Lookbook-Vorlagen.",
     "pairings": "Noch keine Kombinationen.",
     "replacements": "Noch keine Ersatz-Outfits.",
@@ -104,6 +106,7 @@
   "filters": {
     "ai": "KI",
     "all": "Alle",
+    "disliked": "Nicht gemocht",
     "lookbook": "Lookbook",
     "pairings": "Kombinationen",
     "replacements": "Ersatz",

@@ -56,6 +56,8 @@ export interface OutfitFilters {
   worn?: boolean;
   /** Worn outfits and looks planned for today or a coming day (the Worn / Planned chip). */
   worn_or_planned?: boolean;
+  // Only disliked outfits (thumbs down, "Try another"); every other list leaves them out.
+  disliked?: boolean;
   search?: string;
   occasions?: string[];
   cloned_from_outfit_id?: string;
@@ -113,6 +115,7 @@ function outfitListParams(filters: OutfitFilters, page: number, pageSize: number
     params.has_source_item = String(filters.has_source_item);
   if (filters.worn !== undefined) params.worn = String(filters.worn);
   if (filters.worn_or_planned) params.worn_or_planned = 'true';
+  if (filters.disliked) params.disliked = 'true';
   if (filters.search) params.search = filters.search;
   if (filters.occasions?.length) params.occasions = filters.occasions.join(',');
   if (filters.cloned_from_outfit_id)

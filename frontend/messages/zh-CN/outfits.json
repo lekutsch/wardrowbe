@@ -46,6 +46,7 @@
   },
   "cloneToLookbook": {
     "defaultName": "{occasion} · {date}",
+    "defaultNameWithHeadline": "{occasion} · {headline}",
     "description": "为这套造型命名，方便日后查找和再次穿着。",
     "errorEmpty": "请输入名称",
     "name": "名称",
@@ -96,6 +97,7 @@
   "empty": {
     "ai": "还没有 AI 建议。",
     "all": "还没有穿搭。创建您的第一个造型吧！",
+    "disliked": "还没有不喜欢的搭配。通过“换一套”或点踩的搭配会显示在这里。",
     "myLooks": "还没有造型册模板。",
     "pairings": "还没有搭配。",
     "replacements": "还没有替换穿搭。",
@@ -104,6 +106,7 @@
   "filters": {
     "ai": "AI",
     "all": "全部",
+    "disliked": "不喜欢",
     "lookbook": "造型册",
     "pairings": "搭配",
     "replacements": "替换",

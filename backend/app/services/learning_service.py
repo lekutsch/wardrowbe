@@ -62,10 +62,19 @@ def _top_occasion_colors(counts: dict[str, int]) -> list[str]:
     return [color for color, _ in ranked[:3]]
 
 
+# Likes teach more than dislikes (Michael 2026-12-07): a dislike (thumbs down, not worn,
+# "Try another") counts this share of a like of the same size.
+NEGATIVE_WEIGHT = 0.5
+
 # Studio outfits stay pending with feedback.accepted set, so they must match on feedback too.
-_HAS_PROFILE_SIGNAL = or_(
-    Outfit.status.in_([OutfitStatus.accepted, OutfitStatus.rejected]),
-    Outfit.feedback.has(UserFeedback.accepted.is_not(None)),
+# "Try another" (a skipped suggestion with feedback.accepted False) means only "not these pieces
+# together", so it counts against its item pairs but never against colours, styles or occasions.
+_HAS_PROFILE_SIGNAL = and_(
+    or_(
+        Outfit.status.in_([OutfitStatus.accepted, OutfitStatus.rejected]),
+        Outfit.feedback.has(UserFeedback.accepted.is_not(None)),
+    ),
+    Outfit.status != OutfitStatus.skipped,
 )
 
 
@@ -432,8 +441,9 @@ class LearningService:
         if pair.times_paired < self.MIN_PAIRS_FOR_SCORING:
             return Decimal("0.0")  # Not enough data
 
-        # Acceptance rate component
-        total_responses = pair.times_accepted + pair.times_rejected
+        # Acceptance rate component; a dislike weighs NEGATIVE_WEIGHT of a like.
+        weighted_rejections = NEGATIVE_WEIGHT * pair.times_rejected
+        total_responses = pair.times_accepted + weighted_rejections
         if total_responses > 0:
             acceptance_rate = pair.times_accepted / total_responses
         else:
@@ -644,30 +654,40 @@ class LearningService:
         return profile
 
     def _get_outfit_signal(self, outfit: Outfit) -> float:
-        """Get a normalized signal (-1 to 1) from outfit feedback."""
-        signal = 0.0
+        """Get a normalized signal (-1 to 1) from outfit feedback.
+
+        Likes teach more than dislikes (Michael 2026-12-07): every negative part counts
+        NEGATIVE_WEIGHT of its size. "Try another" never reaches the profile (see
+        _HAS_PROFILE_SIGNAL); it only counts against its item pairs.
+        """
+        positive = 0.0
+        negative = 0.0
 
         if outfit.status == OutfitStatus.accepted:
-            signal += 0.3
+            positive += 0.4
         elif outfit.status == OutfitStatus.rejected:
-            signal -= 0.5
+            negative += 0.4
 
         if outfit.feedback:
             if outfit.feedback.rating is not None:
-                signal += rating_to_signed(outfit.feedback.rating) * 0.4
+                rated = rating_to_signed(outfit.feedback.rating) * 0.4
+                if rated >= 0:
+                    positive += rated
+                else:
+                    negative -= rated
 
             if outfit.feedback.worn_at is not None:
-                signal += 0.3
+                positive += 0.3
                 if outfit.feedback.worn_with_modifications:
-                    signal -= 0.1
+                    negative += 0.1
 
-            # Strong negative signal if user explicitly said they didn't wear it
+            # The user said they did not wear it, more so if they said what they wore instead.
             if outfit.feedback.actually_worn is False:
-                signal -= 0.4
-                # Even stronger negative if they told us what they wore instead
+                negative += 0.4
                 if outfit.feedback.wore_instead_items:
-                    signal -= 0.2
+                    negative += 0.2
 
+        signal = positive - NEGATIVE_WEIGHT * negative
         return max(-1.0, min(1.0, signal))
 
     async def _get_or_create_profile(self, user_id: UUID) -> UserLearningProfile:

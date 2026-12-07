@@ -575,11 +575,13 @@ function OutfitResultsView({
 
 // suggest-options materialises all three looks up front, so any the user walks away from
 // would otherwise sit in history as pending forever.
-async function discardAlternatives(outfits: Outfit[], keepId?: string) {
+// With dislike ("Try another") they are kept as disliked, for the learning and the "Disliked"
+// chip; otherwise (a new request, another option chosen) they are deleted.
+async function discardAlternatives(outfits: Outfit[], keepId?: string, dislike = false) {
   await Promise.allSettled(
     outfits
       .filter((o) => o.id !== keepId)
-      .map((o) => api.post(`/outfits/${o.id}/skip`))
+      .map((o) => api.post(`/outfits/${o.id}/skip${dislike ? '?dislike=true' : ''}`))
   );
 }
 
@@ -693,7 +695,7 @@ function SuggestContent() {
   };
 
   const handleTryAnother = async () => {
-    await discardAlternatives(outfits);
+    await discardAlternatives(outfits, undefined, true);
     setOutfits([]);
     handleGenerate();
   };

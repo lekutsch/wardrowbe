@@ -46,6 +46,7 @@
   },
   "cloneToLookbook": {
     "defaultName": "{occasion} · {date}",
+    "defaultNameWithHeadline": "{occasion} · {headline}",
     "description": "Dai un nome a questo look per poterlo ritrovare e indossare di nuovo.",
     "errorEmpty": "Inserisci un nome",
     "name": "Nome",
@@ -96,6 +97,7 @@
   "empty": {
     "ai": "Nessun suggerimento IA ancora.",
     "all": "Nessun outfit ancora. Crea il tuo primo look!",
+    "disliked": "Ancora nessun outfit scartato. Quelli che scarti con \"Prova un altro\" o pollice giù compaiono qui.",
     "myLooks": "Nessun modello lookbook ancora.",
     "pairings": "Nessun abbinamento ancora.",
     "replacements": "Nessun outfit di sostituzione ancora.",
@@ -104,6 +106,7 @@
   "filters": {
     "ai": "IA",
     "all": "Tutti",
+    "disliked": "Non piaciuti",
     "lookbook": "Lookbook",
     "pairings": "Abbinamenti",
     "replacements": "Sostituzioni",
