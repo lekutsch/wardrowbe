@@ -19,7 +19,7 @@ import Link from 'next/link';
 import { useAnalytics } from '@/lib/hooks/use-analytics';
 import { useAnalyticsInsightLines } from '@/lib/hooks/use-insight-text';
 import { useDayWeather } from '@/lib/hooks/use-weather';
-import { DayPlanPanel, ForecastLine } from '@/components/plans/day-plan-panel';
+import { DayPlanPanel, ForecastLine, TodayReactionRow } from '@/components/plans/day-plan-panel';
 import { addDays } from 'date-fns';
 import { formatDateKey, parseDateString } from '@/lib/utils';
 import { useUserToday } from '@/lib/hooks/use-user';
@@ -233,6 +233,8 @@ export default function DashboardPage() {
       </div>
 
       {/* Top row - today + tomorrow, from 11:00 tomorrow + the day after, each with its forecast */}
+      {shift === 1 && <TodayReactionRow />}
+
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <DayCard offset={shift === 0 ? 0 : 1} />
         <DayCard offset={shift === 0 ? 1 : 2} />

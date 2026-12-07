@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { DayPlanPanel } from '@/components/plans/day-plan-panel'
+import { DayPlanPanel, TodayReactionRow } from '@/components/plans/day-plan-panel'
 import { ApiError, api } from '@/lib/api'
 
 vi.mock('@/lib/api', async (importOriginal) => ({
@@ -277,5 +277,30 @@ describe('thumbs up and complimented on a day that has come (Michael, 2026-12-07
     renderPanel('2026-12-10')
     await screen.findByRole('button', { name: /actions.move/ })
     expect(screen.queryByTestId('day-reaction')).toBeNull()
+  })
+})
+
+describe("after 11:00 the dashboard keeps a slim row to answer today's outfit", () => {
+  function renderRow() {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    return render(
+      <QueryClientProvider client={client}>
+        <TodayReactionRow />
+      </QueryClientProvider>,
+    )
+  }
+
+  it("shows today's outfit with thumbs up and complimented", async () => {
+    days[TODAY] = day(TODAY, { plan: { id: 'p1', day: TODAY, outfit: LOOK } })
+    renderRow()
+    const row = await screen.findByTestId('today-reaction-row')
+    expect(within(row).getByText('Office')).toBeInTheDocument()
+    expect(within(row).getByRole('button', { name: /reaction.complimented/ })).toBeInTheDocument()
+  })
+
+  it('shows nothing when today holds no outfit', async () => {
+    renderRow()
+    await waitFor(() => expect(api.get).toHaveBeenCalled())
+    expect(screen.queryByTestId('today-reaction-row')).toBeNull()
   })
 })

@@ -49,7 +49,8 @@
     "today": "오늘의 코디",
     "tomorrow": "내일의 코디",
     "setLocation": "날씨를 보려면 위치를 설정하세요",
-    "dayAfter": "모레의 코디"
+    "dayAfter": "모레의 코디",
+    "todayShort": "오늘"
   },
   "suggestFor": {
     "label": "어느 날을 위한 코디인가요?",

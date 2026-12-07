@@ -634,3 +634,28 @@ export function CalendarDayPlan({ day, back }: { day: string; back?: string }) {
     </div>
   );
 }
+
+/** After 11:00 the dashboard shows tomorrow and the day after; this slim row keeps today's
+ * outfit there with thumbs up and "Complimented", since compliments come during the day. Shows
+ * nothing when today holds no outfit. */
+export function TodayReactionRow() {
+  const t = useTranslations('plans');
+  const today = useUserToday()();
+  const { data } = useDayOutfits(today);
+  const outfit = data?.worn[0] ?? data?.plan?.outfit ?? null;
+  if (!outfit) return null;
+  return (
+    <div
+      className="flex flex-wrap items-center justify-between gap-3 rounded-lg border px-4 py-3"
+      data-testid="today-reaction-row"
+    >
+      <div className="flex min-w-0 items-center gap-2">
+        <span className="shrink-0 text-sm font-medium text-muted-foreground">
+          {t('dashboard.todayShort')}
+        </span>
+        <OutfitLine outfit={outfit} href={`/dashboard/outfits/${outfit.id}`} />
+      </div>
+      <ReactionBar day={today} reaction={data?.reaction} />
+    </div>
+  );
+}
