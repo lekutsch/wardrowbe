@@ -79,6 +79,8 @@ class ItemUpdate(BaseModel):
     # The short summary the AI writes. A person's version is kept through later analyses; an
     # empty one hands it back to the AI.
     ai_description: str | None = Field(None, max_length=1000)
+    # How often the piece was complimented, typed in edit mode (app/services/compliments.py).
+    complimented_count: int | None = Field(None, ge=0, le=9999)
 
     @field_validator("type")
     @classmethod

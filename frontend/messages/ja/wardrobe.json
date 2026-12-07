@@ -320,7 +320,11 @@
       "wearHistory": "着用履歴",
       "wears": "着用回数",
       "wornCount": "{count, plural, one {# 回着用} other {# 回着用}}"
-    }
+    },
+    "compliments": "褒められた回数",
+    "complimentsLess": "1回減らす",
+    "complimentsMore": "1回増やす",
+    "complimentsHint": "ダッシュボードで数えられます。以前の分や数え間違いはここで修正できます。"
   },
   "lightbox": {
     "openInWardrobe": "ワードローブで開く"

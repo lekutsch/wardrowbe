@@ -30,6 +30,7 @@ import {
   Star,
   ImageIcon,
   EyeOff,
+  Minus,
 } from 'lucide-react';
 import {
   Dialog,
@@ -118,6 +119,15 @@ interface EditForm {
   notes: string;
   ai_description: string;
   favorite: boolean;
+  // Typed as text so the field can be emptied while typing; saved as a whole number.
+  complimented_count: string;
+}
+
+const MAX_COMPLIMENTS = 9999;
+
+function complimentCount(value: string): number {
+  const n = Number.parseInt(value, 10);
+  return Number.isFinite(n) ? Math.min(Math.max(n, 0), MAX_COMPLIMENTS) : 0;
 }
 
 // The sign-in redirect handles these, as in the global error handler.
@@ -137,6 +147,7 @@ function editFormFromItem(item: Item): EditForm {
     notes: item.notes || '',
     ai_description: item.ai_description || '',
     favorite: item.favorite,
+    complimented_count: String(item.complimented_count ?? 0),
   };
 }
 
@@ -177,6 +188,7 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
     notes: '',
     ai_description: '',
     favorite: false,
+    complimented_count: '0',
   });
   const [tagDraft, setTagDraft] = useState<TagDraft>(() =>
     draftFromTags(item?.tags ?? { colors: [], style: [], season: [] }, primaryColorOfItem(item)),
@@ -263,6 +275,11 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
       data.ai_description = editForm.ai_description.trim();
     }
     if (editForm.favorite !== before.favorite) data.favorite = editForm.favorite;
+    // Empty means 0; the count, the gold card and the Complimented filter follow it.
+    const compliments = complimentCount(editForm.complimented_count);
+    if (compliments !== complimentCount(before.complimented_count)) {
+      data.complimented_count = compliments;
+    }
     const tagChanges = diffTags(
       base.tags,
       tagDraft,
@@ -855,6 +872,66 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                       rows={3}
                     />
                     <p className="text-xs text-muted-foreground">{t('descriptionHint')}</p>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="item-compliments" className="flex items-center gap-2">
+                      <span aria-hidden="true">❤️‍🔥</span>
+                      {t('compliments')}
+                    </Label>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        aria-label={t('complimentsLess')}
+                        disabled={complimentCount(editForm.complimented_count) === 0}
+                        onClick={() =>
+                          setEditForm({
+                            ...editForm,
+                            complimented_count: String(
+                              Math.max(complimentCount(editForm.complimented_count) - 1, 0),
+                            ),
+                          })
+                        }
+                      >
+                        <Minus className="h-4 w-4" />
+                      </Button>
+                      <Input
+                        id="item-compliments"
+                        data-testid="item-compliments-input"
+                        type="number"
+                        inputMode="numeric"
+                        min={0}
+                        max={MAX_COMPLIMENTS}
+                        step={1}
+                        className="w-24 text-center"
+                        value={editForm.complimented_count}
+                        onChange={(e) =>
+                          setEditForm({
+                            ...editForm,
+                            complimented_count: e.target.value.replace(/[^0-9]/g, '').slice(0, 4),
+                          })
+                        }
+                      />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        aria-label={t('complimentsMore')}
+                        disabled={complimentCount(editForm.complimented_count) >= MAX_COMPLIMENTS}
+                        onClick={() =>
+                          setEditForm({
+                            ...editForm,
+                            complimented_count: String(
+                              Math.min(complimentCount(editForm.complimented_count) + 1, MAX_COMPLIMENTS),
+                            ),
+                          })
+                        }
+                      >
+                        <Plus className="h-4 w-4" />
+                      </Button>
+                    </div>
+                    <p className="text-xs text-muted-foreground">{t('complimentsHint')}</p>
                   </div>
                   <div className="space-y-2">
                     <Label>{t('notes')}</Label>

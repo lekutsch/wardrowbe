@@ -88,6 +88,9 @@ class ItemCompliment(Base):
     whole_outfit: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     # The day's occasion, so the learning can file the like under it.
     occasion: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    # Added by typing a higher count in the item's edit mode, not tapped on the dashboard: it
+    # counts for the piece, but not for the day's counter or its undo.
+    manual: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     item: Mapped["ClothingItem"] = relationship("ClothingItem")

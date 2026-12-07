@@ -320,7 +320,11 @@
       "wearHistory": "착용 기록",
       "wears": "착용 횟수",
       "wornCount": "{count, plural, other {#회 착용}}"
-    }
+    },
+    "compliments": "칭찬 횟수",
+    "complimentsLess": "한 번 줄이기",
+    "complimentsMore": "한 번 늘리기",
+    "complimentsHint": "대시보드에서 집계됩니다. 이전 칭찬이나 잘못 센 횟수는 여기서 고칠 수 있어요."
   },
   "lightbox": {
     "openInWardrobe": "옷장에서 열기"
