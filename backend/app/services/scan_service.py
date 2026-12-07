@@ -477,8 +477,14 @@ def _fits(tags_formality: str | None, occasion: str) -> bool:
     )
 
 
-def _occasion_outfits(scan: dict, items: list[ClothingItem], occasion: str):
-    """Outfits the scanned piece makes for one occasion: (count, example combinations)."""
+def _occasion_outfits(
+    scan: dict, items: list[ClothingItem], occasion: str, shoes_optional: bool = False
+):
+    """Outfits the scanned piece makes for one occasion: (count, example combinations).
+
+    With shoes_optional (nobody's shoes are in the wardrobe yet), outfits are counted without
+    shoes rather than not at all: most people photograph their clothes long before their shoes.
+    """
     pool: dict[str, list[ClothingItem]] = {slot: [] for slot in gap.SLOTS}
     for item in items:
         slot = gap.slot_for(item.type)
@@ -487,7 +493,14 @@ def _occasion_outfits(scan: dict, items: list[ClothingItem], occasion: str):
     for slot in pool:
         pool[slot] = _rank(pool[slot])
     tops, bottoms, ones, shoes = (pool[s] for s in ("top", "bottom", "one_piece", "shoes"))
+    if shoes_optional and not shoes:
+        shoes = [None]
     slot = gap.slot_for(scan.get("type"))
+    count, examples = _combos(slot, tops, bottoms, ones, shoes)
+    return count, [[i for i in combo if i is not None] for combo in examples]
+
+
+def _combos(slot, tops, bottoms, ones, shoes):
     if slot == "top":
         count = len(bottoms) * len(shoes)
         examples = [[b, s] for b in bottoms for s in shoes]
@@ -544,14 +557,15 @@ def compare(
     seen: set[tuple[str, ...]] = set()
     gaps: list[dict] = []
     slot = gap.slot_for(scan.get("type"))
+    no_shoes = not any(gap.slot_for(i.type) == "shoes" for i in items)
     for occasion, days in plan:
         if not _fits(scan.get("formality"), occasion):
             continue
-        count, combos = _occasion_outfits(scan, items, occasion)
+        count, combos = _occasion_outfits(scan, items, occasion, shoes_optional=no_shoes)
         outfit_count += count
         for combo in combos:
             key = tuple(sorted(str(i.id) for i in combo))
-            if key in seen or len(examples) >= MAX_OUTFITS:
+            if not combo or key in seen or len(examples) >= MAX_OUTFITS:
                 continue
             seen.add(key)
             examples.append({"occasion": occasion, "items": [_item_brief(i) for i in combo]})
@@ -563,7 +577,10 @@ def compare(
 
     scan_type = scan.get("type")
     owned_of_type = sum(1 for i in items if i.type == scan_type)
-    if scan_type in gap.COMMON_TYPES and owned_of_type < 2:
+    # Tagging calls a long-sleeved tee "t-shirt" one day and "shirt" the next, so a basic isn't
+    # missing when something the same or very close is owned, whatever its type is called.
+    close = any(m["label"] in ("same", "very_close") for m in matches)
+    if scan_type in gap.COMMON_TYPES and owned_of_type < 2 and not close:
         gaps.append({"kind": "type", "type": scan_type, "owned": owned_of_type})
     scan_colors = {scan.get("primary_color"), *(scan.get("colors") or [])} - {None}
     for thin in gap.thin_favorite_colors(items, favorites):
@@ -576,6 +593,7 @@ def compare(
         "matches": matches,
         "outfits": examples,
         "outfit_count": outfit_count,
+        "without_shoes": no_shoes and slot != "shoes" and outfit_count > 0,
         "gaps": gaps,
         "reasons": reasons,
         "ready_items": len(items),

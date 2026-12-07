@@ -95,11 +95,34 @@ class TestCompare:
         assert result["verdict"] == "second_look"
 
     def test_skip_when_it_makes_no_outfit(self):
-        items = [_piece("t-shirt", "white"), _piece("shirt", "black")]  # no shoes
+        items = [_piece("jeans", "black"), _piece("sneakers", "white")]  # no top to wear it with
         result = svc.compare(SCAN_JEANS, items, PLAN, [])
         assert result["outfit_count"] == 0
         assert result["verdict"] == "skip"
         assert {"kind": "no_outfits", "tone": "con"} in result["reasons"]
+
+    def test_no_shoes_in_the_wardrobe_yet(self):
+        # Clothes get photographed long before shoes: count outfits without them, and say so.
+        tee = {"type": "t-shirt", "primary_color": "black", "colors": ["black"]}
+        items = [_piece("jeans", "blue"), _piece("pants", "black"), _piece("shirt", "white")]
+        result = svc.compare(tee, items, PLAN, [])
+        assert result["outfit_count"] == 2
+        assert result["without_shoes"] is True
+        assert [len(o["items"]) for o in result["outfits"]] == [1, 1]
+        with_shoes = svc.compare(tee, [*items, _piece("sneakers", "white")], PLAN, [])
+        assert with_shoes["without_shoes"] is False
+
+    def test_no_missing_basic_when_a_close_one_is_owned(self):
+        # The tagger called the scanned long-sleeve a t-shirt and the owned one a shirt.
+        tee = {"type": "t-shirt", "primary_color": "black", "colors": ["black"]}
+        tee |= {"pattern": "solid", "material": "cotton", "formality": "casual"}
+        owned = _piece("shirt", "black", pattern="solid", material="cotton")
+        items = [owned, _piece("jeans", "blue"), _piece("sneakers", "white")]
+        result = svc.compare(tee, items, PLAN, [])
+        assert result["matches"][0]["id"] == str(owned.id)
+        assert result["matches"][0]["label"] in ("same", "very_close")
+        assert result["verdict"] == "already_own"
+        assert not any(g["kind"] == "type" for g in result["gaps"])
 
     def test_skip_a_colour_you_avoid(self):
         items = [_piece(t, "white") for t in ("t-shirt", "shirt", "sweater", "sneakers")]

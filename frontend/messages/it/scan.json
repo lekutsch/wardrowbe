@@ -64,7 +64,8 @@
   "outfits": {
     "title": "{count, plural, =0 {Outfit possibili} one {# outfit possibile} other {# outfit possibili}}",
     "none": "Nessun outfit completo con i tuoi capi.",
-    "this": "Questo"
+    "this": "Questo",
+    "withoutShoes": "Non hai ancora aggiunto scarpe, quindi gli outfit sono contati senza scarpe."
   },
   "gaps": {
     "title": "Lacune che colma",
@@ -80,5 +81,16 @@
     "title": "Questo negozio non permette all'app di leggere la pagina",
     "body": "Fai uno screenshot della foto del prodotto (un solo capo, ritagliato se puoi) e scansionalo qui come foto. Il risultato è lo stesso.",
     "usePhoto": "Scansiona uno screenshot"
+  },
+  "tryOn": {
+    "button": "Prova",
+    "title": "Prova virtuale",
+    "starting": "Avvio della prova…",
+    "wornWith": "Indossato con questi capi del tuo guardaroba (tocca × per escluderne uno):",
+    "justThis": "Solo questo capo, con ciò che indossi nella foto.",
+    "again": "Riprova con questi",
+    "earlier": "Prove precedenti",
+    "open": "Apri prova",
+    "error": "Impossibile avviare la prova"
   }
 }

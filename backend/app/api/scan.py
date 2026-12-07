@@ -77,6 +77,7 @@ class ScanResponse(BaseModel):
     matches: list[ScanItem]
     outfits: list[ScanOutfit]
     outfit_count: int
+    without_shoes: bool = False
     gaps: list[ScanGap]
     reasons: list[ScanReason] = []
     item_id: UUID | None
@@ -117,6 +118,7 @@ def to_response(scan: PurchaseScan) -> ScanResponse:
             for o in result.get("outfits", [])
         ],
         outfit_count=result.get("outfit_count", 0),
+        without_shoes=bool(result.get("without_shoes")),
         gaps=[ScanGap(**g) for g in result.get("gaps", [])],
         reasons=[ScanReason(**r) for r in result.get("reasons", [])],
         item_id=scan.item_id,

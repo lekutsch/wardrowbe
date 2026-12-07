@@ -155,6 +155,10 @@ function TryOnPageContent() {
     setIncludeExtras(failed.include_extras);
     if (failed.outfit_id) {
       router.push(`/dashboard/try-on?outfit=${failed.outfit_id}`);
+    } else if (failed.scan_id) {
+      // The scanned piece lives on its scan, so it is tried again from there.
+      router.push(`/dashboard/scan#scan-${failed.scan_id}`);
+      return;
     } else {
       const pieces = [...failed.garments, ...failed.skipped].flatMap((g) =>
         g.item_id

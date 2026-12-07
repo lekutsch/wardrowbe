@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   Camera,
@@ -22,6 +22,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { ScanTryOnButton, ScanTryOnPanel, useScanTryOn } from '@/components/scan/scan-try-on';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -120,7 +121,7 @@ function Reasons({ reasons }: { reasons: ScanReason[] }) {
   );
 }
 
-function ScanResult({ scan }: { scan: Scan }) {
+function ScanResult({ scan, tryOnButton }: { scan: Scan; tryOnButton?: ReactNode }) {
   const t = useTranslations('scan');
   const typeLabel = useTypeLabel();
   const colorLabel = useColorLabel();
@@ -202,6 +203,9 @@ function ScanResult({ scan }: { scan: Scan }) {
           <h3 className="text-sm font-medium">
             {t('outfits.title', { count: scan.outfit_count })}
           </h3>
+          {scan.without_shoes && (
+            <p className="text-xs text-muted-foreground">{t('outfits.withoutShoes')}</p>
+          )}
           {scan.outfits.length === 0 ? (
             <p className="text-sm text-muted-foreground">{t('outfits.none')}</p>
           ) : (
@@ -246,29 +250,32 @@ function ScanResult({ scan }: { scan: Scan }) {
         {t('reasons.noColorType')} {t('yourCall')}
       </p>
 
-      {scan.item_id ? (
-        <Button variant="outline" asChild>
-          <Link href="/dashboard/wardrobe">
-            <Check className="mr-2 h-4 w-4" aria-hidden="true" />
-            {t('inWardrobe')}
-          </Link>
-        </Button>
-      ) : (
-        <Button
-          onClick={async () => {
-            try {
-              await bought.mutateAsync(scan.id);
-              toast.success(t('boughtToast'));
-            } catch (err) {
-              toast.error(describeError(err, t('error')));
-            }
-          }}
-          disabled={bought.isPending}
-        >
-          <ShoppingBag className="mr-2 h-4 w-4" aria-hidden="true" />
-          {t('bought')}
-        </Button>
-      )}
+      <div className="flex flex-wrap gap-2">
+        {scan.item_id ? (
+          <Button variant="outline" asChild>
+            <Link href="/dashboard/wardrobe">
+              <Check className="mr-2 h-4 w-4" aria-hidden="true" />
+              {t('inWardrobe')}
+            </Link>
+          </Button>
+        ) : (
+          <Button
+            onClick={async () => {
+              try {
+                await bought.mutateAsync(scan.id);
+                toast.success(t('boughtToast'));
+              } catch (err) {
+                toast.error(describeError(err, t('error')));
+              }
+            }}
+            disabled={bought.isPending}
+          >
+            <ShoppingBag className="mr-2 h-4 w-4" aria-hidden="true" />
+            {t('bought')}
+          </Button>
+        )}
+        {tryOnButton}
+      </div>
     </div>
   );
 }
@@ -276,8 +283,9 @@ function ScanResult({ scan }: { scan: Scan }) {
 function ScanCard({ scan, onDelete }: { scan: Scan; onDelete: () => void }) {
   const t = useTranslations('scan');
   const format = useFormatter();
+  const tryOn = useScanTryOn(scan);
   return (
-    <Card data-testid="scan-card">
+    <Card data-testid="scan-card" id={`scan-${scan.id}`} className="scroll-mt-20">
       <CardContent className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-[180px_1fr]">
         <div className="space-y-2">
           <div className="mx-auto aspect-square w-40 overflow-hidden rounded-lg bg-muted sm:w-full">
@@ -302,8 +310,12 @@ function ScanCard({ scan, onDelete }: { scan: Scan; onDelete: () => void }) {
           </div>
           {scan.title && <p className="line-clamp-2 text-sm font-medium">{scan.title}</p>}
         </div>
-        <ScanResult scan={scan} />
+        <ScanResult
+          scan={scan}
+          tryOnButton={scan.verdict ? <ScanTryOnButton state={tryOn} /> : null}
+        />
       </CardContent>
+      <ScanTryOnPanel state={tryOn} />
     </Card>
   );
 }
@@ -333,6 +345,13 @@ export default function ScanPage() {
 
   const ready = mode === 'photo' ? !!photo : url.trim().length > 0;
   const scans = data?.items ?? [];
+
+  // "Try again" on the Try-On tab comes back here as #scan-<id>; the list loads after the page.
+  const loaded = !!data;
+  useEffect(() => {
+    if (!loaded || !window.location.hash.startsWith('#scan-')) return;
+    document.getElementById(window.location.hash.slice(1))?.scrollIntoView({ behavior: 'smooth' });
+  }, [loaded]);
 
   const submit = async () => {
     try {

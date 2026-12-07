@@ -64,7 +64,8 @@
   "outfits": {
     "title": "{count, plural, =0 {Tenues possibles} one {# tenue possible} other {# tenues possibles}}",
     "none": "Aucune tenue complète avec vos vêtements.",
-    "this": "Celle-ci"
+    "this": "Celle-ci",
+    "withoutShoes": "Vous n'avez pas encore ajouté de chaussures : les tenues sont comptées sans chaussures."
   },
   "gaps": {
     "title": "Manques comblés",
@@ -80,5 +81,16 @@
     "title": "Cette boutique ne laisse pas l'appli lire la page",
     "body": "Faites une capture d'écran de la photo du produit (une seule pièce, recadrée si possible) et scannez-la ici comme photo. Le résultat est le même.",
     "usePhoto": "Scanner une capture d'écran"
+  },
+  "tryOn": {
+    "button": "Essayer",
+    "title": "Essayage",
+    "starting": "Lancement de l'essayage…",
+    "wornWith": "Porté avec ces pièces de votre garde-robe (touchez × pour en retirer une) :",
+    "justThis": "Seulement cette pièce, avec ce que vous portez sur votre photo.",
+    "again": "Réessayer avec celles-ci",
+    "earlier": "Essayages précédents",
+    "open": "Ouvrir l'essayage",
+    "error": "L'essayage n'a pas pu être lancé"
   }
 }

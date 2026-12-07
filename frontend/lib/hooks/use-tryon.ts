@@ -24,6 +24,8 @@ export interface TryOn {
   garments: TryOnGarment[];
   skipped: TryOnGarment[];
   outfit_id: string | null;
+  /** Set when the try-on dresses a piece scanned in "Should I buy this?". */
+  scan_id?: string | null;
   /** Shoes and accessories were dressed ("Include shoes and accessories" was on). */
   include_extras: boolean;
   model: string | null;
@@ -49,6 +51,7 @@ interface TryOnList {
 export const tryOnKeys = {
   config: ['try-on', 'config'] as const,
   list: (outfitId?: string) => ['try-on', 'list', outfitId ?? 'all'] as const,
+  scan: (scanId: string) => ['try-on', 'scan', scanId] as const,
   all: queryKeys.tryOns,
 };
 
@@ -115,6 +118,20 @@ export function useTryOns(outfitId?: string) {
   });
 }
 
+/** Try-ons of one scanned piece, newest first; polls while one is generating. */
+export function useScanTryOns(scanId: string, enabled = true) {
+  const { status } = useSession();
+  useSetTokenIfAvailable();
+  return useQuery({
+    queryKey: tryOnKeys.scan(scanId),
+    queryFn: () =>
+      api.get<TryOnList>('/try-on', { params: { limit: '10', scan_id: scanId } }),
+    enabled: enabled && status !== 'loading',
+    refetchInterval: (query) =>
+      query.state.data?.items.some(isRunning) ? 3000 : false,
+  });
+}
+
 export interface StartTryOn {
   personPhoto?: File | null;
   saveAsProfilePhoto?: boolean;
@@ -123,6 +140,8 @@ export interface StartTryOn {
   /** Wardrobe pieces picked on the Try-On tab; they follow the same rules as an outfit. */
   itemIds?: string[];
   outfitId?: string;
+  /** A piece scanned in "Should I buy this?"; itemIds are then worn with it. */
+  scanId?: string;
   garmentPhoto?: File | null;
   garmentLabel?: string;
   /** Wardrobe pieces and outfits: also dress shoes, socks, tights, ties and accessories. */
@@ -142,6 +161,7 @@ export function useStartTryOn() {
       if (input.itemId) form.append('item_id', input.itemId);
       input.itemIds?.forEach((id) => form.append('item_ids', id));
       if (input.outfitId) form.append('outfit_id', input.outfitId);
+      if (input.scanId) form.append('scan_id', input.scanId);
       if (input.garmentPhoto) form.append('garment_photo', input.garmentPhoto);
       if (input.garmentLabel) form.append('garment_label', input.garmentLabel);
       if (input.includeExtras) form.append('include_extras', 'true');

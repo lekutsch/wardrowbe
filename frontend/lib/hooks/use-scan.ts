@@ -72,6 +72,8 @@ export interface Scan {
   matches: ScanPiece[];
   outfits: { occasion: string; items: ScanPiece[] }[];
   outfit_count: number;
+  /** No shoes in the wardrobe yet, so outfits were counted without them. */
+  without_shoes?: boolean;
   gaps: ScanGap[];
   /** Every point for and against; missing on scans made before reasons existed. */
   reasons?: ScanReason[];

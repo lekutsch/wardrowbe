@@ -64,7 +64,8 @@
   "outfits": {
     "title": "{count, plural, =0 {Outfits it makes} one {# outfit it makes} other {# outfits it makes}}",
     "none": "No complete outfits with what you own.",
-    "this": "This"
+    "this": "This",
+    "withoutShoes": "You haven't added shoes yet, so outfits are counted without shoes."
   },
   "gaps": {
     "title": "Gaps it fills",
@@ -80,5 +81,16 @@
     "title": "This shop doesn't let the app read the page",
     "body": "Take a screenshot of the product photo in the shop (one piece, cropped if you can) and scan it here as a photo. The result is the same.",
     "usePhoto": "Scan a screenshot instead"
+  },
+  "tryOn": {
+    "button": "Try on",
+    "title": "Try-on",
+    "starting": "Starting the try-on…",
+    "wornWith": "Worn with these pieces from your wardrobe (tap × to leave one out):",
+    "justThis": "Just this piece, with what you're wearing in your photo.",
+    "again": "Try again with these",
+    "earlier": "Earlier try-ons",
+    "open": "Open try-on",
+    "error": "The try-on couldn't be started"
   }
 }
