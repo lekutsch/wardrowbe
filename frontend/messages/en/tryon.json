@@ -26,13 +26,13 @@
     "missing": "Add a photo of yourself first."
   },
   "garment": {
-    "title": "Garment",
+    "title": "Clothes",
     "fromWardrobe": "From wardrobe",
     "upload": "Upload photo",
     "uploadButton": "Choose garment photo",
     "labelPlaceholder": "What is it? (optional, e.g. grey denim jacket)",
     "tips": "Works best for tops, dresses and jackets. Results for trousers and shoes are less consistent.",
-    "missing": "Choose a garment from your wardrobe or upload a photo of one."
+    "missing": "Choose pieces from your wardrobe or upload a photo of a garment."
   },
   "outfit": {
     "title": "Whole outfit",
@@ -40,7 +40,7 @@
     "skippedNote": "Shoes, bags and accessories are not part of the preview.",
     "includeExtras": "Include shoes and accessories",
     "includeExtrasHint": "Less reliable: small pieces such as watches or belts may come out differently, and shoes only appear if your feet are in the photo.",
-    "singleInstead": "Try on a single garment instead",
+    "singleInstead": "Pick your own pieces instead",
     "notFound": "Outfit not found"
   },
   "generate": "Generate try-on",
@@ -79,5 +79,12 @@
     "deleteError": "The try-on couldn't be deleted",
     "seconds": "{seconds}s",
     "tryAgain": "Try again"
+  },
+  "pieces": {
+    "pickHint": "Pick one piece or several. Several pieces are put on together, like an outfit.",
+    "skippedTag": "Skipped",
+    "remove": "Remove {name}",
+    "onlyExtras": "Only shoes or accessories are chosen. Turn on \"Include shoes and accessories\" to try them on.",
+    "max": "Choose at most {max} pieces."
   }
 }

@@ -63,6 +63,9 @@ EXTRA_LAYER_ORDER = {
 EXTRA_ROLES = frozenset(EXTRA_LAYER_ORDER)
 # Nano Banana 2 keeps up to 14 objects faithful; the person photo is one more input.
 MAX_GARMENTS = 10
+# Pieces someone can pick by hand on the Try-On tab; past MAX_GARMENTS the rest is skipped as
+# for an outfit.
+MAX_PICKED_ITEMS = 20
 SUPPORTED_ASPECT_RATIOS = {
     "1:1": 1.0,
     "2:3": 2 / 3,
@@ -231,6 +234,14 @@ def tryable_items(
         wearable = [i for i in wearable if i.id in keep]
     wearable.sort(key=lambda i: order[ITEM_ROLE[i.type]])
     return wearable, skipped
+
+
+def dressed_extras(garments: list[dict]) -> bool:
+    """Whether a try-on dressed shoes or accessories, i.e. ran with include_extras."""
+    return any(
+        not g.get("skipped") and ITEM_ROLE.get(g.get("type") or "") in EXTRA_ROLES
+        for g in garments or []
+    )
 
 
 def category_for_items(items: list[ClothingItem]) -> TryOnCategory:

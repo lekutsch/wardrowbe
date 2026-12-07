@@ -26,13 +26,13 @@
     "missing": "Ajoutez d'abord une photo de vous."
   },
   "garment": {
-    "title": "Vêtement",
+    "title": "Vêtements",
     "fromWardrobe": "Depuis la garde-robe",
     "upload": "Importer une photo",
     "uploadButton": "Choisir une photo du vêtement",
     "labelPlaceholder": "Qu'est-ce que c'est ? (facultatif, p. ex. veste en jean grise)",
     "tips": "Fonctionne mieux avec les hauts, les robes et les vestes. Les résultats sont moins réguliers pour les pantalons et les chaussures.",
-    "missing": "Choisissez un vêtement de votre garde-robe ou importez-en une photo."
+    "missing": "Choisissez des pièces de votre garde-robe ou importez la photo d’un vêtement."
   },
   "outfit": {
     "title": "Tenue complète",
@@ -40,7 +40,7 @@
     "skippedNote": "Les chaussures, sacs et accessoires ne font pas partie de l'aperçu.",
     "includeExtras": "Inclure chaussures et accessoires",
     "includeExtrasHint": "Moins fiable : les petites pièces comme les montres ou les ceintures peuvent différer, et les chaussures n'apparaissent que si tes pieds sont sur la photo.",
-    "singleInstead": "Essayer plutôt un seul vêtement",
+    "singleInstead": "Choisir mes propres pièces",
     "notFound": "Tenue introuvable"
   },
   "generate": "Créer l'essayage",
@@ -79,5 +79,12 @@
     "deleteError": "L'essayage n'a pas pu être supprimé",
     "seconds": "{seconds} s",
     "tryAgain": "Réessayer"
+  },
+  "pieces": {
+    "pickHint": "Choisissez une ou plusieurs pièces. Plusieurs pièces sont portées ensemble, comme une tenue.",
+    "skippedTag": "Ignorée",
+    "remove": "Retirer {name}",
+    "onlyExtras": "Vous n’avez choisi que des chaussures ou des accessoires. Activez « Inclure chaussures et accessoires » pour les essayer.",
+    "max": "Choisissez au maximum {max} pièces."
   }
 }
