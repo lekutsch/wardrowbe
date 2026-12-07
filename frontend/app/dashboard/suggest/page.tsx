@@ -66,6 +66,7 @@ import { usePreferences } from '@/lib/hooks/use-preferences';
 import { cn, formatDateKey, formatShortDate, parseDateString } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { TempUnit, formatTemp, displayValue, toF, toCelsius } from '@/lib/temperature';
+import { dayReturnHref } from '@/lib/day-links';
 
 type Translator = (key: string, values?: Record<string, string | number>) => string;
 
@@ -595,10 +596,15 @@ function SuggestContent() {
   const tTypes = useTranslations('constants.types');
   const describeError = useDescribeError();
   const searchParams = useSearchParams();
+  const router = useRouter();
   const preselectedItemId = searchParams.get('item');
   const todayKey = useUserToday()();
   const lastSuggestDay = formatDateKey(addDays(parseDateString(todayKey), SUGGEST_DAYS_AHEAD));
   const requestedDay = searchParams.get('day');
+  // Started from a day (calendar, dashboard, history): return there once it is planned, and
+  // "swap" replaces that day's outfit without asking again.
+  const backTo = searchParams.get('back');
+  const swapDay = searchParams.get('swap') === '1' ? requestedDay : null;
   // The day the suggestion is for: its weather is used, and choosing it plans it for that day.
   const [forDay, setForDay] = useState<string>(() =>
     requestedDay && requestedDay >= todayKey && requestedDay <= lastSuggestDay
@@ -956,7 +962,12 @@ function SuggestContent() {
           onOpenChange={(o) => !o && setPlanFor(null)}
           outfit={planFor}
           initialDay={planFor.scheduled_for ?? forDay}
-          onPlanned={() => handlePlanned(planFor)}
+          replaceDay={swapDay ?? undefined}
+          onPlanned={async (plan) => {
+            await handlePlanned(planFor);
+            const returnTo = dayReturnHref(backTo, plan.day);
+            if (returnTo) router.push(returnTo);
+          }}
         />
       )}
 

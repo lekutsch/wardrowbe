@@ -3,6 +3,7 @@
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { dayParam } from '@/lib/day-links';
 import { useLocale, useTranslations } from 'next-intl';
 import { List as ListIcon, CalendarDays, Plus, Search, CheckSquare } from 'lucide-react';
 import { toast } from 'sonner';
@@ -154,7 +155,10 @@ function OutfitsPageContent() {
   const chip: FilterChip = urlFilter;
   const chips = CHIP_ORDER.filter((c) => aiUiEnabled || c !== 'pairings');
   const view: ViewMode = urlView;
-  const urlMonth = parseMonthParam(searchParams.get('month'));
+  // Back from filling a day (AI suggestion or studio): open on that day.
+  const urlDay = urlView === 'calendar' ? dayParam(searchParams.get('day')) : null;
+  const urlMonth =
+    parseMonthParam(searchParams.get('month')) ?? (urlDay ? parseMonthParam(urlDay.slice(0, 7)) : null);
 
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -167,7 +171,7 @@ function OutfitsPageContent() {
     const today = parseDateString(todayKey);
     return { year: today.getFullYear(), month: today.getMonth() + 1 };
   }, [pickedMonth, todayKey]);
-  const [selectedDate, setSelectedDate] = useState<string | null>(null);
+  const [selectedDate, setSelectedDate] = useState<string | null>(urlDay);
   const [selectMode, setSelectMode] = useState(false);
   const [selection, setSelection] = useState<BulkSelection>({
     mode: 'none',
@@ -594,7 +598,9 @@ function OutfitsPageContent() {
           </Card>
 
           <div className="space-y-4">
-            {selectedDate && <CalendarDayPlan day={selectedDate} />}
+            {selectedDate && (
+              <CalendarDayPlan day={selectedDate} back="/dashboard/outfits?view=calendar" />
+            )}
             {calendarError ? (
               <div className="text-center py-8 text-destructive">{t('loadError')}</div>
             ) : calendarLoading ? (

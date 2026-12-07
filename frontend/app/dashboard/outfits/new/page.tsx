@@ -23,6 +23,7 @@ import { DetailsPanel } from '@/components/studio/details-panel';
 import { ItemPicker } from '@/components/shared/item-picker';
 import { CloneToLookbookDialog } from '@/components/shared/clone-to-lookbook-dialog';
 import { ApiError } from '@/lib/api';
+import { dayReturnHref } from '@/lib/day-links';
 import { useDescribeError } from '@/lib/errors';
 import { useItems } from '@/lib/hooks/use-items';
 import { useOutfit } from '@/lib/hooks/use-outfits';
@@ -51,10 +52,15 @@ export default function StudioEditorPage() {
   const searchParams = useSearchParams();
   const editId = searchParams.get('edit') || undefined;
   const isEditMode = !!editId;
-  // Opened from a calendar day ("Own selection"): "Save & plan" plans the new look for that day
-  // and leads back to it. The day sheet still checks the day (one outfit per day).
+  // Opened from a day ("Own selection" in the calendar, a dashboard day card or the history):
+  // the only save is "Save & plan", which saves the look to the Lookbook, plans it for that day
+  // and leads back to where the person started. The day sheet still checks the day (one outfit
+  // per day); "swap" replaces that day's outfit without asking again.
   const askedDay = searchParams.get('day');
   const forDay = !isEditMode && askedDay && /^\d{4}-\d{2}-\d{2}$/.test(askedDay) ? askedDay : null;
+  const backTo = searchParams.get('back');
+  const swapDay = forDay && searchParams.get('swap') === '1' ? forDay : null;
+  const dayHref = (day: string) => dayReturnHref(backTo, day) ?? `/dashboard/calendar?day=${day}`;
 
   const [state, dispatch] = useReducer(studioReducer, INITIAL_STUDIO_STATE);
   const [draftPrompted, setDraftPrompted] = useState(false);
@@ -340,7 +346,7 @@ export default function StudioEditorPage() {
   const cancelHref = isEditMode && editId
     ? `/dashboard/outfits/${editId}`
     : forDay
-      ? `/dashboard/calendar?day=${forDay}`
+      ? dayHref(forDay)
       : '/dashboard/outfits';
 
   return (
@@ -353,8 +359,9 @@ export default function StudioEditorPage() {
           }}
           outfit={planOutfit}
           initialDay={forDay ?? undefined}
-          onPlanned={() =>
-            router.push(forDay ? `/dashboard/calendar?day=${forDay}` : `/dashboard/outfits/${planOutfit.id}`)
+          replaceDay={swapDay ?? undefined}
+          onPlanned={(plan) =>
+            router.push(forDay ? dayHref(plan.day) : `/dashboard/outfits/${planOutfit.id}`)
           }
         />
       )}
@@ -386,20 +393,21 @@ export default function StudioEditorPage() {
                 )}
               </Button>
             )}
-            <Button
-              size="sm"
-              variant={forDay ? 'outline' : 'default'}
-              disabled={!canSave}
-              onClick={() => handleSave(false)}
-            >
-              {mutationPending ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : isEditMode ? (
-                t('new.saveChanges')
-              ) : (
-                t('new.saveToLookbook')
-              )}
-            </Button>
+            {!forDay && (
+              <Button
+                size="sm"
+                disabled={!canSave}
+                onClick={() => handleSave(false)}
+              >
+                {mutationPending ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : isEditMode ? (
+                  t('new.saveChanges')
+                ) : (
+                  t('new.saveToLookbook')
+                )}
+              </Button>
+            )}
           </div>
           {!canSave && !mutationPending && (
             <p className="text-xs text-muted-foreground mt-1 text-right">

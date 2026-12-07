@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { addDays } from 'date-fns';
 import {
   BookHeart,
@@ -65,14 +66,15 @@ import type { DayWeather } from '@/lib/hooks/use-weather';
 import { displayValue, tempSymbol, type TempUnit } from '@/lib/temperature';
 import type { Outfit } from '@/lib/types';
 import { formatDateKey, parseDateString } from '@/lib/utils';
+import { type DayLinkOptions, studioHrefForDay, suggestHrefForDay } from '@/lib/day-links';
 
-/** Link to a suggestion for a day that can still be planned. */
+/** Link to a suggestion for a day that can still be planned (null when there is none). */
 export function useSuggestHref() {
   const aiUiEnabled = useAiUiEnabled();
   const today = useUserToday()();
   const last = formatDateKey(addDays(parseDateString(today), SUGGEST_DAYS_AHEAD));
-  return (day: string) =>
-    aiUiEnabled && day >= today && day <= last ? `/dashboard/suggest?day=${day}` : null;
+  return (day: string, options?: DayLinkOptions) =>
+    aiUiEnabled && day >= today && day <= last ? suggestHrefForDay(day, options) : null;
 }
 
 /** A day's weather: temperatures, sky and rain chance, marked when it is the usual weather of
@@ -131,11 +133,6 @@ function OutfitLine({ outfit, href }: { outfit: Outfit; href: string }) {
   );
 }
 
-/** Link to the studio that saves a new look and plans it for this day. */
-export function studioHrefForDay(day: string) {
-  return `/dashboard/outfits/new?day=${day}`;
-}
-
 type Way = 'lookbook' | 'pieces';
 
 /**
@@ -146,12 +143,16 @@ type Way = 'lookbook' | 'pieces';
  *   ("own selection", saved to the Lookbook and planned), or an AI suggestion for that day.
  * - A day that is over is filled in as worn: a Lookbook look, or the pieces picked by hand.
  * - A day holds one outfit: a taken day asks Cancel / Replace (PLAN_DAY_TAKEN), whichever way.
+ *   "Swap" is that answer given up front: every way then replaces the day's outfit at once.
+ * - The AI suggestion and the studio return to the page the person started from.
  */
-function useDayFill(day: string, plan: Plan | null) {
+function useDayFill(day: string, plan: Plan | null, backTo?: string) {
   const t = useTranslations('plans');
   const describeError = useDescribeError();
   const today = useUserToday()();
   const suggestHref = useSuggestHref();
+  const pathname = usePathname();
+  const back = backTo ?? pathname;
   const dayLabel = usePlanDayLabel();
   const create = useCreatePlan();
   const update = useUpdatePlan();
@@ -159,6 +160,7 @@ function useDayFill(day: string, plan: Plan | null) {
   const wearPieces = useWearPiecesOnDay();
   const { conflict, catchTaken, clear } = useDayConflict();
   const [way, setWay] = useState<Way | null>(null);
+  const [swapping, setSwapping] = useState(false);
   const [retry, setRetry] = useState<(() => Promise<void>) | null>(null);
 
   const plannable = day >= today;
@@ -168,7 +170,7 @@ function useDayFill(day: string, plan: Plan | null) {
 
   const run = async (action: (replace: boolean) => Promise<unknown>, done: string) => {
     try {
-      await action(false);
+      await action(swapping);
       toast.success(done);
       setWay(null);
     } catch (err) {
@@ -249,22 +251,39 @@ function useDayFill(day: string, plan: Plan | null) {
   return {
     plannable,
     fillable,
-    suggest: plannable ? suggestHref(day) : null,
-    studio: plannable ? studioHrefForDay(day) : null,
-    openLookbook: () => setWay('lookbook'),
-    openPieces: () => setWay('pieces'),
+    suggest: (swap: boolean) => (plannable ? suggestHref(day, { back, swap }) : null),
+    studio: (swap: boolean) => (plannable ? studioHrefForDay(day, { back, swap }) : null),
+    openLookbook: (swap: boolean) => {
+      setSwapping(swap);
+      setWay('lookbook');
+    },
+    openPieces: (swap: boolean) => {
+      setSwapping(swap);
+      setWay('pieces');
+    },
     dialogs,
   };
 }
 
 /** The ways onto a day as buttons: AI suggestion, Lookbook, own selection. */
-function FillButtons({ fill, onChoose }: { fill: ReturnType<typeof useDayFill>; onChoose?: () => void }) {
+function FillButtons({
+  fill,
+  onChoose,
+  swap = false,
+}: {
+  fill: ReturnType<typeof useDayFill>;
+  onChoose?: () => void;
+  /** Replacing the day's outfit: no second Cancel / Replace question. */
+  swap?: boolean;
+}) {
   const t = useTranslations('plans');
+  const suggest = fill.suggest(swap);
+  const studio = fill.studio(swap);
   return (
     <div className="flex flex-wrap gap-2" data-testid="day-fill-ways">
-      {fill.suggest && (
+      {suggest && (
         <Button size="sm" asChild>
-          <Link href={fill.suggest} onClick={onChoose}>
+          <Link href={suggest} onClick={onChoose}>
             <Sparkles className="mr-1.5 h-4 w-4" aria-hidden="true" />
             {t('actions.suggest')}
           </Link>
@@ -275,15 +294,15 @@ function FillButtons({ fill, onChoose }: { fill: ReturnType<typeof useDayFill>; 
         variant="outline"
         onClick={() => {
           onChoose?.();
-          fill.openLookbook();
+          fill.openLookbook(swap);
         }}
       >
         <BookHeart className="mr-1.5 h-4 w-4" aria-hidden="true" />
         {t('actions.fromLookbook')}
       </Button>
-      {fill.studio ? (
+      {studio ? (
         <Button size="sm" variant="outline" asChild>
-          <Link href={fill.studio} onClick={onChoose}>
+          <Link href={studio} onClick={onChoose}>
             <Shapes className="mr-1.5 h-4 w-4" aria-hidden="true" />
             {t('actions.ownSelection')}
           </Link>
@@ -294,7 +313,7 @@ function FillButtons({ fill, onChoose }: { fill: ReturnType<typeof useDayFill>; 
           variant="outline"
           onClick={() => {
             onChoose?.();
-            fill.openPieces();
+            fill.openPieces(swap);
           }}
         >
           <Shapes className="mr-1.5 h-4 w-4" aria-hidden="true" />
@@ -321,7 +340,7 @@ function SwapButton({ fill }: { fill: ReturnType<typeof useDayFill> }) {
             <DialogTitle>{t('swap.title')}</DialogTitle>
             <DialogDescription>{t('swap.body')}</DialogDescription>
           </DialogHeader>
-          <FillButtons fill={fill} onChoose={() => setOpen(false)} />
+          <FillButtons fill={fill} swap onChoose={() => setOpen(false)} />
         </DialogContent>
       </Dialog>
     </>
@@ -438,6 +457,7 @@ export function DayPlanPanel({
   forecast,
   emptyHint = true,
   showWorn = true,
+  back,
 }: {
   day: string;
   title?: string;
@@ -445,12 +465,14 @@ export function DayPlanPanel({
   emptyHint?: boolean;
   /** The history page lists worn outfits as cards already. */
   showWorn?: boolean;
+  /** The page to return to after the AI suggestion or the studio; defaults to this page. */
+  back?: string;
 }) {
   const t = useTranslations('plans');
   const { data, isLoading } = useDayOutfits(day);
   const plan = data?.plan ?? null;
   const worn = data?.worn ?? [];
-  const fill = useDayFill(day, plan);
+  const fill = useDayFill(day, plan, back);
 
   return (
     <div className="space-y-3" data-testid={`day-plan-${day}`}>
@@ -505,12 +527,12 @@ export function DayPlanPanel({
 }
 
 /** The plan part of a history day: the day panel, without repeating the worn cards. */
-export function CalendarDayPlan({ day }: { day: string }) {
+export function CalendarDayPlan({ day, back }: { day: string; back?: string }) {
   const { data } = useDayOutfits(day);
   if (!data) return null;
   return (
     <div className="rounded-lg border p-4" data-testid="calendar-day-plan">
-      <DayPlanPanel day={day} showWorn={false} emptyHint={false} />
+      <DayPlanPanel day={day} showWorn={false} emptyHint={false} back={back} />
     </div>
   );
 }

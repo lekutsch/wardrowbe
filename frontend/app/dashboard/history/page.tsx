@@ -1,6 +1,8 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { Suspense, useState, useMemo } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { dayParam } from '@/lib/day-links';
 import { Calendar } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
@@ -108,7 +110,7 @@ function CalendarSkeleton() {
   );
 }
 
-export default function HistoryPage() {
+function HistoryContent() {
   const t = useTranslations('history');
   const occasions = useOccasions();
   const locale = useLocale();
@@ -116,8 +118,14 @@ export default function HistoryPage() {
   const today = useMemo(() => parseDateString(todayKey), [todayKey]);
   // Null until the user navigates, so that the view follows the profile timezone once it loads
   // instead of freezing on the browser's day from the first render.
-  const [viewedMonth, setViewedMonth] = useState<{ year: number; month: number } | null>(null);
-  const [pickedDate, setPickedDate] = useState<Date | null>(null);
+  // Back from filling a day (AI suggestion or studio): open on that day.
+  const urlDay = dayParam(useSearchParams().get('day'));
+  const [viewedMonth, setViewedMonth] = useState<{ year: number; month: number } | null>(() =>
+    urlDay ? { year: Number(urlDay.slice(0, 4)), month: Number(urlDay.slice(5, 7)) } : null
+  );
+  const [pickedDate, setPickedDate] = useState<Date | null>(() =>
+    urlDay ? parseDateString(urlDay) : null
+  );
   const year = viewedMonth?.year ?? today.getFullYear();
   const month = viewedMonth?.month ?? today.getMonth() + 1;
   const selectedDate = pickedDate ?? today;
@@ -270,5 +278,13 @@ export default function HistoryPage() {
         />
       )}
     </div>
+  );
+}
+
+export default function HistoryPage() {
+  return (
+    <Suspense fallback={<LoadingSkeleton />}>
+      <HistoryContent />
+    </Suspense>
   );
 }

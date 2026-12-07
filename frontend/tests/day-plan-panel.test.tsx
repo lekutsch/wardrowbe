@@ -42,12 +42,12 @@ beforeEach(() => {
   vi.mocked(api.delete).mockResolvedValue(undefined)
 })
 
-function renderPanel(d: string) {
+function renderPanel(d: string, back?: string) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   )
-  return render(<DayPlanPanel day={d} />, { wrapper })
+  return render(<DayPlanPanel day={d} back={back} />, { wrapper })
 }
 
 describe('a coming day offers every way to plan it', () => {
@@ -158,5 +158,71 @@ describe('a planned day', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: /actions.fromLookbook/ }))
     fireEvent.click(await screen.findByRole('button', { name: /Office/ }))
     await waitFor(() => expect(api.patch).toHaveBeenCalledWith('/plans/p1', { outfit_id: 'look1' }))
+  })
+})
+
+describe('the AI suggestion and the studio lead back to the day', () => {
+  it('carry the page to return to', async () => {
+    renderPanel('2026-12-10', '/dashboard/calendar')
+    const ways = await screen.findByTestId('day-fill-ways')
+    expect(within(ways).getByRole('link', { name: /actions.suggest/ })).toHaveAttribute(
+      'href',
+      '/dashboard/suggest?day=2026-12-10&back=%2Fdashboard%2Fcalendar',
+    )
+    expect(within(ways).getByRole('link', { name: /actions.ownSelection/ })).toHaveAttribute(
+      'href',
+      '/dashboard/outfits/new?day=2026-12-10&back=%2Fdashboard%2Fcalendar',
+    )
+  })
+
+  it('swapping a planned day through them replaces it without asking again', async () => {
+    days['2026-12-10'] = day('2026-12-10', { plan: { id: 'p1', day: '2026-12-10', outfit: LOOK } })
+    renderPanel('2026-12-10', '/dashboard/calendar')
+    fireEvent.click(await screen.findByRole('button', { name: /actions.swap/ }))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByRole('link', { name: /actions.suggest/ })).toHaveAttribute(
+      'href',
+      '/dashboard/suggest?day=2026-12-10&back=%2Fdashboard%2Fcalendar&swap=1',
+    )
+    expect(within(dialog).getByRole('link', { name: /actions.ownSelection/ })).toHaveAttribute(
+      'href',
+      '/dashboard/outfits/new?day=2026-12-10&back=%2Fdashboard%2Fcalendar&swap=1',
+    )
+  })
+})
+
+describe('swapping a worn day replaces it at once, whichever way', () => {
+  beforeEach(() => {
+    days['2026-12-01'] = day('2026-12-01', { worn: [{ ...LOOK, id: 'w1' }] })
+  })
+
+  it('a Lookbook look', async () => {
+    renderPanel('2026-12-01')
+    fireEvent.click(await screen.findByRole('button', { name: /actions.swap/ }))
+    const dialog = await screen.findByRole('dialog')
+    fireEvent.click(within(dialog).getByRole('button', { name: /actions.fromLookbook/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /Office/ }))
+    await waitFor(() =>
+      expect(api.post).toHaveBeenCalledWith('/outfits/look1/wear-today', {
+        scheduled_for: '2026-12-01',
+        replace: true,
+      }),
+    )
+  })
+
+  it('picked pieces', async () => {
+    renderPanel('2026-12-01')
+    fireEvent.click(await screen.findByRole('button', { name: /actions.swap/ }))
+    const dialog = await screen.findByRole('dialog')
+    fireEvent.click(within(dialog).getByRole('button', { name: /actions.ownSelection/ }))
+    fireEvent.click(await screen.findByText('Shirt'))
+    fireEvent.click(screen.getByRole('button', { name: 'pieces.save' }))
+    await waitFor(() =>
+      expect(api.post).toHaveBeenCalledWith('/wear-check/log', {
+        worn_on: '2026-12-01',
+        items: ['i1'],
+        replace: true,
+      }),
+    )
   })
 })
