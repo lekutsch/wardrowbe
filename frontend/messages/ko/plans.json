@@ -49,8 +49,7 @@
     "today": "오늘의 코디",
     "tomorrow": "내일의 코디",
     "setLocation": "날씨를 보려면 위치를 설정하세요",
-    "dayAfter": "모레의 코디",
-    "todayShort": "오늘"
+    "dayAfter": "모레의 코디"
   },
   "suggestFor": {
     "label": "어느 날을 위한 코디인가요?",
@@ -87,7 +86,22 @@
   "piecesChanged": "아이템이 변경되었습니다",
   "reaction": {
     "like": "좋아요",
-    "complimented": "칭찬받음",
     "count": "{count}번 칭찬받음"
+  },
+  "compliment": {
+    "button": "칭찬",
+    "today": "오늘 {count}번",
+    "title": "무엇이 칭찬받았나요?",
+    "body": "칭찬은 아이템마다 기록되고 추천에 반영돼요. 새로 칭찬받을 때마다 다시 탭하세요.",
+    "wholeOutfit": "코디 전체",
+    "wholeOutfitHint": "모든 아이템에 +1",
+    "piece": "아이템 하나",
+    "pieceHint": "고른 아이템에만 +1",
+    "pickTitle": "어떤 아이템이 칭찬받았나요?",
+    "back": "뒤로",
+    "counted": "칭찬을 기록했어요",
+    "countedPiece": "{name}에 칭찬을 기록했어요",
+    "undo": "실행 취소",
+    "error": "칭찬을 저장하지 못했어요."
   }
 }

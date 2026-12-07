@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { DayPlanPanel, TodayReactionRow } from '@/components/plans/day-plan-panel'
+import { DayPlanPanel } from '@/components/plans/day-plan-panel'
 import { ApiError, api } from '@/lib/api'
 
 vi.mock('@/lib/api', async (importOriginal) => ({
@@ -42,12 +42,12 @@ beforeEach(() => {
   vi.mocked(api.delete).mockResolvedValue(undefined)
 })
 
-function renderPanel(d: string, back?: string) {
+function renderPanel(d: string, back?: string, complimentable = false) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   )
-  return render(<DayPlanPanel day={d} back={back} />, { wrapper })
+  return render(<DayPlanPanel day={d} back={back} complimentable={complimentable} />, { wrapper })
 }
 
 describe('a coming day offers every way to plan it', () => {
@@ -246,25 +246,20 @@ describe('the pieces of a worn day can be changed one by one', () => {
   })
 })
 
-describe('thumbs up and complimented on a day that has come (Michael, 2026-12-07)', () => {
-  it('a worn day: toggles are sent as one answer for the day', async () => {
+describe('thumbs up on a day that has come (Michael, 2026-12-07)', () => {
+  it('a worn day: the toggle is sent as the answer for the day', async () => {
     days['2026-12-01'] = day('2026-12-01', {
       worn: [{ ...LOOK, id: 'w1' }],
-      reaction: { liked: true, complimented: false },
+      reaction: { liked: true },
     })
-    vi.mocked(api.put).mockResolvedValue({ liked: true, complimented: true })
+    vi.mocked(api.put).mockResolvedValue({ liked: false })
     renderPanel('2026-12-01')
     const bar = await screen.findByTestId('day-reaction')
-    expect(within(bar).getByRole('button', { name: /reaction.like/ })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    )
-    fireEvent.click(within(bar).getByRole('button', { name: /reaction.complimented/ }))
+    const like = within(bar).getByRole('button', { name: /reaction.like/ })
+    expect(like).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(like)
     await waitFor(() =>
-      expect(api.put).toHaveBeenCalledWith('/plans/day/2026-12-01/reaction', {
-        liked: true,
-        complimented: true,
-      }),
+      expect(api.put).toHaveBeenCalledWith('/plans/day/2026-12-01/reaction', { liked: false }),
     )
   })
 
@@ -280,27 +275,45 @@ describe('thumbs up and complimented on a day that has come (Michael, 2026-12-07
   })
 })
 
-describe("after 11:00 the dashboard keeps a slim row to answer today's outfit", () => {
-  function renderRow() {
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    return render(
-      <QueryClientProvider client={client}>
-        <TodayReactionRow />
-      </QueryClientProvider>,
-    )
-  }
+describe("compliments: only today's outfit on the dashboard (Michael, 2026-12-07)", () => {
+  const TWO = { ...LOOK, items: [{ id: 'i1', type: 'shirt', name: 'Shirt' }, { id: 'i2', type: 'pants', name: 'Pants' }] }
 
-  it("shows today's outfit with thumbs up and complimented", async () => {
-    days[TODAY] = day(TODAY, { plan: { id: 'p1', day: TODAY, outfit: LOOK } })
-    renderRow()
-    const row = await screen.findByTestId('today-reaction-row')
-    expect(within(row).getByText('Office')).toBeInTheDocument()
-    expect(within(row).getByRole('button', { name: /reaction.complimented/ })).toBeInTheDocument()
+  it('the calendar and other days have no compliment button', async () => {
+    days[TODAY] = day(TODAY, { plan: { id: 'p1', day: TODAY, outfit: TWO } })
+    days['2026-12-01'] = day('2026-12-01', { worn: [{ ...TWO, id: 'w1' }] })
+    const { unmount } = renderPanel(TODAY)
+    await screen.findByTestId('day-reaction')
+    expect(screen.queryByTestId('compliment-button')).toBeNull()
+    unmount()
+    renderPanel('2026-12-01', undefined, true)
+    await screen.findByTestId('day-reaction')
+    expect(screen.queryByTestId('compliment-button')).toBeNull()
   })
 
-  it('shows nothing when today holds no outfit', async () => {
-    renderRow()
-    await waitFor(() => expect(api.get).toHaveBeenCalled())
-    expect(screen.queryByTestId('today-reaction-row')).toBeNull()
+  it('entire outfit: one tap counts every piece', async () => {
+    days[TODAY] = day(TODAY, { plan: { id: 'p1', day: TODAY, outfit: TWO }, compliments: 1 })
+    vi.mocked(api.post).mockResolvedValue({ compliments: 2 })
+    renderPanel(TODAY, undefined, true)
+    const button = await screen.findByTestId('compliment-button')
+    expect(within(button).getByTestId('compliment-count')).toBeInTheDocument()
+    fireEvent.click(button)
+    fireEvent.click(await screen.findByRole('button', { name: /compliment.wholeOutfit/ }))
+    await waitFor(() =>
+      expect(api.post).toHaveBeenCalledWith(`/plans/day/${TODAY}/compliments`, {}),
+    )
+  })
+
+  it('individual piece: lists the pieces and counts only the chosen one', async () => {
+    days[TODAY] = day(TODAY, { worn: [{ ...TWO, id: 'w1' }] })
+    vi.mocked(api.post).mockResolvedValue({ compliments: 1 })
+    renderPanel(TODAY, undefined, true)
+    fireEvent.click(await screen.findByTestId('compliment-button'))
+    fireEvent.click(await screen.findByRole('button', { name: /compliment.piece/ }))
+    const list = await screen.findByTestId('compliment-pieces')
+    expect(within(list).getByText('Shirt')).toBeInTheDocument()
+    fireEvent.click(within(list).getByText('Pants'))
+    await waitFor(() =>
+      expect(api.post).toHaveBeenCalledWith(`/plans/day/${TODAY}/compliments`, { item_id: 'i2' }),
+    )
   })
 })

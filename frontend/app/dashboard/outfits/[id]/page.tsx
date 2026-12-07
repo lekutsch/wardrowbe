@@ -213,14 +213,6 @@ export default function OutfitDetailPage() {
               {tp('plannedFor', { days: plannedLabel })}
             </Badge>
           )}
-          {!!outfit.complimented_count && (
-            <Badge variant="outline" data-testid="complimented-count">
-              <span className="mr-1" aria-hidden="true">
-                ❤️‍🔥
-              </span>
-              {tp('reaction.count', { count: outfit.complimented_count })}
-            </Badge>
-          )}
         </div>
 
         {/* AI reasoning */}

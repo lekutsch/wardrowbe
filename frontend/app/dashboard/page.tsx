@@ -17,7 +17,7 @@ import Link from 'next/link';
 import { useAnalytics } from '@/lib/hooks/use-analytics';
 import { useAnalyticsInsightLines } from '@/lib/hooks/use-insight-text';
 import { useDayWeather } from '@/lib/hooks/use-weather';
-import { DayPlanPanel, ForecastLine, TodayReactionRow } from '@/components/plans/day-plan-panel';
+import { DayPlanPanel, ForecastLine } from '@/components/plans/day-plan-panel';
 import { addDays } from 'date-fns';
 import { formatDateKey, parseDateString } from '@/lib/utils';
 import { useUserToday } from '@/lib/hooks/use-user';
@@ -28,7 +28,8 @@ import { ASK_EXAMPLES } from '@/lib/hooks/use-assistant';
 const DAY_TITLES = ['dashboard.today', 'dashboard.tomorrow', 'dashboard.dayAfter'] as const;
 
 /** One dashboard day: what is planned or worn, with that day's forecast and an umbrella hint
- * when rain is likely. offset: 0 today, 1 tomorrow, 2 the day after. */
+ * when rain is likely. offset: 0 today, 1 tomorrow, 2 the day after. Today's card is the only
+ * place where an outfit can be complimented. */
 function DayCard({ offset }: { offset: 0 | 1 | 2 }) {
   const t = useTranslations('plans');
   const today = useUserToday()();
@@ -53,7 +54,7 @@ function DayCard({ offset }: { offset: 0 | 1 | 2 }) {
             </Link>
           )
         )}
-        <DayPlanPanel day={day} />
+        <DayPlanPanel day={day} complimentable={offset === 0} />
       </CardContent>
     </Card>
   );
@@ -231,12 +232,12 @@ export default function DashboardPage() {
         </p>
       </div>
 
-      {/* Top row - today + tomorrow, from 11:00 tomorrow + the day after, each with its forecast */}
-      {shift === 1 && <TodayReactionRow />}
-
+      {/* Today's outfit stays on top all day, with thumbs up and compliments (Michael,
+          2026-12-07). Below it tomorrow; from 11:00 also the day after. */}
+      <DayCard offset={0} />
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <DayCard offset={shift === 0 ? 0 : 1} />
-        <DayCard offset={shift === 0 ? 1 : 2} />
+        <DayCard offset={1} />
+        {shift === 1 && <DayCard offset={2} />}
       </div>
 
       {/* No scheduled suggestions (Michael, 2026-12-07): outfits are made on the Suggest page,

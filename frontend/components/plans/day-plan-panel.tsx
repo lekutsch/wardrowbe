@@ -41,6 +41,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
+import { ComplimentButton } from '@/components/plans/compliment-button';
 import { LookPickerDialog } from '@/components/plans/look-picker-dialog';
 import { PiecesDialog } from '@/components/plans/pieces-dialog';
 import { PlanDaySheet } from '@/components/plans/plan-day-sheet';
@@ -67,7 +68,7 @@ import { useOccasionLabel, useWeatherConditionLabel } from '@/lib/hooks/use-tran
 import { useUserToday } from '@/lib/hooks/use-user';
 import type { DayWeather } from '@/lib/hooks/use-weather';
 import { displayValue, tempSymbol, type TempUnit } from '@/lib/temperature';
-import type { Outfit } from '@/lib/types';
+import type { Outfit, OutfitItem } from '@/lib/types';
 import { formatDateKey, parseDateString } from '@/lib/utils';
 import { type DayLinkOptions, studioHrefForDay, suggestHrefForDay } from '@/lib/day-links';
 
@@ -395,22 +396,23 @@ function PlanActions({ plan, fill }: { plan: Plan; fill: ReturnType<typeof useDa
   );
 }
 
-/** Thumbs up and "Complimented" (the burning heart) for the outfit of a day that has come.
- * A planned or worn outfit already counts as liked; thumbs up makes it stronger, and
- * "Complimented" counts twice as much. One answer per day: the dashboard and the calendar show
- * the same. */
-function ReactionBar({ day, reaction }: { day: string; reaction?: DayReaction }) {
+/** Thumbs up for the outfit of a day that has come. A planned or worn outfit already counts
+ * as liked; thumbs up makes it stronger. One answer per day: the dashboard and the calendar show
+ * the same. On today's dashboard card the compliment button sits next to it. */
+function ReactionBar({
+  day,
+  reaction,
+  compliment,
+}: {
+  day: string;
+  reaction?: DayReaction;
+  /** Only today's outfit on the dashboard can be complimented. */
+  compliment?: { pieces: OutfitItem[]; count: number };
+}) {
   const t = useTranslations('plans');
   const describeError = useDescribeError();
   const setReaction = useSetDayReaction();
   const liked = reaction?.liked ?? false;
-  const complimented = reaction?.complimented ?? false;
-
-  const save = (next: DayReaction) =>
-    setReaction.mutate(
-      { day, ...next },
-      { onError: (err) => toast.error(describeError(err, t('error'))) }
-    );
 
   return (
     <div className="flex flex-wrap gap-2" data-testid="day-reaction">
@@ -418,24 +420,29 @@ function ReactionBar({ day, reaction }: { day: string; reaction?: DayReaction })
         size="sm"
         variant={liked ? 'default' : 'outline'}
         aria-pressed={liked}
-        onClick={() => save({ liked: !liked, complimented })}
+        onClick={() =>
+          setReaction.mutate(
+            { day, liked: !liked },
+            { onError: (err) => toast.error(describeError(err, t('error'))) }
+          )
+        }
       >
         <ThumbsUp className="mr-1.5 h-4 w-4" aria-hidden="true" />
         {t('reaction.like')}
       </Button>
-      <Button
-        size="sm"
-        variant={complimented ? 'default' : 'outline'}
-        aria-pressed={complimented}
-        onClick={() => save({ liked, complimented: !complimented })}
-      >
-        <span className="mr-1.5" aria-hidden="true">
-          ❤️‍🔥
-        </span>
-        {t('reaction.complimented')}
-      </Button>
+      {compliment && compliment.pieces.length > 0 && (
+        <ComplimentButton day={day} pieces={compliment.pieces} count={compliment.count} />
+      )}
     </div>
   );
+}
+
+/** The pieces of a day's outfit, once each. */
+function dayPieces(outfits: Outfit[]): OutfitItem[] {
+  const seen = new Set<string>();
+  return outfits
+    .flatMap((outfit) => outfit.items)
+    .filter((item) => !seen.has(item.id) && !!seen.add(item.id));
 }
 
 function WornActions({
@@ -551,6 +558,7 @@ export function DayPlanPanel({
   emptyHint = true,
   showWorn = true,
   back,
+  complimentable = false,
 }: {
   day: string;
   title?: string;
@@ -560,6 +568,8 @@ export function DayPlanPanel({
   showWorn?: boolean;
   /** The page to return to after the AI suggestion or the studio; defaults to this page. */
   back?: string;
+  /** Today's card on the dashboard: the only place an outfit can be complimented. */
+  complimentable?: boolean;
 }) {
   const t = useTranslations('plans');
   const { data, isLoading } = useDayOutfits(day);
@@ -567,6 +577,11 @@ export function DayPlanPanel({
   const plan = data?.plan ?? null;
   const worn = data?.worn ?? [];
   const fill = useDayFill(day, plan, back);
+  const dayOutfits = worn.length > 0 ? worn : plan ? [plan.outfit] : [];
+  const compliment =
+    complimentable && day === today
+      ? { pieces: dayPieces(dayOutfits), count: data?.compliments ?? 0 }
+      : undefined;
 
   return (
     <div className="space-y-3" data-testid={`day-plan-${day}`}>
@@ -591,7 +606,7 @@ export function DayPlanPanel({
                 </div>
               </div>
             ))}
-          {day <= today && <ReactionBar day={day} reaction={data?.reaction} />}
+          {day <= today && <ReactionBar day={day} reaction={data?.reaction} compliment={compliment} />}
           <WornActions day={day} worn={worn} fill={fill} />
         </div>
       ) : plan ? (
@@ -605,7 +620,7 @@ export function DayPlanPanel({
           {plan.outfit.items.length === 0 && (
             <p className="text-sm text-destructive">{t('emptyLook')}</p>
           )}
-          {day <= today && <ReactionBar day={day} reaction={data?.reaction} />}
+          {day <= today && <ReactionBar day={day} reaction={data?.reaction} compliment={compliment} />}
           <PlanActions plan={plan} fill={fill} />
         </div>
       ) : (
@@ -631,31 +646,6 @@ export function CalendarDayPlan({ day, back }: { day: string; back?: string }) {
   return (
     <div className="rounded-lg border p-4" data-testid="calendar-day-plan">
       <DayPlanPanel day={day} showWorn={false} emptyHint={false} back={back} />
-    </div>
-  );
-}
-
-/** After 11:00 the dashboard shows tomorrow and the day after; this slim row keeps today's
- * outfit there with thumbs up and "Complimented", since compliments come during the day. Shows
- * nothing when today holds no outfit. */
-export function TodayReactionRow() {
-  const t = useTranslations('plans');
-  const today = useUserToday()();
-  const { data } = useDayOutfits(today);
-  const outfit = data?.worn[0] ?? data?.plan?.outfit ?? null;
-  if (!outfit) return null;
-  return (
-    <div
-      className="flex flex-wrap items-center justify-between gap-3 rounded-lg border px-4 py-3"
-      data-testid="today-reaction-row"
-    >
-      <div className="flex min-w-0 items-center gap-2">
-        <span className="shrink-0 text-sm font-medium text-muted-foreground">
-          {t('dashboard.todayShort')}
-        </span>
-        <OutfitLine outfit={outfit} href={`/dashboard/outfits/${outfit.id}`} />
-      </div>
-      <ReactionBar day={today} reaction={data?.reaction} />
     </div>
   );
 }

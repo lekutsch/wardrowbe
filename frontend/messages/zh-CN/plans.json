@@ -49,8 +49,7 @@
     "today": "今日穿搭",
     "tomorrow": "明日穿搭",
     "setLocation": "设置位置以查看天气预报",
-    "dayAfter": "后天的穿搭",
-    "todayShort": "今天"
+    "dayAfter": "后天的穿搭"
   },
   "suggestFor": {
     "label": "哪一天穿?",
@@ -87,7 +86,22 @@
   "piecesChanged": "单品已更改",
   "reaction": {
     "like": "喜欢",
-    "complimented": "被夸了",
     "count": "被夸 {count} 次"
+  },
+  "compliment": {
+    "button": "被夸了",
+    "today": "今天 {count} 次",
+    "title": "哪里被夸了？",
+    "body": "每次被夸都会记在单品上，并帮助推荐。每次新的称赞请再点一次。",
+    "wholeOutfit": "整套穿搭",
+    "wholeOutfitHint": "每件单品 +1",
+    "piece": "单件单品",
+    "pieceHint": "只有选中的单品 +1",
+    "pickTitle": "哪件单品被夸了？",
+    "back": "返回",
+    "counted": "已记录",
+    "countedPiece": "已为 {name} 记录",
+    "undo": "撤销",
+    "error": "无法保存。"
   }
 }

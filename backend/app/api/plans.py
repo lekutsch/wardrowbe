@@ -19,6 +19,13 @@ from app.database import DbSession
 from app.models.outfit import Outfit
 from app.models.plan import OutfitPlan
 from app.models.user import User
+from app.services.compliments import NotTodayError as ComplimentNotTodayError
+from app.services.compliments import (
+    PieceNotInOutfitError,
+    add_compliment,
+    compliments_on_day,
+    undo_last_compliment,
+)
 from app.services.day_reactions import (
     DayNotAnswerableError,
     NothingOnDayError,
@@ -44,12 +51,23 @@ class PlanResponse(BaseModel):
 
 
 class DayReactionBody(BaseModel):
-    """Thumbs up and "Complimented" for the day's outfit (app/services/day_reactions.py)."""
+    """Thumbs up for the day's outfit (app/services/day_reactions.py)."""
 
     model_config = ConfigDict(extra="forbid")
 
     liked: bool = False
-    complimented: bool = False
+
+
+class ComplimentRequest(BaseModel):
+    """A compliment for today's outfit: every piece, or only item_id (app/services/compliments.py)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    item_id: UUID | None = None
+
+
+class ComplimentsResponse(BaseModel):
+    compliments: int
 
 
 class DayResponse(BaseModel):
@@ -57,6 +75,8 @@ class DayResponse(BaseModel):
     plan: PlanResponse | None = None
     worn: list[OutfitResponse]
     reaction: DayReactionBody = DayReactionBody()
+    # How many compliments the day got (taps; only today's can be added).
+    compliments: int = 0
 
 
 class PlanCreateRequest(BaseModel):
@@ -115,7 +135,8 @@ async def get_day(
         day=day,
         plan=plan,
         worn=await _outfits_response(db, result.worn, current_user.id),
-        reaction=DayReactionBody(liked=reaction.liked, complimented=reaction.complimented),
+        reaction=DayReactionBody(liked=reaction.liked),
+        compliments=await compliments_on_day(db, current_user.id, day),
     )
 
 
@@ -126,12 +147,10 @@ async def set_day_reaction(
     db: DbSession,
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> DayReactionBody:
-    """Thumbs up / "Complimented" for the outfit of a day that has come (dashboard day card
-    and calendar). The learning counts it at once."""
+    """Thumbs up for the outfit of a day that has come (dashboard day card and calendar). The
+    learning counts it at once."""
     try:
-        reaction = await set_reaction(
-            db, current_user, day, liked=body.liked, complimented=body.complimented
-        )
+        reaction = await set_reaction(db, current_user, day, liked=body.liked)
     except DayNotAnswerableError as e:
         raise CodedHTTPException(status.HTTP_400_BAD_REQUEST, "DAY_NOT_RATEABLE", str(e)) from None
     except NothingOnDayError as e:
@@ -141,7 +160,58 @@ async def set_day_reaction(
         await LearningService(db).recompute_learning_profile(current_user.id)
     except Exception:
         logger.exception("learning from a day reaction failed")
-    return DayReactionBody(liked=reaction.liked, complimented=reaction.complimented)
+    return DayReactionBody(liked=reaction.liked)
+
+
+async def _learn_from_compliments(db, user_id: UUID) -> None:
+    try:
+        await LearningService(db).recompute_learning_profile(user_id)
+    except Exception:
+        logger.exception("learning from a compliment failed")
+
+
+@router.post("/day/{day}/compliments", response_model=ComplimentsResponse)
+async def compliment_day(
+    day: date,
+    body: ComplimentRequest,
+    db: DbSession,
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> ComplimentsResponse:
+    """Someone complimented today's outfit (dashboard only): +1 for every piece, or only for
+    body.item_id. Every call counts again."""
+    try:
+        count = await add_compliment(db, current_user, day, body.item_id)
+    except ComplimentNotTodayError as e:
+        raise CodedHTTPException(
+            status.HTTP_400_BAD_REQUEST, "COMPLIMENT_ONLY_TODAY", str(e)
+        ) from None
+    except PieceNotInOutfitError as e:
+        raise CodedHTTPException(
+            status.HTTP_400_BAD_REQUEST, "COMPLIMENT_PIECE_NOT_IN_OUTFIT", str(e)
+        ) from None
+    except NothingOnDayError as e:
+        raise CodedHTTPException(status.HTTP_400_BAD_REQUEST, "DAY_HAS_NO_OUTFIT", str(e)) from None
+    await db.commit()
+    await _learn_from_compliments(db, current_user.id)
+    return ComplimentsResponse(compliments=count)
+
+
+@router.delete("/day/{day}/compliments/last", response_model=ComplimentsResponse)
+async def undo_compliment(
+    day: date,
+    db: DbSession,
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> ComplimentsResponse:
+    """Take back today's last compliment (a mistap)."""
+    try:
+        count = await undo_last_compliment(db, current_user, day)
+    except ComplimentNotTodayError as e:
+        raise CodedHTTPException(
+            status.HTTP_400_BAD_REQUEST, "COMPLIMENT_ONLY_TODAY", str(e)
+        ) from None
+    await db.commit()
+    await _learn_from_compliments(db, current_user.id)
+    return ComplimentsResponse(compliments=count)
 
 
 @router.delete("/day/{day}/worn", status_code=status.HTTP_204_NO_CONTENT)

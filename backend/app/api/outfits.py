@@ -31,7 +31,6 @@ from app.schemas.outfit import (
     stored_occasion_or_default,
 )
 from app.services.ai_service import AIDisabledError
-from app.services.day_reactions import complimented_counts
 from app.services.external_outfit_service import ExternalOutfitService
 from app.services.item_service import ItemService
 from app.services.learning_service import LearningService, record_reaction
@@ -242,9 +241,6 @@ class RemoveTagRequest(BaseModel):
 
 class OutfitResponse(BaseModel):
     id: UUID
-    # Only on the outfit page (GET /outfits/{id}): days with these pieces that got
-    # "Complimented" (app/services/day_reactions.py).
-    complimented_count: int | None = None
     occasion: str
     scheduled_for: date | None = None
     status: str
@@ -929,8 +925,6 @@ async def get_outfit(
     response = outfit_to_response(
         outfit, await fetch_wore_instead_items_map(db, [outfit], user_id=current_user.id)
     )
-    _, by_pieces = await complimented_counts(db, current_user.id)
-    response.complimented_count = by_pieces.get(frozenset(oi.item_id for oi in outfit.items), 0)
     return response
 
 

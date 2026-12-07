@@ -34,6 +34,7 @@ from app.models.tryon import TryOnProfile
 from app.models.user import User
 from app.services import tryon_service as tryon
 from app.services.ai_service import AIService, generation_failure_code, require_internal_ai
+from app.services.compliments import complimented_counts
 from app.services.image_service import ImageService
 from app.services.outfit_service import disliked_clause
 from app.services.recommendation_service import RecommendationService
@@ -89,7 +90,7 @@ class InspoNothingNewError(Coded, ValueError):
 # --------------------------------------------------------------------------- the context
 
 
-def _item_line(num: int, item: ClothingItem) -> str:
+def _item_line(num: int, item: ClothingItem, complimented: int = 0) -> str:
     parts = [f"{item.subtype} ({item.type})" if item.subtype else item.type]
     if item.colors and len(item.colors) > 1:
         parts.append(f"colors: {', '.join(item.colors)}")
@@ -109,6 +110,9 @@ def _item_line(num: int, item: ClothingItem) -> str:
         parts.append(f"last worn {item.last_worn_at.isoformat()}")
     if item.favorite:
         parts.append("favorite")
+    if complimented:
+        # Someone complimented the person in it (counted per piece, app/services/compliments.py).
+        parts.append(f"complimented {complimented}x")
     name = f'"{item.name}" ' if item.name else ""
     return f"[{num}] {name}{' | '.join(parts)}"
 
@@ -222,10 +226,11 @@ async def build_context(db: AsyncSession, user: User) -> ChatContext:
             extra_prefs.append(f"- Typical week: {occ}")
     sections.append((pref_text or "USER PREFERENCES:") + "\n" + "\n".join(extra_prefs))
 
+    compliments = await complimented_counts(db, user.id)
     if items:
         sections.append(
             f"WARDROBE ({len(items)} pieces, [number] = piece):\n"
-            + "\n".join(_item_line(n, i) for n, i in by_number.items())
+            + "\n".join(_item_line(n, i, compliments.get(i.id, 0)) for n, i in by_number.items())
             + "\n\nWARDROBE STATS:\n"
             + "\n".join(_wardrobe_stats(items))
         )
@@ -273,12 +278,26 @@ async def build_context(db: AsyncSession, user: User) -> ChatContext:
             .limit(MAX_WORN_DAYS)
         )
     ).scalars()
+    # Days the person gave an extra thumbs up (dashboard / calendar, day_reactions.py).
+    from app.models.plan import DayReaction
+
+    thumbs_up = set(
+        (
+            await db.execute(
+                select(DayReaction.day).where(
+                    DayReaction.user_id == user.id, DayReaction.liked.is_(True)
+                )
+            )
+        ).scalars()
+    )
     lines = []
     for outfit in worn:
         refs = _outfit_refs(outfit, numbers)
         if refs:
             rating = outfit.feedback.rating if outfit.feedback else None
             rated = f", rated {rating}/5" if rating else ""
+            if outfit.scheduled_for in thumbs_up:
+                rated += ", thumbs up"
             lines.append(
                 f"{outfit_label(outfit)} worn {outfit.scheduled_for.isoformat()} "
                 f"({outfit.occasion}{rated}): {refs}"

@@ -32,7 +32,6 @@ vi.mock('@/lib/hooks/use-weather', () => ({
 vi.mock('@/components/plans/day-plan-panel', () => ({
   DayPlanPanel: () => null,
   ForecastLine: () => null,
-  TodayReactionRow: () => null,
 }))
 vi.mock('@/components/plans/plan-day-sheet', () => ({ PlanDaySheet: () => null }))
 vi.mock('@/lib/hooks/use-preferences', () => ({ usePreferences: () => ({ data: undefined }) }))

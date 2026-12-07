@@ -954,6 +954,18 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                     />
                   </div>
 
+                  {/* Compliments are counted per piece (dashboard, today's outfit). Shown on
+                      their own: a piece complimented today has no finished wear yet. */}
+                  {!!wearStats?.complimented_count && (
+                    <p
+                      className="flex items-center gap-2 pt-2 border-t text-sm font-medium"
+                      data-testid="item-complimented"
+                    >
+                      <span aria-hidden="true">❤️‍🔥</span>
+                      {tPlans('reaction.count', { count: wearStats.complimented_count })}
+                    </p>
+                  )}
+
                   {/* Wear History */}
                   {item.wear_count > 0 && wearStats && (
                     <div className="space-y-2 pt-2 border-t">
@@ -980,15 +992,6 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                           <p className="text-muted-foreground">{t('view.avgPerMonth')}</p>
                           <p className="font-medium text-sm">{wearStats.average_wears_per_month}</p>
                         </div>
-                        {!!wearStats.complimented_count && (
-                          <div className="bg-muted/50 rounded-md p-2" data-testid="item-complimented">
-                            <p className="text-muted-foreground">
-                              <span aria-hidden="true">❤️‍🔥 </span>
-                              {tPlans('reaction.complimented')}
-                            </p>
-                            <p className="font-medium text-sm">{wearStats.complimented_count}</p>
-                          </div>
-                        )}
                         {wearStats.most_common_occasion && (
                           <div className="bg-muted/50 rounded-md p-2">
                             <p className="text-muted-foreground">{t('view.usualOccasion')}</p>

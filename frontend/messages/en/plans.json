@@ -49,8 +49,7 @@
     "today": "Outfit of the day",
     "tomorrow": "Outfit for tomorrow",
     "setLocation": "Set your location to see the forecast",
-    "dayAfter": "Outfit for the day after tomorrow",
-    "todayShort": "Today"
+    "dayAfter": "Outfit for the day after tomorrow"
   },
   "suggestFor": {
     "label": "For which day?",
@@ -87,7 +86,22 @@
   "piecesChanged": "Pieces changed",
   "reaction": {
     "like": "Like",
-    "complimented": "Complimented",
-    "count": "{count}× complimented"
+    "count": "{count} times complimented"
+  },
+  "compliment": {
+    "button": "Compliment",
+    "today": "{count}× today",
+    "title": "What was complimented?",
+    "body": "Each compliment counts for the pieces and helps the suggestions. Tap again for every new compliment.",
+    "wholeOutfit": "Entire outfit",
+    "wholeOutfitHint": "Every piece gets +1",
+    "piece": "Individual piece",
+    "pieceHint": "Only the piece you pick gets +1",
+    "pickTitle": "Which piece was complimented?",
+    "back": "Back",
+    "counted": "Compliment counted",
+    "countedPiece": "Compliment counted for {name}",
+    "undo": "Undo",
+    "error": "The compliment could not be saved."
   }
 }

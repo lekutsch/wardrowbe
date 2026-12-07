@@ -347,6 +347,7 @@ class RecommendationService:
         scored_items: list,
         good_pairs: dict[UUID, list[UUID]],
         user_today: date,
+        complimented: dict[UUID, int] | None = None,
     ) -> tuple[str, dict[int, UUID]]:
         lines = []
         number_map: dict[int, UUID] = {}
@@ -406,6 +407,11 @@ class RecommendationService:
                     parts.append(f"worn {days_ago} days ago")
             else:
                 parts.append("never worn")
+
+            # Someone complimented this piece (dashboard, app/services/compliments.py).
+            times = (complimented or {}).get(item.id, 0)
+            if times:
+                parts.append(f"complimented {times}x")
 
             # Pair annotation
             partners = good_pairs.get(item.id, [])
@@ -1002,7 +1008,11 @@ class RecommendationService:
         )
 
         # Format enriched prompt
-        items_text, number_map = self._format_items_for_prompt(scored, good_pairs, user_today)
+        from app.services.compliments import complimented_counts
+
+        items_text, number_map = self._format_items_for_prompt(
+            scored, good_pairs, user_today, await complimented_counts(self.db, user.id)
+        )
         mandatory_items_section = self._format_mandatory_items_section(include_items, number_map)
 
         worn_combinations = await self._get_recently_worn_outfit_combinations(user, days=7)

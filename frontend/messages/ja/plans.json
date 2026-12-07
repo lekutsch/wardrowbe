@@ -49,8 +49,7 @@
     "today": "今日のコーデ",
     "tomorrow": "明日のコーデ",
     "setLocation": "天気予報を見るには場所を設定してください",
-    "dayAfter": "明後日のコーデ",
-    "todayShort": "今日"
+    "dayAfter": "明後日のコーデ"
   },
   "suggestFor": {
     "label": "どの日のコーデ?",
@@ -87,7 +86,22 @@
   "piecesChanged": "アイテムを変更しました",
   "reaction": {
     "like": "いいね",
-    "complimented": "褒められた",
     "count": "{count}回褒められた"
+  },
+  "compliment": {
+    "button": "褒められた",
+    "today": "今日 {count}回",
+    "title": "何が褒められましたか？",
+    "body": "褒められるたびにアイテムに記録され、提案に役立ちます。新しく褒められたらまたタップしてください。",
+    "wholeOutfit": "コーデ全体",
+    "wholeOutfitHint": "すべてのアイテムに+1",
+    "piece": "アイテム1点",
+    "pieceHint": "選んだアイテムだけに+1",
+    "pickTitle": "どのアイテムが褒められましたか？",
+    "back": "戻る",
+    "counted": "記録しました",
+    "countedPiece": "{name}に記録しました",
+    "undo": "元に戻す",
+    "error": "保存できませんでした。"
   }
 }

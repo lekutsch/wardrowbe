@@ -528,3 +528,31 @@ class TestFetchProduct:
         )
         image, _ = await svc.fetch_product("Schau mal: https://shop.example/p.jpg.")
         assert image[:2] == b"\xff\xd8"
+
+
+class TestLearnedColourTaste:
+    """Should I buy uses the learned profile too, not only the colours set in Settings."""
+
+    async def test_learned_colours_join_the_stated_ones(self, db_session, test_user):
+        from datetime import UTC, datetime
+        from types import SimpleNamespace
+
+        from app.models.learning import UserLearningProfile
+
+        db_session.add(
+            UserLearningProfile(
+                user_id=test_user.id,
+                learned_color_scores={"green": 0.8, "orange": -0.6, "red": -0.7},
+                last_computed_at=datetime.now(UTC),
+            )
+        )
+        await db_session.flush()
+        prefs = SimpleNamespace(color_favorites=["red"], color_avoid=["brown"])
+        favorites, avoid = await svc._colour_taste(db_session, test_user.id, prefs)
+        assert favorites == ["red", "green"]
+        # Red was learned as disliked but is a stated favourite: never avoided.
+        assert avoid == ["brown", "orange"]
+
+    async def test_without_anything_learned_only_settings_count(self, db_session, test_user):
+        favorites, avoid = await svc._colour_taste(db_session, test_user.id, None)
+        assert (favorites, avoid) == ([], [])

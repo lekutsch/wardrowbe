@@ -317,7 +317,7 @@ class PlanService:
                 raise PlanDayOutOfRangeError("a past day is answered, not changed")
             look = await self._load_look(user.id, outfit_id)
         if moving or look is not None:
-            # The answer (thumbs up, complimented) was about this day's outfit.
+            # The thumbs up was about this day's outfit.
             await clear_reaction(self.db, user.id, plan.day)
         if moving:
             await self._take_day(user, day, replace, keep_plan_id=plan.id)

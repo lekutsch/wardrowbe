@@ -199,6 +199,49 @@ async def test_colour_type_is_used_when_set(db_session, test_user_with_preferenc
 # --------------------------------------------------------------------------- chat
 
 
+async def test_context_knows_compliments_and_thumbs_up(db_session, test_user, wardrobe):
+    """Ask AI sees the same feedback the suggestions learn from (Michael, 2026-12-07)."""
+    from app.models.plan import DayReaction, ItemCompliment
+
+    today = get_user_today(test_user)
+    worn = await _outfit(
+        db_session,
+        test_user,
+        [wardrobe["jeans"], wardrobe["tee"]],
+        scheduled_for=today - timedelta(days=1),
+    )
+    db_session.add(
+        UserFeedback(outfit_id=worn.id, worn_at=today - timedelta(days=1), actually_worn=True)
+    )
+    db_session.add(DayReaction(user_id=test_user.id, day=today - timedelta(days=1), liked=True))
+    batch = uuid4()
+    for _ in range(2):
+        db_session.add(
+            ItemCompliment(
+                user_id=test_user.id,
+                item_id=wardrobe["jeans"].id,
+                day=today - timedelta(days=1),
+                batch_id=uuid4(),
+            )
+        )
+    db_session.add(
+        ItemCompliment(user_id=test_user.id, item_id=wardrobe["tee"].id, day=today, batch_id=batch)
+    )
+    await db_session.commit()
+
+    context = await svc.build_context(db_session, test_user)
+
+    jeans_line = next(line for line in context.text.splitlines() if "Lieblingsjeans" in line)
+    assert "complimented 2x" in jeans_line
+    assert "complimented 1x" in context.text
+    worn_line = next(
+        line
+        for line in context.text.splitlines()
+        if (today - timedelta(days=1)).isoformat() in line
+    )
+    assert "thumbs up" in worn_line
+
+
 async def test_chat_answers_with_a_picture_plan(
     client, auth_headers, wardrobe, maker, ai_answer, enabled
 ):
