@@ -235,8 +235,6 @@ export default function AskAiPage() {
                   plan={m.inspo}
                   state={m.picture}
                   hasPhoto={!!inspoConfig.has_photo}
-                  used={inspoConfig.used_today}
-                  limit={inspoConfig.daily_limit}
                   onIncludeExtras={(next) => updatePicture(m.id, { includeExtras: next })}
                   onCreate={() => void makePicture(m, m.picture?.includeExtras ?? false)}
                 />
@@ -297,16 +295,12 @@ function InspoCard({
   plan,
   state,
   hasPhoto,
-  used,
-  limit,
   onIncludeExtras,
   onCreate,
 }: {
   plan: InspoPlan;
   state: InspoState;
   hasPhoto: boolean;
-  used: number;
-  limit: number;
   onIncludeExtras: (next: boolean) => void;
   onCreate: () => void;
 }) {
@@ -367,21 +361,16 @@ function InspoCard({
                 {t('inspo.creating')}
               </p>
             ) : (
-              <div className="space-y-1">
-                <Button
-                  size="sm"
-                  className="w-full sm:w-auto"
-                  onClick={onCreate}
-                  disabled={newDressed === 0 || used >= limit}
-                  data-testid="inspo-create"
-                >
-                  <ImagePlus className="mr-1 h-4 w-4" />
-                  {t('inspo.create')}
-                </Button>
-                <p className="text-xs text-muted-foreground">
-                  {t('inspo.used', { used, limit })}
-                </p>
-              </div>
+              <Button
+                size="sm"
+                className="w-full sm:w-auto"
+                onClick={onCreate}
+                disabled={newDressed === 0}
+                data-testid="inspo-create"
+              >
+                <ImagePlus className="mr-1 h-4 w-4" />
+                {t('inspo.create')}
+              </Button>
             )}
             {state.status === 'failed' && state.error && (
               <p className="text-xs text-destructive" role="alert">

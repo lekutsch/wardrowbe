@@ -1,7 +1,6 @@
 {
   "title": "Essayage virtuel",
   "subtitle": "Voyez comment les vêtements vous vont avant de les porter.",
-  "usage": "{used} essayages sur {limit} utilisés ces dernières 24 heures",
   "disabled": {
     "title": "L'essayage n'est pas encore configuré",
     "body": "Un modèle d'image doit d'abord être défini sur le serveur (AI_TRYON_MODEL)."

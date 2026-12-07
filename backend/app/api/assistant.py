@@ -61,8 +61,6 @@ class JobResponse(BaseModel):
 class InspoConfig(BaseModel):
     enabled: bool
     has_photo: bool
-    daily_limit: int
-    used_today: int
 
 
 def _job_response(job: svc.Job) -> JobResponse:
@@ -112,10 +110,6 @@ async def ask(
     return _start(current_user, "chat", work)
 
 
-async def _inspo_used(db, user: User) -> int:
-    return await tryon.used_last_24h(db, user.id) + svc.inspo_used_today(user.id)
-
-
 @router.get("/inspo/config", response_model=InspoConfig)
 async def inspo_config(
     db: DbSession, current_user: Annotated[User, Depends(get_current_user)]
@@ -123,8 +117,6 @@ async def inspo_config(
     return InspoConfig(
         enabled=tryon.is_enabled(),
         has_photo=await svc.profile_photo(db, current_user.id) is not None,
-        daily_limit=svc.daily_limit(),
-        used_today=await _inspo_used(db, current_user),
     )
 
 
@@ -132,10 +124,7 @@ async def inspo_config(
 async def create_inspo(
     body: InspoRequest, db: DbSession, current_user: Annotated[User, Depends(get_current_user)]
 ) -> JobResponse:
-    """Starts an inspo picture: the try-on photo in owned pieces plus new ones. Not stored.
-
-    Counts toward the try-on daily limit, like a try-on.
-    """
+    """Starts an inspo picture: the try-on photo in owned pieces plus new ones. Not stored."""
     if not tryon.is_enabled():
         raise CodedHTTPException(
             status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -147,14 +136,6 @@ async def create_inspo(
         raise CodedHTTPException(
             status.HTTP_400_BAD_REQUEST, "TRYON_PERSON_PHOTO_REQUIRED", "Add a photo of yourself"
         )
-    limit = svc.daily_limit()
-    if await _inspo_used(db, current_user) >= limit:
-        raise CodedHTTPException(
-            status.HTTP_429_TOO_MANY_REQUESTS,
-            "TRYON_DAILY_LIMIT",
-            f"Daily try-on limit of {limit} reached",
-            {"limit": limit},
-        )
     try:
         garments, category = await svc.plan_inspo(
             db, current_user, body.keep_item_ids, body.new_pieces, body.include_extras
@@ -162,15 +143,11 @@ async def create_inspo(
     except (svc.InspoNewPieceSkippedError, svc.InspoNothingNewError) as e:
         raise http_error(status.HTTP_400_BAD_REQUEST, e, "INSPO_NOTHING_NEW") from e
 
-    user_id = current_user.id
-
     async def work() -> dict:
         try:
-            result = await svc.make_inspo(person, garments, category)
+            return await svc.make_inspo(person, garments, category)
         except tryon.TryOnGenerationError as e:
             raise svc.AssistantError(str(e), code="TRYON_GENERATION_FAILED") from e
-        svc.record_inspo(user_id)
-        return result
 
     return _start(current_user, "inspo", work)
 

@@ -36,10 +36,8 @@ def _jpeg(size=(400, 600), color=(10, 200, 30)) -> bytes:
 @pytest.fixture(autouse=True)
 def _clean_jobs():
     svc._jobs.clear()
-    svc._inspo_times.clear()
     yield
     svc._jobs.clear()
-    svc._inspo_times.clear()
 
 
 @pytest.fixture
@@ -54,7 +52,6 @@ def enabled(monkeypatch):
     monkeypatch.setattr(settings, "ai_tryon_model", "image/model-a")
     monkeypatch.setattr(settings, "ai_base_url", "https://ai.example/api/v1")
     monkeypatch.setattr(settings, "ai_internal_enabled", True)
-    monkeypatch.setattr(settings, "tryon_daily_limit", 20)
     return settings
 
 
@@ -361,9 +358,8 @@ async def test_inspo_swaps_the_jacket_and_stores_nothing(
         )
         == 0
     )
-    # Counts toward the try-on daily limit.
     config = await client.get("/api/v1/assistant/inspo/config", headers=auth_headers)
-    assert config.json()["used_today"] == 1 and config.json()["has_photo"] is True
+    assert config.json() == {"enabled": True, "has_photo": True}
 
 
 async def test_inspo_with_extras_dresses_shoes(
@@ -396,19 +392,19 @@ async def test_new_shoes_need_the_switch(
     assert response.json()["error_code"] == "INSPO_NEW_PIECE_SKIPPED"
 
 
-async def test_inspo_respects_the_daily_limit(
-    client, auth_headers, db_session, test_user, wardrobe, enabled, fake_image, monkeypatch
+async def test_inspo_has_no_daily_limit(
+    client, auth_headers, db_session, test_user, wardrobe, enabled, fake_image
 ):
+    """Michael removed the daily try-on limit (2026-12-07): many inspo pictures in a row work."""
     await _profile_photo(db_session, test_user)
-    monkeypatch.setattr(enabled, "tryon_daily_limit", 1)
-    svc.record_inspo(test_user.id)
-    response = await client.post(
-        "/api/v1/assistant/inspo",
-        json={"new_pieces": [{"type": "jacket", "description": "orange jacket"}]},
-        headers=auth_headers,
-    )
-    assert response.status_code == 429
-    assert response.json()["error_code"] == "TRYON_DAILY_LIMIT"
+    for _ in range(25):
+        response = await client.post(
+            "/api/v1/assistant/inspo",
+            json={"new_pieces": [{"type": "jacket", "description": "orange jacket"}]},
+            headers=auth_headers,
+        )
+        assert response.status_code == 202, response.text
+        await _finish(client, auth_headers, response.json()["id"])
 
 
 async def test_other_users_pieces_are_ignored(

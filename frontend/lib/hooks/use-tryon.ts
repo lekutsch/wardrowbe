@@ -37,8 +37,6 @@ export interface TryOn {
 
 export interface TryOnConfig {
   enabled: boolean;
-  daily_limit: number;
-  used_today: number;
   profile_photo_url: string | null;
   profile_photo_category: TryOnCategory | null;
 }

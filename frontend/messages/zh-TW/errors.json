@@ -166,7 +166,6 @@
   "SUMMARY_ITEMS_CHANGED": "AI 撰寫期間單品又有變動。正在為新單品重寫說明。",
   "SUMMARY_REFRESH_FAILED": "AI 無法重寫這套穿搭的說明。請再試一次。",
   "TRYON_BUSY": "請等待目前的試穿完成。",
-  "TRYON_DAILY_LIMIT": "你已達到今日 {limit} 次試穿上限，請明天再試。",
   "TRYON_DISABLED": "此伺服器尚未設定虛擬試穿。",
   "TRYON_GENERATION_FAILED": "無法產生試穿圖片，請再試一次。",
   "TRYON_NOTHING_TO_WEAR": "這些單品都無法試穿（上衣、下著、洋裝或外套）。要試穿鞋子和配件，請開啟「包含鞋子和配件」。",

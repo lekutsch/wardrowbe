@@ -166,7 +166,6 @@
   "SUMMARY_ITEMS_CHANGED": "AI가 쓰는 동안 아이템이 다시 바뀌었습니다. 새 아이템에 맞게 다시 씁니다.",
   "SUMMARY_REFRESH_FAILED": "AI가 코디 설명을 다시 쓰지 못했습니다. 다시 시도해 주세요.",
   "TRYON_BUSY": "진행 중인 피팅이 끝날 때까지 기다려 주세요.",
-  "TRYON_DAILY_LIMIT": "오늘의 피팅 한도({limit}회)에 도달했어요. 내일 다시 시도해 주세요.",
   "TRYON_DISABLED": "이 서버에는 아직 가상 피팅이 설정되지 않았어요.",
   "TRYON_GENERATION_FAILED": "피팅 이미지를 만들지 못했어요. 다시 시도해 주세요.",
   "TRYON_NOTHING_TO_WEAR": "입어 볼 수 있는 아이템(상의, 하의, 원피스, 재킷)이 없어요. 신발과 액세서리를 입어 보려면 \"신발과 액세서리 포함\"을 켜세요.",
