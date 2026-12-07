@@ -1,7 +1,6 @@
 {
   "title": "Prova virtuale",
   "subtitle": "Guarda come ti stanno i vestiti prima di indossarli.",
-  "usage": "{used} prove su {limit} usate nelle ultime 24 ore",
   "disabled": {
     "title": "La prova non è ancora configurata",
     "body": "Prima bisogna impostare un modello di immagini sul server (AI_TRYON_MODEL)."

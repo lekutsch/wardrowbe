@@ -166,7 +166,6 @@
   "SUMMARY_ITEMS_CHANGED": "The pieces changed again while the AI was writing. The text is being rewritten for the new pieces.",
   "SUMMARY_REFRESH_FAILED": "The AI could not rewrite the outfit text. Please try again.",
   "TRYON_BUSY": "Wait until your current try-ons are finished.",
-  "TRYON_DAILY_LIMIT": "You've reached today's limit of {limit} try-ons. Try again tomorrow.",
   "TRYON_DISABLED": "Virtual try-on isn't set up on this server yet.",
   "TRYON_GENERATION_FAILED": "The try-on image couldn't be created. Please try again.",
   "TRYON_NOTHING_TO_WEAR": "None of these pieces can be tried on (tops, bottoms, dresses or jackets). Turn on \"Include shoes and accessories\" to try on shoes and accessories.",

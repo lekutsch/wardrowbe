@@ -166,7 +166,6 @@
   "SUMMARY_ITEMS_CHANGED": "I capi sono cambiati di nuovo mentre l'IA scriveva. Il testo viene riscritto per i nuovi capi.",
   "SUMMARY_REFRESH_FAILED": "L'IA non è riuscita a riscrivere il testo dell'outfit. Riprova.",
   "TRYON_BUSY": "Attendi che le prove in corso siano terminate.",
-  "TRYON_DAILY_LIMIT": "Hai raggiunto il limite giornaliero di {limit} prove. Riprova domani.",
   "TRYON_DISABLED": "La prova virtuale non è ancora configurata su questo server.",
   "TRYON_GENERATION_FAILED": "Non è stato possibile creare l'immagine della prova. Riprova.",
   "TRYON_NOTHING_TO_WEAR": "Nessuno di questi capi si può provare (top, pantaloni, abiti o giacche). Attiva «Includi scarpe e accessori» per provare scarpe e accessori.",

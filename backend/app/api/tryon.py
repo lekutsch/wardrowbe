@@ -39,8 +39,6 @@ session_maker = async_session_maker
 
 class TryOnConfig(BaseModel):
     enabled: bool
-    daily_limit: int
-    used_today: int
     profile_photo_url: str | None
     profile_photo_category: str | None
 
@@ -180,8 +178,6 @@ async def get_config(
     profile = await db.get(TryOnProfile, current_user.id)
     return TryOnConfig(
         enabled=svc.is_enabled(),
-        daily_limit=get_settings().tryon_daily_limit,
-        used_today=await svc.used_last_24h(db, current_user.id),
         profile_photo_url=svc.signed_url(profile.photo_path if profile else None),
         profile_photo_category=profile.category if profile else None,
     )
@@ -256,8 +252,8 @@ async def create_try_on(
         await svc.check_can_start(db, current_user)
     except svc.TryOnDisabledError as e:
         raise http_error(status.HTTP_503_SERVICE_UNAVAILABLE, e, "TRYON_DISABLED") from e
-    except (svc.TryOnBusyError, svc.TryOnLimitError) as e:
-        raise http_error(status.HTTP_429_TOO_MANY_REQUESTS, e, "TRYON_DAILY_LIMIT") from e
+    except svc.TryOnBusyError as e:
+        raise http_error(status.HTTP_429_TOO_MANY_REQUESTS, e, "TRYON_BUSY") from e
 
     garments: list[dict] = []
     item_ids_used: list[str] = []

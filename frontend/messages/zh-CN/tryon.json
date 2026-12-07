@@ -1,7 +1,6 @@
 {
   "title": "虚拟试穿",
   "subtitle": "穿之前先看看衣服穿在你身上的效果。",
-  "usage": "过去 24 小时已使用 {used}/{limit} 次试穿",
   "disabled": {
     "title": "尚未设置试穿",
     "body": "需要先在服务器上设置图像模型（AI_TRYON_MODEL）。"

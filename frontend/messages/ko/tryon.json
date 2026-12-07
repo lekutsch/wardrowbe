@@ -1,7 +1,6 @@
 {
   "title": "가상 피팅",
   "subtitle": "입기 전에 옷이 나에게 어떻게 어울리는지 확인하세요.",
-  "usage": "최근 24시간 동안 {limit}회 중 {used}회 사용",
   "disabled": {
     "title": "피팅이 아직 설정되지 않았어요",
     "body": "먼저 서버에 이미지 모델을 설정해야 해요(AI_TRYON_MODEL)."

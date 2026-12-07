@@ -88,10 +88,6 @@ class TryOnDisabledError(Coded, RuntimeError):
     code = "TRYON_DISABLED"
 
 
-class TryOnLimitError(Coded, RuntimeError):
-    code = "TRYON_DAILY_LIMIT"
-
-
 class TryOnBusyError(Coded, RuntimeError):
     code = "TRYON_BUSY"
 
@@ -293,25 +289,7 @@ async def load_outfit_items(db: AsyncSession, user_id: uuid.UUID, outfit_id: uui
     return list(rows.scalars())
 
 
-# --------------------------------------------------------------------------- limits
-
-
-async def used_last_24h(db: AsyncSession, user_id: uuid.UUID) -> int:
-    since = datetime.now(UTC) - timedelta(hours=24)
-    return int(
-        await db.scalar(
-            select(func.count())
-            .select_from(TryOn)
-            .where(
-                and_(
-                    TryOn.user_id == user_id,
-                    TryOn.created_at >= since,
-                    TryOn.status != TryOnStatus.failed,
-                )
-            )
-        )
-        or 0
-    )
+# --------------------------------------------------------------------------- availability
 
 
 def models() -> list[str]:
@@ -339,9 +317,6 @@ async def check_can_start(db: AsyncSession, user: User) -> None:
     )
     if (active or 0) >= MAX_ACTIVE_PER_USER:
         raise TryOnBusyError("Wait until your current try-ons are finished")
-    limit = get_settings().tryon_daily_limit
-    if await used_last_24h(db, user.id) >= limit:
-        raise TryOnLimitError(f"Daily try-on limit of {limit} reached", limit=limit)
 
 
 def stale_after() -> timedelta:

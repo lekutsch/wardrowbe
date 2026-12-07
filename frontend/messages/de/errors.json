@@ -166,7 +166,6 @@
   "SUMMARY_ITEMS_CHANGED": "Die Teile wurden geändert, während die KI geschrieben hat. Der Text wird für die neuen Teile neu geschrieben.",
   "SUMMARY_REFRESH_FAILED": "Die KI konnte den Outfit-Text nicht neu schreiben. Bitte noch einmal versuchen.",
   "TRYON_BUSY": "Warte, bis deine laufenden Anproben fertig sind.",
-  "TRYON_DAILY_LIMIT": "Du hast das Tageslimit von {limit} Anproben erreicht. Versuch es morgen wieder.",
   "TRYON_DISABLED": "Die virtuelle Anprobe ist auf diesem Server noch nicht eingerichtet.",
   "TRYON_GENERATION_FAILED": "Das Anprobe-Bild konnte nicht erstellt werden. Bitte versuch es noch einmal.",
   "TRYON_NOTHING_TO_WEAR": "Keines dieser Teile kann anprobiert werden (Oberteile, Hosen, Kleider oder Jacken). Schalte „Schuhe und Accessoires einbeziehen“ ein, um Schuhe und Accessoires anzuprobieren.",

@@ -24,8 +24,6 @@ vi.mock('@/lib/hooks/use-tryon', () => ({
   useTryOnConfig: () => ({
     data: {
       enabled: true,
-      daily_limit: 20,
-      used_today: 0,
       profile_photo_url: '/me.jpg',
       profile_photo_category: 'full_body',
     },
