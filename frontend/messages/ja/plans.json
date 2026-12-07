@@ -49,7 +49,8 @@
   "dashboard": {
     "today": "今日のコーデ",
     "tomorrow": "明日のコーデ",
-    "setLocation": "天気予報を見るには場所を設定してください"
+    "setLocation": "天気予報を見るには場所を設定してください",
+    "dayAfter": "明後日のコーデ"
   },
   "suggestFor": {
     "label": "どの日のコーデ?",

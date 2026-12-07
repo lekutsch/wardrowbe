@@ -49,7 +49,8 @@
   "dashboard": {
     "today": "今日穿搭",
     "tomorrow": "明日穿搭",
-    "setLocation": "設定位置以查看天氣預報"
+    "setLocation": "設定位置以查看天氣預報",
+    "dayAfter": "後天的穿搭"
   },
   "suggestFor": {
     "label": "哪一天穿?",

@@ -49,7 +49,8 @@
   "dashboard": {
     "today": "Outfit of the day",
     "tomorrow": "Outfit for tomorrow",
-    "setLocation": "Set your location to see the forecast"
+    "setLocation": "Set your location to see the forecast",
+    "dayAfter": "Outfit for the day after tomorrow"
   },
   "suggestFor": {
     "label": "For which day?",
