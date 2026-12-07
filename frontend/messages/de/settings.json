@@ -146,5 +146,47 @@
     "unit": "Temperatureinheit"
   },
   "title": "Einstellungen",
-  "unsavedChanges": "Du hast ungespeicherte Änderungen. Diese Seite verlassen?"
+  "unsavedChanges": "Du hast ungespeicherte Änderungen. Diese Seite verlassen?",
+  "colorSeason": {
+    "description": "Dein Farbtyp aus einer Farbanalyse. Die KI kennt ihn und erwähnt ihn, wo er hilft, und „Should I buy“ sagt dir, wie dir eine Farbe steht. Er entscheidet nie, welche Outfits du bekommst.",
+    "families": {
+      "autumn": "Herbst",
+      "spring": "Frühling",
+      "summer": "Sommer",
+      "winter": "Winter"
+    },
+    "flattering": "Schmeichelt dir",
+    "general": "Allgemein (kein Untertyp)",
+    "hint": "Farben nahe am Gesicht zählen am meisten. Farben, die dir weniger stehen, kommen in Vorschlägen trotzdem vor.",
+    "lessFlattering": "Eher sparsam einsetzen",
+    "none": "Nicht festgelegt",
+    "pickTypeFirst": "Zuerst einen Typ wählen",
+    "subtypeLabel": "Untertyp",
+    "title": "Farbtyp",
+    "typeLabel": "Typ",
+    "types": {
+      "autumn": "Herbst (allgemein)",
+      "bright-spring": "Klarer Frühling",
+      "bright-winter": "Klarer Winter",
+      "deep-autumn": "Dunkler Herbst",
+      "deep-winter": "Dunkler Winter",
+      "light-spring": "Heller Frühling",
+      "light-summer": "Heller Sommer",
+      "soft-autumn": "Sanfter Herbst",
+      "soft-summer": "Sanfter Sommer",
+      "spring": "Frühling (allgemein)",
+      "summer": "Sommer (allgemein)",
+      "true-autumn": "Warmer Herbst",
+      "true-spring": "Warmer Frühling",
+      "true-summer": "Kühler Sommer",
+      "true-winter": "Kühler Winter",
+      "winter": "Winter (allgemein)"
+    }
+  },
+  "aboutMe": {
+    "counter": "{count}/{max}",
+    "description": "Zusätzliche Hinweise in deinen eigenen Worten. Jede KI in der App liest sie: Vorschläge, Ask AI, Einblicke und „Should I buy“.",
+    "placeholder": "z. B. Ich liebe hochwertigen Strick. Bitte schlag mir nie Polyester vor.",
+    "title": "Was du über mich wissen solltest"
+  }
 }

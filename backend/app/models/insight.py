@@ -1,4 +1,6 @@
-"""The dashboard's daily AI insights: one set per user and day (Michael, 2026-12-07).
+"""The dashboard's daily AI insights and favourite marks (Michael, 2026-12-07).
+
+DailyInsight: one set of AI insights per user and day.
 
 Only the AI's text is kept here. The charts beside it (categories and colours of the week) are
 counted from the days on every read, so they follow every change at once."""
@@ -27,5 +29,24 @@ class DailyInsight(Base):
     locale: Mapped[str | None] = mapped_column(String(10))
     model: Mapped[str | None] = mapped_column(String(200))
     created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class FavoriteMark(Base):
+    """When a piece became a favourite, for the dashboard's "This week" count of pieces marked
+    as favourite. One row per piece; it goes when the piece stops being a favourite.
+    Favourites from before this existed have none. Kept apart from clothing_items so that the
+    item table keeps its columns."""
+
+    __tablename__ = "favorite_marks"
+
+    item_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("clothing_items.id", ondelete="CASCADE"), primary_key=True
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    marked_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )

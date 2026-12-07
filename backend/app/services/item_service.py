@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from uuid import UUID, uuid4
 
-from sqlalchemy import and_, case, func, literal, or_, select, text, update
+from sqlalchemy import and_, case, delete, func, literal, or_, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import attributes, selectinload
 
@@ -107,6 +107,16 @@ def _handed_back_to_the_ai(update_data: dict, incoming: dict, edited: list[str])
     if "ai_description" in update_data and not update_data["ai_description"]:
         keys.add("ai_description")
     return keys
+
+
+async def mark_favorite(db: AsyncSession, item: ClothingItem, favorite: bool) -> None:
+    """Record when the piece became a favourite, or forget it when it stops being one."""
+    from app.models.insight import FavoriteMark
+
+    await db.execute(delete(FavoriteMark).where(FavoriteMark.item_id == item.id))
+    if favorite:
+        db.add(FavoriteMark(item_id=item.id, user_id=item.user_id))
+    await db.flush()
 
 
 class ItemService:
@@ -308,11 +318,12 @@ class ItemService:
             purchase_date=item_data.purchase_date,
             purchase_price=item_data.purchase_price,
             favorite=item_data.favorite,
-            favorited_at=datetime.now(UTC) if item_data.favorite else None,
         )
 
         self.db.add(item)
         await self.db.flush()
+        if item.favorite:
+            await mark_favorite(self.db, item, True)
         await self.db.refresh(item, ["additional_images"])
         return item
 
@@ -403,7 +414,7 @@ class ItemService:
 
         # Becoming a favourite is timed, for the dashboard's "This week" count.
         if "favorite" in update_data and bool(update_data["favorite"]) != bool(item.favorite):
-            item.favorited_at = datetime.now(UTC) if update_data["favorite"] else None
+            await mark_favorite(self.db, item, bool(update_data["favorite"]))
 
         for field, value in update_data.items():
             setattr(item, field, value)

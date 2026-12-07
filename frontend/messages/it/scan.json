@@ -53,7 +53,13 @@
     "new_piece": "Non hai ancora niente di simile",
     "fills_gap": "Colma una lacuna nel tuo guardaroba",
     "favorite_color": "Uno dei tuoi colori preferiti: {color}",
-    "noColorType": "La tua armocromia non viene controllata: l'app non ha ancora questa impostazione."
+    "noColorType": "Imposta il tuo tipo di colore nelle Impostazioni per vedere come ti sta il colore.",
+    "colorType": "Tipo di colore",
+    "color_type_flattering": "{color} sta bene al tuo tipo di colore ({season})",
+    "color_type_unflattering": "{color} è tra i colori meno valorizzanti per il tuo tipo di colore ({season})",
+    "color_type_neutral": "{color} non è né particolarmente valorizzante né sfavorevole per il tuo tipo di colore ({season})",
+    "about_me_conflict": "Va contro ciò che hai detto di te all'app",
+    "about_me_fits": "Corrisponde a ciò che hai detto di te all'app"
   },
   "matches": {
     "title": "Capi simili che hai",

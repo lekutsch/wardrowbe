@@ -146,5 +146,47 @@
     "unit": "溫度單位"
   },
   "title": "設定",
-  "unsavedChanges": "你有未儲存的變更。確定要離開此頁面？"
+  "unsavedChanges": "你有未儲存的變更。確定要離開此頁面？",
+  "colorSeason": {
+    "description": "你透過色彩診斷得出的類型。AI 了解它並在有幫助時提及，「Should I buy」會告訴你顏色是否適合你。它從不決定你會得到哪些搭配。",
+    "families": {
+      "autumn": "秋季型",
+      "spring": "春季型",
+      "summer": "夏季型",
+      "winter": "冬季型"
+    },
+    "flattering": "適合你的顏色",
+    "general": "通用（無子類型）",
+    "hint": "靠近臉部的顏色最重要。不太適合你的顏色仍會出現在推薦中。",
+    "lessFlattering": "建議少量使用",
+    "none": "未設定",
+    "pickTypeFirst": "請先選擇類型",
+    "subtypeLabel": "子類型",
+    "title": "色彩類型",
+    "typeLabel": "類型",
+    "types": {
+      "autumn": "秋季型（通用）",
+      "bright-spring": "淨春型",
+      "bright-winter": "淨冬型",
+      "deep-autumn": "深秋型",
+      "deep-winter": "深冬型",
+      "light-spring": "淺春型",
+      "light-summer": "淺夏型",
+      "soft-autumn": "柔秋型",
+      "soft-summer": "柔夏型",
+      "spring": "春季型（通用）",
+      "summer": "夏季型（通用）",
+      "true-autumn": "暖秋型",
+      "true-spring": "暖春型",
+      "true-summer": "冷夏型",
+      "true-winter": "冷冬型",
+      "winter": "冬季型（通用）"
+    }
+  },
+  "aboutMe": {
+    "counter": "{count}/{max}",
+    "description": "用你自己的話寫下的額外說明。應用程式裡的每個 AI 都會讀取：推薦、Ask AI、洞察和「Should I buy」。",
+    "placeholder": "例如：我很喜歡高品質針織品。請不要推薦聚酯纖維。",
+    "title": "你應該了解我的事"
+  }
 }

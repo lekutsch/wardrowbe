@@ -24,6 +24,7 @@ from sqlalchemy import and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.models.insight import FavoriteMark
 from app.models.item import ClothingItem
 from app.models.outfit import Outfit, OutfitItem, OutfitSource, UserFeedback
 from app.models.plan import ItemCompliment, OutfitPlan
@@ -127,11 +128,13 @@ async def week_stats(db: AsyncSession, user: User) -> dict:
         )
     )
     favorites = await db.scalar(
-        select(func.count(ClothingItem.id)).where(
-            ClothingItem.user_id == user.id,
+        select(func.count(FavoriteMark.item_id))
+        .join(ClothingItem, ClothingItem.id == FavoriteMark.item_id)
+        .where(
+            FavoriteMark.user_id == user.id,
+            FavoriteMark.marked_at >= week.start_utc,
             ClothingItem.favorite.is_(True),
             ClothingItem.is_archived.is_(False),
-            ClothingItem.favorited_at >= week.start_utc,
         )
     )
     new_outfits, lookbook_added = await _new_item_sets(db, user.id, week.start_utc)

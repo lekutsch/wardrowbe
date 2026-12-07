@@ -1,7 +1,21 @@
 {
   "insights": {
-    "empty": "Ajoutez plus de vêtements et générez des tenues pour voir des analyses personnalisées !",
-    "title": "Analyses"
+    "chartsBasis": "Compté sur {days, plural, one {# jour} other {# jours}} portés ou planifiés cette semaine ({pieces} pièces au total).",
+    "colorsTitle": "Tes couleurs cette semaine",
+    "considerTitle": "Pour cette semaine",
+    "description": "Écrits pour toi chaque jour par l'IA, à partir de ta garde-robe et de ta semaine.",
+    "failed": "Les aperçus du jour n'ont pas pu être écrits : {reason}",
+    "generating": "Ton styliste écrit les aperçus du jour (environ une minute)…",
+    "more": "Statistiques",
+    "nothingThisWeek": "Rien de porté ni de planifié cette semaine pour l'instant.",
+    "other": "Autre",
+    "piecesWorn": "pièces",
+    "retry": "Réessayer",
+    "styleTitle": "Ton style cette semaine",
+    "title": "Aperçus",
+    "typesTitle": "Ce que tu as porté cette semaine",
+    "updating": "Mise à jour pour aujourd'hui…",
+    "writtenFor": "Écrit pour toi pour {day}"
   },
   "layout": {
     "loading": "Chargement de votre garde-robe..."
@@ -17,10 +31,14 @@
     "title": "Météo du jour"
   },
   "weeklySummary": {
-    "accepted": "acceptées",
-    "avgRatingValue": "Note moyenne : {rating}/5",
-    "outfits": "tenues",
-    "title": "Cette semaine"
+    "compliments": "{count, plural, one {compliment reçu} other {compliments reçus}}",
+    "description": "Se met à jour avec tout ce que tu fais dans l'app.",
+    "favorites": "{count, plural, one {pièce marquée en favori} other {pièces marquées en favori}}",
+    "likedSuggestions": "des suggestions aimées (non écartées)",
+    "lookbookAdded": "{count, plural, one {tenue ajoutée au Lookbook} other {tenues ajoutées au Lookbook}}",
+    "newOutfits": "{count, plural, one {nouvelle tenue créée} other {nouvelles tenues créées}}",
+    "title": "Cette semaine",
+    "workdaysPlanned": "jours ouvrés planifiés ou portés (lun–ven)"
   },
   "welcomeBack": "Bon retour, {name}"
 }

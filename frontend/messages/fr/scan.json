@@ -53,7 +53,13 @@
     "new_piece": "Rien de semblable dans votre garde-robe",
     "fills_gap": "Comble un manque dans votre garde-robe",
     "favorite_color": "Une de vos couleurs préférées : {color}",
-    "noColorType": "Votre type de couleur n'est pas vérifié : l'appli n'a pas encore ce réglage."
+    "noColorType": "Définis ton type de couleur dans les Réglages pour voir si la couleur te va.",
+    "colorType": "Type de couleur",
+    "color_type_flattering": "{color} va bien à ton type de couleur ({season})",
+    "color_type_unflattering": "{color} fait partie des couleurs moins flatteuses pour ton type de couleur ({season})",
+    "color_type_neutral": "{color} n'est ni particulièrement flatteuse ni défavorable pour ton type de couleur ({season})",
+    "about_me_conflict": "Va à l'encontre de ce que tu as dit à l'app sur toi",
+    "about_me_fits": "Correspond à ce que tu as dit à l'app sur toi"
   },
   "matches": {
     "title": "Pièces proches que vous avez",

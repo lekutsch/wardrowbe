@@ -146,5 +146,47 @@
     "unit": "Unità di temperatura"
   },
   "title": "Impostazioni",
-  "unsavedChanges": "Hai modifiche non salvate. Uscire da questa pagina?"
+  "unsavedChanges": "Hai modifiche non salvate. Uscire da questa pagina?",
+  "colorSeason": {
+    "description": "Il tuo tipo di colore da un'analisi del colore. L'IA lo conosce e lo cita quando serve, e « Should I buy » ti dice come ti sta un colore. Non decide mai quali outfit ricevi.",
+    "families": {
+      "autumn": "Autunno",
+      "spring": "Primavera",
+      "summer": "Estate",
+      "winter": "Inverno"
+    },
+    "flattering": "Ti valorizzano",
+    "general": "Generale (nessun sottotipo)",
+    "hint": "Contano di più i colori vicini al viso. I colori che ti stanno meno compaiono comunque nei suggerimenti.",
+    "lessFlattering": "Da usare con moderazione",
+    "none": "Non impostato",
+    "pickTypeFirst": "Scegli prima un tipo",
+    "subtypeLabel": "Sottotipo",
+    "title": "Tipo di colore",
+    "typeLabel": "Tipo",
+    "types": {
+      "autumn": "Autunno (generale)",
+      "bright-spring": "Primavera brillante",
+      "bright-winter": "Inverno brillante",
+      "deep-autumn": "Autunno profondo",
+      "deep-winter": "Inverno profondo",
+      "light-spring": "Primavera chiara",
+      "light-summer": "Estate chiara",
+      "soft-autumn": "Autunno tenue",
+      "soft-summer": "Estate tenue",
+      "spring": "Primavera (generale)",
+      "summer": "Estate (generale)",
+      "true-autumn": "Autunno caldo",
+      "true-spring": "Primavera calda",
+      "true-summer": "Estate fredda",
+      "true-winter": "Inverno freddo",
+      "winter": "Inverno (generale)"
+    }
+  },
+  "aboutMe": {
+    "counter": "{count}/{max}",
+    "description": "Indicazioni con parole tue. Ogni IA dell'app le legge: suggerimenti, Ask AI, approfondimenti e « Should I buy ».",
+    "placeholder": "es. Adoro la maglieria di qualità. Non propormi mai poliestere.",
+    "title": "Cosa dovresti sapere di me"
+  }
 }

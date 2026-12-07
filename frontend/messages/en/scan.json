@@ -53,7 +53,13 @@
     "new_piece": "Nothing like it in your wardrobe yet",
     "fills_gap": "Fills a gap in your wardrobe",
     "favorite_color": "One of your favourite colours: {color}",
-    "noColorType": "Your colour type isn't checked: the app has no colour type setting yet."
+    "noColorType": "Set your colour type in Settings to see how the colour suits you.",
+    "colorType": "Colour type",
+    "color_type_flattering": "{color} suits your colour type ({season})",
+    "color_type_unflattering": "{color} is one of the less flattering colours for your colour type ({season})",
+    "color_type_neutral": "{color} is neither especially flattering nor unflattering for your colour type ({season})",
+    "about_me_conflict": "It goes against what you told the app about yourself",
+    "about_me_fits": "It fits what you told the app about yourself"
   },
   "matches": {
     "title": "Close matches you own",

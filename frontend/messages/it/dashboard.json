@@ -1,7 +1,21 @@
 {
   "insights": {
-    "empty": "Aggiungi altri capi e genera outfit per vedere approfondimenti personalizzati!",
-    "title": "Approfondimenti"
+    "chartsBasis": "Contato su {days, plural, one {# giorno} other {# giorni}} indossati o pianificati questa settimana ({pieces} capi in totale).",
+    "colorsTitle": "I tuoi colori questa settimana",
+    "considerTitle": "Per questa settimana",
+    "description": "Scritti per te ogni giorno dall'IA, dal tuo guardaroba e dalla tua settimana.",
+    "failed": "Non è stato possibile scrivere gli approfondimenti di oggi: {reason}",
+    "generating": "Il tuo stylist sta scrivendo gli approfondimenti di oggi (circa un minuto)…",
+    "more": "Statistiche",
+    "nothingThisWeek": "Ancora niente indossato o pianificato questa settimana.",
+    "other": "Altro",
+    "piecesWorn": "capi",
+    "retry": "Riprova",
+    "styleTitle": "Il tuo stile questa settimana",
+    "title": "Approfondimenti",
+    "typesTitle": "Cosa hai indossato questa settimana",
+    "updating": "Aggiornamento per oggi…",
+    "writtenFor": "Scritto per te per {day}"
   },
   "layout": {
     "loading": "Caricamento del guardaroba..."
@@ -17,10 +31,14 @@
     "title": "Meteo di oggi"
   },
   "weeklySummary": {
-    "accepted": "accettati",
-    "avgRatingValue": "Voto medio: {rating}/5",
-    "outfits": "Outfit",
-    "title": "Questa settimana"
+    "compliments": "{count, plural, one {complimento ricevuto} other {complimenti ricevuti}}",
+    "description": "Si aggiorna con tutto ciò che fai nell'app.",
+    "favorites": "{count, plural, one {capo segnato come preferito} other {capi segnati come preferiti}}",
+    "likedSuggestions": "dei suggerimenti piaciuti (non scartati)",
+    "lookbookAdded": "{count, plural, one {outfit aggiunto al Lookbook} other {outfit aggiunti al Lookbook}}",
+    "newOutfits": "{count, plural, one {nuovo outfit creato} other {nuovi outfit creati}}",
+    "title": "Questa settimana",
+    "workdaysPlanned": "giorni lavorativi pianificati o indossati (lun–ven)"
   },
   "welcomeBack": "Bentornato, {name}"
 }

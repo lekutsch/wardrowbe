@@ -2,6 +2,7 @@ import { QueryClient, QueryCache, MutationCache } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { ApiError, NetworkError } from '@/lib/api';
 import { DEFAULT_STALE_TIME } from '@/lib/hooks/query-timing';
+import { queryKeys } from '@/lib/hooks/query-keys';
 
 export type DescribeError = (error: unknown) => string;
 
@@ -21,7 +22,7 @@ function handleError(error: unknown, describe: DescribeError) {
 // A caller that shows its own translated toast (or handles the failure silently) sets
 // meta.toastsOwnErrors, so that a second, generic toast does not appear beside it.
 export function createQueryClient(describe: DescribeError): QueryClient {
-  return new QueryClient({
+  const client: QueryClient = new QueryClient({
     defaultOptions: {
       queries: {
         staleTime: DEFAULT_STALE_TIME,
@@ -52,6 +53,13 @@ export function createQueryClient(describe: DescribeError): QueryClient {
         if (mutation.meta?.toastsOwnErrors) return;
         handleError(error, describe);
       },
+      // The dashboard's "This week" numbers and charts follow every action (Michael,
+      // 2026-12-07): a like, plan, compliment, favourite or new look anywhere in the app.
+      // Only mounted queries refetch, so this costs nothing elsewhere.
+      onSuccess: () => {
+        client.invalidateQueries({ queryKey: queryKeys.analytics.week });
+      },
     }),
   });
+  return client;
 }

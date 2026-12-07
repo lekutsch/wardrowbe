@@ -146,5 +146,47 @@
     "unit": "Unité de température"
   },
   "title": "Paramètres",
-  "unsavedChanges": "Vous avez des modifications non enregistrées. Quitter cette page ?"
+  "unsavedChanges": "Vous avez des modifications non enregistrées. Quitter cette page ?",
+  "colorSeason": {
+    "description": "Ton type de couleur issu d'une analyse colorimétrique. L'IA le connaît et le mentionne quand c'est utile, et « Should I buy » indique si une couleur te va. Il ne décide jamais des tenues proposées.",
+    "families": {
+      "autumn": "Automne",
+      "spring": "Printemps",
+      "summer": "Été",
+      "winter": "Hiver"
+    },
+    "flattering": "Te met en valeur",
+    "general": "Général (sans sous-type)",
+    "hint": "Les couleurs près du visage comptent le plus. Les couleurs qui te vont moins restent possibles dans les suggestions.",
+    "lessFlattering": "À utiliser avec modération",
+    "none": "Non défini",
+    "pickTypeFirst": "Choisis d'abord un type",
+    "subtypeLabel": "Sous-type",
+    "title": "Type de couleur",
+    "typeLabel": "Type",
+    "types": {
+      "autumn": "Automne (général)",
+      "bright-spring": "Printemps lumineux",
+      "bright-winter": "Hiver lumineux",
+      "deep-autumn": "Automne profond",
+      "deep-winter": "Hiver profond",
+      "light-spring": "Printemps clair",
+      "light-summer": "Été clair",
+      "soft-autumn": "Automne doux",
+      "soft-summer": "Été doux",
+      "spring": "Printemps (général)",
+      "summer": "Été (général)",
+      "true-autumn": "Automne chaud",
+      "true-spring": "Printemps chaud",
+      "true-summer": "Été froid",
+      "true-winter": "Hiver froid",
+      "winter": "Hiver (général)"
+    }
+  },
+  "aboutMe": {
+    "counter": "{count}/{max}",
+    "description": "Des indications en tes propres mots. Chaque IA de l'app les lit : suggestions, Ask AI, aperçus et « Should I buy ».",
+    "placeholder": "p. ex. J'adore la maille de qualité. Ne me propose jamais de polyester.",
+    "title": "Ce que tu dois savoir sur moi"
+  }
 }

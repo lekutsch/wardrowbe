@@ -1,7 +1,21 @@
 {
   "insights": {
-    "empty": "アイテムを追加してコーデを生成すると、パーソナライズされたインサイトが表示されます！",
-    "title": "インサイト"
+    "chartsBasis": "今週の着用・計画済み{days}日分から集計（合計{pieces}点）。",
+    "colorsTitle": "今週の色",
+    "considerTitle": "今週のヒント",
+    "description": "あなたのワードローブと今週の記録から、AIが毎日あなたのために書きます。",
+    "failed": "今日のインサイトを作成できませんでした：{reason}",
+    "generating": "スタイリストが今日のインサイトを書いています（約1分）…",
+    "more": "統計",
+    "nothingThisWeek": "今週はまだ着用・計画したものがありません。",
+    "other": "その他",
+    "piecesWorn": "点",
+    "retry": "再試行",
+    "styleTitle": "今週のスタイル",
+    "title": "インサイト",
+    "typesTitle": "今週着たもの",
+    "updating": "今日の分に更新中…",
+    "writtenFor": "{day}のあなたへ"
   },
   "layout": {
     "loading": "ワードローブを読み込み中..."
@@ -17,10 +31,14 @@
     "title": "今日の天気"
   },
   "weeklySummary": {
-    "accepted": "承認済み",
-    "avgRatingValue": "平均評価：{rating}/5",
-    "outfits": "コーデ",
-    "title": "今週"
+    "compliments": "{count, plural, other {件の褒め言葉}}",
+    "description": "アプリでの操作に合わせて更新されます。",
+    "favorites": "{count, plural, other {点をお気に入りに追加}}",
+    "likedSuggestions": "の提案を気に入った（却下なし）",
+    "lookbookAdded": "{count, plural, other {件のコーデをルックブックに追加}}",
+    "newOutfits": "{count, plural, other {件の新しいコーデを作成}}",
+    "title": "今週",
+    "workdaysPlanned": "計画済みまたは着用済みの平日（月〜金）"
   },
   "welcomeBack": "おかえりなさい、{name}さん"
 }

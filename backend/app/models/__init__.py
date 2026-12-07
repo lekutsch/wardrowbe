@@ -1,6 +1,6 @@
 from app.models.family import Family, FamilyInvite
 from app.models.identity import UserIdentity
-from app.models.insight import DailyInsight
+from app.models.insight import DailyInsight, FavoriteMark
 from app.models.item import ClothingItem, ItemHistory, ItemImage, WashHistory
 from app.models.learning import (
     ItemPairScore,
@@ -20,6 +20,7 @@ from app.models.user import User
 
 __all__ = [
     "DailyInsight",
+    "FavoriteMark",
     "DayReaction",
     "ItemCompliment",
     "Family",

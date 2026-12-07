@@ -2,7 +2,6 @@ import { render, screen } from '@testing-library/react'
 import type { ComponentType } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import AnalyticsPage from '@/app/dashboard/analytics/page'
-import DashboardPage from '@/app/dashboard/page'
 import LearningPage from '@/app/dashboard/learning/page'
 import { useAnalytics } from '@/lib/hooks/use-analytics'
 import { useLearning } from '@/lib/hooks/use-learning'
@@ -122,13 +121,6 @@ const rows: Row[] = [
     noData: ['stats.totalWears.noData', 'stats.totalWears.description'],
   },
   {
-    page: 'dashboard',
-    Page: DashboardPage,
-    setup: setAnalytics,
-    hasData: ['weeklySummary.avgRatingValue'],
-    noData: [],
-  },
-  {
     page: 'learning',
     Page: LearningPage,
     setup: setLearning,
@@ -148,14 +140,6 @@ describe('zero acceptance rate and rating', () => {
 
     hasData.forEach((key) => expect(screen.getByText(key)).toBeInTheDocument())
     noData.forEach((key) => expect(screen.queryByText(key)).not.toBeInTheDocument())
-  })
-
-  it('dashboard weekly summary shows 0% and not a dash or a bare 0', () => {
-    setAnalytics(0, 0)
-    render(<DashboardPage />)
-
-    expect(screen.getByText('0%')).toBeInTheDocument()
-    expect(screen.queryByText('0')).not.toBeInTheDocument()
   })
 })
 
