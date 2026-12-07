@@ -7,7 +7,7 @@
   "takePhoto": "Scatta o scegli una foto",
   "photoTip": "Un solo capo, ben illuminato. Se ce ne sono di più, viene scansionato il principale.",
   "linkLabel": "Link prodotto",
-  "linkTip": "Incolla il link della pagina prodotto. Viene usata la foto del negozio.",
+  "linkTip": "Incolla il link della pagina prodotto (o il testo condiviso da un'app del negozio). Se un negozio blocca l'app (protezione anti-bot), fai uno screenshot e usa Foto.",
   "scan": "Scansiona",
   "running": "Confronto con il tuo guardaroba…",
   "failed": "Questa scansione non è riuscita.",
@@ -23,7 +23,11 @@
     },
     "second_look": {
       "title": "Pensaci ancora",
-      "body": "Con i tuoi capi crea {count, plural, =0 {nessun outfit} one {un solo outfit} other {# outfit}}, o aggiunge poco di nuovo."
+      "body": "Ha dei punti contro o aggiunge poco. Vedi i motivi qui sotto."
+    },
+    "skip": {
+      "title": "Meglio lasciar perdere",
+      "body": "C'è un chiaro punto contro. Vedi i motivi qui sotto."
     },
     "already_own": {
       "title": "Forse ce l'hai già",
@@ -34,6 +38,23 @@
       "body": "Meno di due capi del guardaroba sono pronti, non c'è ancora nulla da confrontare."
     }
   },
+  "reasons": {
+    "pro": "A favore",
+    "con": "Contro",
+    "avoid_color": "{color} è tra i colori che eviti",
+    "style_disliked": "{style} non è il tuo stile (Impostazioni > Stile)",
+    "style_liked": "In linea con uno stile che ti piace: {style}",
+    "no_occasion": "Troppo elegante o troppo casual per tutte le tue occasioni",
+    "no_outfits": "Non crea nessun outfit completo con ciò che hai",
+    "few_outfits": "{count, plural, one {Solo # outfit} other {Solo # outfit}} con ciò che hai",
+    "many_outfits": "Si abbina a molto: {count} outfit con ciò che hai",
+    "already_own": "Hai già {count, plural, one {un capo} other {# capi}} uguale o molto simile",
+    "similar_owned": "Hai {count, plural, one {già un capo simile} other {già # capi simili}}",
+    "new_piece": "Non hai ancora niente di simile",
+    "fills_gap": "Colma una lacuna nel tuo guardaroba",
+    "favorite_color": "Uno dei tuoi colori preferiti: {color}",
+    "noColorType": "La tua armocromia non viene controllata: l'app non ha ancora questa impostazione."
+  },
   "matches": {
     "title": "Capi simili che hai",
     "same": "Stesso capo",
@@ -43,7 +64,8 @@
   "outfits": {
     "title": "{count, plural, =0 {Outfit possibili} one {# outfit possibile} other {# outfit possibili}}",
     "none": "Nessun outfit completo con i tuoi capi.",
-    "this": "Questo"
+    "this": "Questo",
+    "withoutShoes": "Non hai ancora aggiunto scarpe, quindi gli outfit sono contati senza scarpe."
   },
   "gaps": {
     "title": "Lacune che colma",
@@ -54,5 +76,21 @@
   "yourCall": "È un suggerimento. La decisione resta tua.",
   "bought": "L'ho comprato",
   "boughtToast": "Aggiunto al guardaroba, già analizzato",
-  "inWardrobe": "Nel guardaroba"
+  "inWardrobe": "Nel guardaroba",
+  "blocked": {
+    "title": "Questo negozio non permette all'app di leggere la pagina",
+    "body": "Fai uno screenshot della foto del prodotto (un solo capo, ritagliato se puoi) e scansionalo qui come foto. Il risultato è lo stesso.",
+    "usePhoto": "Scansiona uno screenshot"
+  },
+  "tryOn": {
+    "button": "Prova",
+    "title": "Prova virtuale",
+    "starting": "Avvio della prova…",
+    "wornWith": "Indossato con questi capi del tuo guardaroba (tocca × per escluderne uno):",
+    "justThis": "Solo questo capo, con ciò che indossi nella foto.",
+    "again": "Riprova con questi",
+    "earlier": "Prove precedenti",
+    "open": "Apri prova",
+    "error": "Impossibile avviare la prova"
+  }
 }

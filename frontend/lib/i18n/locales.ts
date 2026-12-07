@@ -35,6 +35,7 @@ export const NAMESPACES = [
   'plans',
   'calendar',
   'scan',
+  'assistant',
   'suggest',
   'history',
   'settings',

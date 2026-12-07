@@ -85,6 +85,7 @@
     "skippedTag": "Ignorée",
     "remove": "Retirer {name}",
     "onlyExtras": "Vous n’avez choisi que des chaussures ou des accessoires. Activez « Inclure chaussures et accessoires » pour les essayer.",
-    "max": "Choisissez au maximum {max} pièces."
+    "max": "Choisissez au maximum {max} pièces.",
+    "newTag": "Nouveau"
   }
 }

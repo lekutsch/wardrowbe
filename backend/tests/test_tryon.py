@@ -877,3 +877,101 @@ def test_session_maker_is_the_app_one():
     from app.database import async_session_maker
 
     assert tryon_api.session_maker is async_session_maker
+
+
+class TestScannedPiece:
+    """ "Should I buy this?" can show the scanned piece on you, with your own pieces."""
+
+    @staticmethod
+    async def _scan(db: AsyncSession, user: User, type_="t-shirt", status="completed"):
+        from app.models.scan import PurchaseScan
+        from app.services import scan_service
+
+        relative = scan_service.store_image(user.id, _jpeg((400, 400), (0, 0, 0)), "shop.jpg")
+        scan = PurchaseScan(
+            user_id=user.id,
+            status=status,
+            image_path=relative,
+            title="Carhartt long-sleeve",
+            tags={"type": type_, "primary_color": "black"} if status == "completed" else None,
+        )
+        db.add(scan)
+        await db.commit()
+        return scan
+
+    async def test_scanned_piece_with_owned_pieces(
+        self,
+        client: AsyncClient,
+        auth_headers,
+        db_session,
+        session_maker,
+        test_user,
+        enabled,
+        started,
+        fake_generate,
+    ):
+        scan = await self._scan(db_session, test_user)
+        jeans = await _item(db_session, test_user, "jeans")
+        shoes = await _item(db_session, test_user, "sneakers")
+        response = await client.post(
+            "/api/v1/try-on",
+            headers=auth_headers,
+            data={"scan_id": str(scan.id), "item_ids": [str(jeans.id), str(shoes.id)]},
+            files=_files(person_photo=_jpeg()),
+        )
+        assert response.status_code == 202, response.text
+        body = response.json()
+        assert body["scan_id"] == str(scan.id)
+        assert body["category"] == "full_body"
+        assert [g["type"] for g in body["garments"]] == ["jeans", "t-shirt"]
+        assert body["garments"][1]["item_id"] is None
+        assert body["garments"][1]["image_url"].startswith("/api/v1/try-on/files/")
+        assert [g["type"] for g in body["skipped"]] == ["sneakers"]
+
+        await svc.run(started[0], session_maker)
+        labels = [g.label for g in fake_generate[0]["garments"]]
+        assert labels == ["jeans", "black t shirt (Carhartt long-sleeve)"]
+
+        listed = await client.get(
+            "/api/v1/try-on", headers=auth_headers, params={"scan_id": str(scan.id)}
+        )
+        assert [t["id"] for t in listed.json()["items"]] == [body["id"]]
+        other = await client.get(
+            "/api/v1/try-on", headers=auth_headers, params={"scan_id": str(uuid4())}
+        )
+        assert other.json()["items"] == []
+
+    async def test_scanned_shoes_are_dressed_without_the_switch(
+        self, client: AsyncClient, auth_headers, db_session, test_user, enabled, started
+    ):
+        scan = await self._scan(db_session, test_user, "sneakers")
+        response = await client.post(
+            "/api/v1/try-on",
+            headers=auth_headers,
+            data={"scan_id": str(scan.id)},
+            files=_files(person_photo=_jpeg()),
+        )
+        assert response.status_code == 202, response.text
+        assert [g["type"] for g in response.json()["garments"]] == ["sneakers"]
+
+    async def test_unfinished_or_foreign_scans(
+        self, client: AsyncClient, auth_headers, db_session, test_user, enabled, started
+    ):
+        pending = await self._scan(db_session, test_user, status="pending")
+        response = await client.post(
+            "/api/v1/try-on",
+            headers=auth_headers,
+            data={"scan_id": str(pending.id)},
+            files=_files(person_photo=_jpeg()),
+        )
+        assert response.status_code == 409
+        other, _ = await _other_user(db_session)
+        foreign = await self._scan(db_session, other)
+        response = await client.post(
+            "/api/v1/try-on",
+            headers=auth_headers,
+            data={"scan_id": str(foreign.id)},
+            files=_files(person_photo=_jpeg()),
+        )
+        assert response.status_code == 404
+        assert response.json()["error_code"] == "SCAN_NOT_FOUND"

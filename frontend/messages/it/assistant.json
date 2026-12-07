@@ -1,0 +1,28 @@
+{
+  "back": "Dashboard",
+  "title": "Chiedi all'IA",
+  "subtitle": "Chiedi qualsiasi cosa sul tuo guardaroba e sul tuo stile. Questa chat non viene salvata: sparisce quando lasci la pagina.",
+  "newChat": "Nuova chat",
+  "placeholder": "Fai una domanda…",
+  "send": "Invia",
+  "thinking": "Sto pensando… può richiedere fino a un minuto.",
+  "error": "Non ha funzionato. Riprova.",
+  "examples": {
+    "title": "Per esempio",
+    "color": "Quale colore manca, valorizzerebbe i miei look e si adatta alla mia armocromia?",
+    "wearMore": "Quali capi dovrei indossare più spesso, e con cosa?",
+    "nextBuy": "Quale capo sarebbe l'acquisto più utile?"
+  },
+  "inspo": {
+    "title": "Immagine d'ispirazione",
+    "newPiece": "Nuovo: {description}",
+    "create": "Crea immagine d'ispirazione",
+    "creating": "Sto creando la tua immagine d'ispirazione… può richiedere un paio di minuti.",
+    "notSaved": "Non viene salvata da nessuna parte. Tieni premuta l'immagine per salvarla nelle tue foto.",
+    "again": "Crea di nuovo",
+    "needsPhoto": "Aggiungi una tua foto nella pagina Prova virtuale per ricevere immagini d'ispirazione.",
+    "addPhoto": "Aggiungi la mia foto",
+    "used": "{used} di {limit} prove usate oggi",
+    "alt": "Immagine d'ispirazione: {title}"
+  }
+}

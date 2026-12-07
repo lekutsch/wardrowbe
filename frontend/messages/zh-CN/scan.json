@@ -7,7 +7,7 @@
   "takePhoto": "拍照或选择照片",
   "photoTip": "光线充足,只拍一件。若照片里有多件,会扫描主要的那件。",
   "linkLabel": "商品链接",
-  "linkTip": "粘贴商品页面链接,将使用店铺的商品照片。",
+  "linkTip": "粘贴商品页面链接(或购物应用分享的文字)。如果商店屏蔽了应用(反机器人保护),请截图并使用“照片”。",
   "scan": "扫描",
   "running": "正在与你的衣橱比较…",
   "failed": "本次扫描失败。",
@@ -23,7 +23,11 @@
     },
     "second_look": {
       "title": "再考虑一下",
-      "body": "它与你的衣物只能搭出 {count} 套穿搭,或新意不多。"
+      "body": "有不利因素或新意不多。请看下方原因。"
+    },
+    "skip": {
+      "title": "最好别买",
+      "body": "有明确的不利因素。请看下方原因。"
     },
     "already_own": {
       "title": "你可能已经有了",
@@ -34,6 +38,23 @@
       "body": "已完成识别的衣物少于两件,暂时无法比较。"
     }
   },
+  "reasons": {
+    "pro": "有利因素",
+    "con": "不利因素",
+    "avoid_color": "{color} 在你想避开的颜色列表中",
+    "style_disliked": "{style} 不是你的风格(设置 > 风格)",
+    "style_liked": "符合你喜欢的风格:{style}",
+    "no_occasion": "对你所有的场合来说都太正式或太休闲",
+    "no_outfits": "和你现有的衣物凑不出一套完整搭配",
+    "few_outfits": "和你现有的衣物只能搭出 {count, plural, other {# 套}}",
+    "many_outfits": "百搭:和你现有的衣物可搭出 {count} 套",
+    "already_own": "你已有 {count, plural, other {# 件}}相同或非常相似的单品",
+    "similar_owned": "你已有 {count, plural, other {# 件}}相似的单品",
+    "new_piece": "衣橱里还没有类似的单品",
+    "fills_gap": "填补衣橱空缺",
+    "favorite_color": "你喜欢的颜色之一:{color}",
+    "noColorType": "不会检查你的色彩季型:应用还没有这项设置。"
+  },
   "matches": {
     "title": "你拥有的相似单品",
     "same": "同一件",
@@ -43,7 +64,8 @@
   "outfits": {
     "title": "可搭配 {count} 套穿搭",
     "none": "用现有衣物无法搭出完整穿搭。",
-    "this": "这件"
+    "this": "这件",
+    "withoutShoes": "你还没有添加鞋子,所以搭配按不含鞋子计算。"
   },
   "gaps": {
     "title": "能补上的缺口",
@@ -54,5 +76,21 @@
   "yourCall": "这只是建议,决定权在你。",
   "bought": "我买了",
   "boughtToast": "已加入衣橱,已完成识别",
-  "inWardrobe": "已在衣橱中"
+  "inWardrobe": "已在衣橱中",
+  "blocked": {
+    "title": "该商店不允许应用读取页面",
+    "body": "在商店中截取商品照片(单件,尽量裁剪),然后在此以照片方式扫描。结果相同。",
+    "usePhoto": "改为扫描截图"
+  },
+  "tryOn": {
+    "button": "试穿",
+    "title": "试穿",
+    "starting": "正在开始试穿…",
+    "wornWith": "与衣橱中的这些单品一起穿(点 × 可去掉):",
+    "justThis": "只试这一件,搭配你照片中穿的衣服。",
+    "again": "用这些再试一次",
+    "earlier": "之前的试穿",
+    "open": "打开试穿",
+    "error": "无法开始试穿"
+  }
 }

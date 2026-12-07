@@ -10,7 +10,8 @@
     "addNewItem": "Add New Item",
     "description": "Common tasks to get you started",
     "getOutfitSuggestion": "Get Outfit Suggestion",
-    "title": "Quick Actions"
+    "title": "Quick Actions",
+    "askAi": "Ask AI"
   },
   "subtitle": "Here's what's happening with your wardrobe",
   "userFallback": "User",

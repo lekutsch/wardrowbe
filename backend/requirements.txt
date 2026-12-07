@@ -20,6 +20,9 @@ email-validator>=2.4.0
 # Authentication
 PyJWT[crypto]>=2.15.1
 httpx>=0.28.1
+# Fetches shop pages for "Scan before you buy" as a real browser would: bot walls (Akamai,
+# Cloudflare) refuse plain httpx by its TLS handshake.
+curl_cffi>=0.17.0
 # Older bundles trust the compromised eMudhra intermediates, and httpx verifies against certifi
 certifi>=2026.10.23
 

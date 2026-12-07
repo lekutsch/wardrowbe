@@ -7,7 +7,7 @@
   "takePhoto": "Foto aufnehmen oder auswählen",
   "photoTip": "Ein Kleidungsstück, gut beleuchtet. Sind mehrere zu sehen, wird das wichtigste gescannt.",
   "linkLabel": "Produktlink",
-  "linkTip": "Füg den Link zur Produktseite ein. Das Produktfoto des Shops wird verwendet.",
+  "linkTip": "Füg den Link zur Produktseite ein (oder den Text, den eine Shop-App teilt). Sperrt ein Shop die App aus (Bot-Schutz), mach einen Screenshot und nimm Foto.",
   "scan": "Scannen",
   "running": "Wird mit deinem Kleiderschrank verglichen…",
   "failed": "Dieser Scan hat nicht geklappt.",
@@ -23,7 +23,11 @@
     },
     "second_look": {
       "title": "Lieber nochmal überlegen",
-      "body": "Es ergibt {count, plural, =0 {kein Outfit} one {nur # Outfit} other {# Outfits}} mit deinen Sachen oder bringt wenig Neues."
+      "body": "Es gibt Punkte dagegen oder es bringt wenig Neues. Die Gründe stehen unten."
+    },
+    "skip": {
+      "title": "Lieber nicht kaufen",
+      "body": "Es gibt einen klaren Punkt dagegen. Die Gründe stehen unten."
     },
     "already_own": {
       "title": "Hast du vielleicht schon",
@@ -34,6 +38,23 @@
       "body": "Weniger als zwei Teile deines Kleiderschranks sind fertig erfasst, es gibt noch nichts zum Vergleichen."
     }
   },
+  "reasons": {
+    "pro": "Dafür spricht",
+    "con": "Dagegen spricht",
+    "avoid_color": "{color} steht auf deiner Liste der Farben, die du meidest",
+    "style_disliked": "{style} ist nicht dein Stil (Einstellungen > Stil)",
+    "style_liked": "Passt zu einem Stil, den du magst: {style}",
+    "no_occasion": "Zu schick oder zu lässig für alle Anlässe, für die du dich anziehst",
+    "no_outfits": "Mit deinen Sachen ergibt sich kein komplettes Outfit",
+    "few_outfits": "{count, plural, one {Nur # Outfit} other {Nur # Outfits}} mit deinen Sachen",
+    "many_outfits": "Passt zu vielem: {count} Outfits mit deinen Sachen",
+    "already_own": "Du hast schon {count, plural, one {etwas} other {# Teile}}, das gleich oder sehr ähnlich ist",
+    "similar_owned": "Du hast {count, plural, one {schon etwas Ähnliches} other {schon # ähnliche Teile}}",
+    "new_piece": "So etwas hast du noch nicht",
+    "fills_gap": "Füllt eine Lücke in deinem Kleiderschrank",
+    "favorite_color": "Eine deiner Lieblingsfarben: {color}",
+    "noColorType": "Dein Farbtyp wird nicht geprüft: Die App hat noch keine Farbtyp-Einstellung."
+  },
   "matches": {
     "title": "Ähnliche Teile, die du hast",
     "same": "Gleiches Teil",
@@ -43,7 +64,8 @@
   "outfits": {
     "title": "{count, plural, =0 {Outfits damit} one {# Outfit damit} other {# Outfits damit}}",
     "none": "Mit deinen Sachen ergibt sich kein komplettes Outfit.",
-    "this": "Dieses"
+    "this": "Dieses",
+    "withoutShoes": "Du hast noch keine Schuhe erfasst, deshalb zählen Outfits hier ohne Schuhe."
   },
   "gaps": {
     "title": "Lücken, die es füllt",
@@ -54,5 +76,21 @@
   "yourCall": "Das ist ein Vorschlag. Die Entscheidung liegt bei dir.",
   "bought": "Hab ich gekauft",
   "boughtToast": "Zum Kleiderschrank hinzugefügt, schon erfasst",
-  "inWardrobe": "Im Kleiderschrank"
+  "inWardrobe": "Im Kleiderschrank",
+  "blocked": {
+    "title": "Dieser Shop lässt die App die Seite nicht lesen",
+    "body": "Mach im Shop einen Screenshot vom Produktfoto (ein Teil, wenn möglich zugeschnitten) und scanne ihn hier als Foto. Das Ergebnis ist dasselbe.",
+    "usePhoto": "Stattdessen Screenshot scannen"
+  },
+  "tryOn": {
+    "button": "Anprobieren",
+    "title": "Anprobe",
+    "starting": "Anprobe wird gestartet…",
+    "wornWith": "Getragen mit diesen Teilen aus deinem Kleiderschrank (× tippen, um eins wegzulassen):",
+    "justThis": "Nur dieses Teil, zu dem, was du auf deinem Foto trägst.",
+    "again": "Mit diesen nochmal anprobieren",
+    "earlier": "Frühere Anproben",
+    "open": "Anprobe öffnen",
+    "error": "Die Anprobe konnte nicht gestartet werden"
+  }
 }

@@ -14,8 +14,10 @@ from sqlalchemy import and_, func, select
 from app.config import get_settings
 from app.database import DbSession, async_session_maker
 from app.models.item import ClothingItem
+from app.models.scan import PurchaseScan, ScanStatus
 from app.models.tryon import TryOn, TryOnCategory, TryOnProfile, TryOnStatus
 from app.models.user import User
+from app.services import scan_service
 from app.services import tryon_service as svc
 from app.services.image_service import ImageService
 from app.services.outfit_groups import get_group
@@ -60,6 +62,8 @@ class TryOnResponse(BaseModel):
     garments: list[TryOnGarment]
     skipped: list[TryOnGarment]
     outfit_id: UUID | None
+    # Set when the try-on dresses a piece scanned in "Should I buy this?".
+    scan_id: UUID | None = None
     # Whether shoes and accessories were dressed ("Include shoes and accessories"), so a retry
     # starts with the same switch setting.
     include_extras: bool
@@ -102,8 +106,10 @@ async def _to_response(db, tryon: TryOn) -> TryOnResponse:
     for g in garments + skipped:
         if g.item_id:
             g.image_url = thumbs.get(g.item_id)
-    if tryon.garment_image_path and garments:
-        garments[0].image_url = svc.signed_url(tryon.garment_image_path)
+    own = next((g for g in garments if not g.item_id), None)
+    if tryon.garment_image_path and own is not None:
+        own.image_url = svc.signed_url(tryon.garment_image_path)
+    scan_id = next((g.get("scan_id") for g in tryon.garments if g.get("scan_id")), None)
 
     return TryOnResponse(
         id=tryon.id,
@@ -114,6 +120,7 @@ async def _to_response(db, tryon: TryOn) -> TryOnResponse:
         garments=garments,
         skipped=skipped,
         outfit_id=tryon.outfit_id,
+        scan_id=scan_id,
         include_extras=svc.dressed_extras(tryon.garments),
         model=tryon.model,
         error=tryon.error,
@@ -208,13 +215,16 @@ async def create_try_on(
     item_id: UUID | None = Form(None),
     item_ids: Annotated[list[UUID] | None, Form()] = None,
     outfit_id: UUID | None = Form(None),
+    scan_id: UUID | None = Form(None),
     garment_label: str | None = Form(None, max_length=100),
     save_as_profile_photo: bool = Form(False),
     include_extras: bool = Form(False),
     person_photo: UploadFile | None = File(None),
     garment_photo: UploadFile | None = File(None),
 ) -> TryOnResponse:
-    """Starts a try-on of wardrobe pieces (item_id/item_ids), a whole outfit or an uploaded photo.
+    """Starts a try-on of wardrobe pieces (item_id/item_ids), a whole outfit, an uploaded photo,
+    or a piece scanned in "Should I buy this?" (scan_id), optionally with wardrobe pieces to wear
+    it with (item_ids).
 
     The person photo is the upload if given, otherwise the saved try-on photo. Wardrobe pieces and
     outfits go through the same selection (svc.tryable_items): shoes, socks, tights, ties and
@@ -222,7 +232,15 @@ async def create_try_on(
     the category follows from the pieces. Only an uploaded photo uses the category given.
     """
     wardrobe_ids = list(dict.fromkeys([*([item_id] if item_id else []), *(item_ids or [])]))
-    sources = sum(x for x in (bool(wardrobe_ids), outfit_id is not None, garment_photo is not None))
+    sources = sum(
+        x
+        for x in (
+            bool(wardrobe_ids) and scan_id is None,
+            outfit_id is not None,
+            garment_photo is not None,
+            scan_id is not None,
+        )
+    )
     if sources != 1:
         raise CodedHTTPException(
             status.HTTP_400_BAD_REQUEST,
@@ -245,8 +263,77 @@ async def create_try_on(
     item_ids_used: list[str] = []
     skipped_ids: list[str] = []
     garment_path: str | None = None
+    scan: PurchaseScan | None = None
+    if scan_id is not None:
+        scan = await db.scalar(
+            select(PurchaseScan).where(
+                PurchaseScan.id == scan_id, PurchaseScan.user_id == current_user.id
+            )
+        )
+        if scan is None:
+            raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "SCAN_NOT_FOUND", "Scan not found")
+        if scan.status != ScanStatus.completed or not scan.tags:
+            raise CodedHTTPException(
+                status.HTTP_409_CONFLICT, "SCAN_NOT_READY", "This scan hasn't finished"
+            )
+        scan_file = scan_service.absolute(scan.image_path)
+        if not scan_file.exists():
+            raise CodedHTTPException(
+                status.HTTP_404_NOT_FOUND, "IMAGE_NOT_FOUND", "Image not found"
+            )
 
-    if outfit_id is not None or wardrobe_ids:
+    if scan is not None:
+        items = []
+        if wardrobe_ids:
+            if len(wardrobe_ids) > svc.MAX_PICKED_ITEMS:
+                raise CodedHTTPException(
+                    status.HTTP_400_BAD_REQUEST,
+                    "TRYON_TOO_MANY_PIECES",
+                    f"Choose at most {svc.MAX_PICKED_ITEMS} pieces",
+                )
+            rows = await db.execute(
+                select(ClothingItem).where(
+                    and_(
+                        ClothingItem.id.in_(wardrobe_ids),
+                        ClothingItem.user_id == current_user.id,
+                    )
+                )
+            )
+            by_id = {i.id: i for i in rows.scalars()}
+            if len(by_id) != len(wardrobe_ids):
+                raise CodedHTTPException(
+                    status.HTTP_404_NOT_FOUND, "ITEM_NOT_FOUND", "Item not found"
+                )
+            items = [by_id[i] for i in wardrobe_ids]
+        tags = scan.tags or {}
+        # Stands in for the scanned piece in the layering rules; never saved.
+        piece = ClothingItem(
+            id=scan.id,
+            type=tags.get("type") or "top",
+            primary_color=tags.get("primary_color"),
+            name=scan.title,
+        )
+        wearable, skipped = svc.tryable_items(items, include_extras, always=[piece])
+        category = svc.category_for_items(wearable)
+        garment_path = svc.store_upload(
+            current_user.id, scan_file.read_bytes(), "scan.jpg", "garment"
+        )
+        item_ids_used = [str(i.id) for i in wearable if i is not piece]
+        skipped_ids = [str(i.id) for i in skipped]
+        garments = [
+            (
+                {
+                    "label": svc.garment_label(piece),
+                    "type": piece.type,
+                    "name": scan.title,
+                    "scan_id": str(scan.id),
+                }
+                if i is piece
+                else _garment_entry(i)
+            )
+            for i in wearable
+        ] + [{**_garment_entry(i), "skipped": True} for i in skipped]
+    elif outfit_id is not None or wardrobe_ids:
         if outfit_id is not None:
             items = await svc.load_outfit_items(db, current_user.id, outfit_id)
             if items is None:
@@ -351,11 +438,14 @@ async def list_try_ons(
         description="With outfit_id: also try-ons of the outfit's other records with the same "
         "items (its AI suggestion, lookbook copy and worn days), as the outfit list groups them",
     ),
+    scan_id: UUID | None = Query(None, description="Only try-ons of this scanned piece"),
     limit: int = Query(30, ge=1, le=MAX_PAGE),
     offset: int = Query(0, ge=0),
 ) -> TryOnList:
     await svc.expire_stale(db, current_user.id)
     where = [TryOn.user_id == current_user.id]
+    if scan_id is not None:
+        where.append(TryOn.garments.contains([{"scan_id": str(scan_id)}]))
     if outfit_id is not None:
         group = await get_group(db, current_user.id, outfit_id) if same_items else None
         if group is not None:

@@ -7,7 +7,7 @@
   "takePhoto": "拍照或選擇照片",
   "photoTip": "光線充足,只拍一件。若照片裡有多件,會掃描主要的那件。",
   "linkLabel": "商品連結",
-  "linkTip": "貼上商品頁面連結,將使用商店的商品照片。",
+  "linkTip": "貼上商品頁面連結(或購物 App 分享的文字)。如果商店封鎖了應用程式(反機器人保護),請截圖並使用「照片」。",
   "scan": "掃描",
   "running": "正在與你的衣櫥比較…",
   "failed": "這次掃描失敗。",
@@ -23,7 +23,11 @@
     },
     "second_look": {
       "title": "再考慮一下",
-      "body": "它與你的衣物只能搭出 {count} 套穿搭,或新意不多。"
+      "body": "有不利因素或新意不多。請看下方原因。"
+    },
+    "skip": {
+      "title": "最好別買",
+      "body": "有明確的不利因素。請看下方原因。"
     },
     "already_own": {
       "title": "你可能已經有了",
@@ -34,6 +38,23 @@
       "body": "已完成辨識的衣物少於兩件,暫時無法比較。"
     }
   },
+  "reasons": {
+    "pro": "有利因素",
+    "con": "不利因素",
+    "avoid_color": "{color} 在你想避開的顏色清單中",
+    "style_disliked": "{style} 不是你的風格(設定 > 風格)",
+    "style_liked": "符合你喜歡的風格:{style}",
+    "no_occasion": "對你所有的場合來說都太正式或太休閒",
+    "no_outfits": "和你現有的衣物湊不出一套完整搭配",
+    "few_outfits": "和你現有的衣物只能搭出 {count, plural, other {# 套}}",
+    "many_outfits": "百搭:和你現有的衣物可搭出 {count} 套",
+    "already_own": "你已有 {count, plural, other {# 件}}相同或非常相似的單品",
+    "similar_owned": "你已有 {count, plural, other {# 件}}相似的單品",
+    "new_piece": "衣櫥裡還沒有類似的單品",
+    "fills_gap": "填補衣櫥空缺",
+    "favorite_color": "你喜歡的顏色之一:{color}",
+    "noColorType": "不會檢查你的色彩季型:應用程式還沒有這項設定。"
+  },
   "matches": {
     "title": "你擁有的相似單品",
     "same": "同一件",
@@ -43,7 +64,8 @@
   "outfits": {
     "title": "可搭配 {count} 套穿搭",
     "none": "用現有衣物無法搭出完整穿搭。",
-    "this": "這件"
+    "this": "這件",
+    "withoutShoes": "你還沒有新增鞋子,所以搭配以不含鞋子計算。"
   },
   "gaps": {
     "title": "能補上的缺口",
@@ -54,5 +76,21 @@
   "yourCall": "這只是建議,決定權在你。",
   "bought": "我買了",
   "boughtToast": "已加入衣櫥,已完成辨識",
-  "inWardrobe": "已在衣櫥中"
+  "inWardrobe": "已在衣櫥中",
+  "blocked": {
+    "title": "此商店不允許應用程式讀取頁面",
+    "body": "在商店中擷取商品照片(單件,盡量裁切),然後在此以照片方式掃描。結果相同。",
+    "usePhoto": "改為掃描螢幕截圖"
+  },
+  "tryOn": {
+    "button": "試穿",
+    "title": "試穿",
+    "starting": "正在開始試穿…",
+    "wornWith": "與衣櫥中的這些單品一起穿(點 × 可移除):",
+    "justThis": "只試這一件,搭配你照片中穿的衣服。",
+    "again": "用這些再試一次",
+    "earlier": "先前的試穿",
+    "open": "開啟試穿",
+    "error": "無法開始試穿"
+  }
 }

@@ -10,7 +10,8 @@
     "addNewItem": "Aggiungi nuovo capo",
     "description": "Attività comuni per iniziare",
     "getOutfitSuggestion": "Ottieni suggerimento outfit",
-    "title": "Azioni rapide"
+    "title": "Azioni rapide",
+    "askAi": "Chiedi all'IA"
   },
   "subtitle": "Ecco cosa succede con il tuo guardaroba",
   "userFallback": "Utente",

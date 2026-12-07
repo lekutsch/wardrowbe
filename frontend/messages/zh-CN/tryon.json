@@ -85,6 +85,7 @@
     "skippedTag": "已跳过",
     "remove": "移除{name}",
     "onlyExtras": "你只选择了鞋子或配饰。打开“包含鞋子和配饰”即可试穿。",
-    "max": "最多选择 {max} 件。"
+    "max": "最多选择 {max} 件。",
+    "newTag": "新"
   }
 }
