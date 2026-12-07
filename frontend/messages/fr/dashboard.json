@@ -6,13 +6,6 @@
   "layout": {
     "loading": "Chargement de votre garde-robe..."
   },
-  "quickActions": {
-    "addNewItem": "Ajouter un vêtement",
-    "description": "Actions courantes pour bien démarrer",
-    "getOutfitSuggestion": "Obtenir une suggestion de tenue",
-    "title": "Actions rapides",
-    "askAi": "Demander à l'IA"
-  },
   "subtitle": "Voici les dernières nouvelles de votre garde-robe",
   "userFallback": "Utilisateur",
   "weather": {

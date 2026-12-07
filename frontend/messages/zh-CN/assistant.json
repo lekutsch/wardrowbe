@@ -22,6 +22,23 @@
     "again": "重新生成",
     "needsPhoto": "在试穿页面添加一张你自己的照片，即可获得灵感图。",
     "addPhoto": "添加我的照片",
-    "alt": "灵感图：{title}"
+    "alt": "灵感图：{title}",
+    "baseOutfit": "基于：{name}",
+    "baseOutfitUnnamed": "基于你的一套搭配",
+    "baseOwnPieces": "基于你衣橱里的单品",
+    "chooseOutfit": "选择其他搭配",
+    "backToSuggestion": "AI 的建议"
+  },
+  "widget": {
+    "description": "关于你的衣橱，尽管问你的造型师。",
+    "ownQuestion": "提我自己的问题"
+  },
+  "picker": {
+    "title": "选择搭配",
+    "description": "新单品会替换这套搭配中对应的单品。",
+    "empty": "还没有搭配。把造型保存到造型册，或在日历中记录搭配。",
+    "lookbook": "造型册",
+    "worn": "{day} 穿过",
+    "planned": "计划于 {day}"
   }
 }

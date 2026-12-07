@@ -25,6 +25,7 @@ export interface InspoNewPiece {
 export interface InspoPlan {
   title: string | null;
   base_outfit_id: string | null;
+  base_outfit_name: string | null;
   keep_items: InspoKeepItem[];
   new_pieces: InspoNewPiece[];
 }
@@ -115,5 +116,30 @@ export function useInspoConfig() {
     queryKey: queryKeys.inspoConfig,
     queryFn: () => api.get<InspoConfig>('/assistant/inspo/config'),
     enabled: status !== 'loading',
+  });
+}
+
+/** The ready-made questions on the dashboard card and the empty chat (assistant.examples.*). */
+export const ASK_EXAMPLES = ['color', 'wearMore', 'nextBuy'] as const;
+export type AskExample = (typeof ASK_EXAMPLES)[number];
+
+export interface OutfitChoice {
+  id: string;
+  name: string | null;
+  occasion: string;
+  kind: 'lookbook' | 'worn' | 'planned';
+  day: string | null;
+  items: InspoKeepItem[];
+}
+
+/** Owned outfits a new piece can be shown on ("Choose another outfit"). Loaded when asked. */
+export function useInspoOutfits(enabled: boolean) {
+  const { status } = useSession();
+  useSetTokenIfAvailable();
+  return useQuery({
+    queryKey: queryKeys.inspoOutfits,
+    queryFn: () => api.get<{ outfits: OutfitChoice[] }>('/assistant/inspo/outfits'),
+    enabled: enabled && status !== 'loading',
+    select: (data) => data.outfits,
   });
 }

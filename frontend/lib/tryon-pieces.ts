@@ -57,3 +57,29 @@ export function splitTryable<T extends TryOnPiece>(
   }
   return { wearable, skipped };
 }
+
+// Copy of backend assistant_service.replaced_roles: a new piece (Ask AI inspo picture) takes
+// the place of the owned pieces in its slot; accessories add up instead.
+const REPLACES: Record<string, string[]> = {
+  full_body: ['full_body', 'suit', 'bottom', 'base_top', 'mid_layer'],
+  suit: ['full_body', 'suit', 'bottom', 'base_top', 'mid_layer', 'outer_layer'],
+  bottom: ['bottom', 'full_body', 'suit'],
+  base_top: ['base_top', 'full_body', 'suit'],
+};
+
+/** Roles of owned pieces that new pieces of these types replace. */
+export function replacedRoles(newTypes: string[]): Set<string> {
+  const gone = new Set<string>();
+  for (const type of newTypes) {
+    const role = ITEM_ROLE[type];
+    if (!role || role === 'accessory') continue;
+    for (const r of REPLACES[role] ?? [role]) gone.add(r);
+  }
+  return gone;
+}
+
+/** The owned pieces that stay when the new pieces are put on. */
+export function keptWith<T extends TryOnPiece>(owned: T[], newTypes: string[]): T[] {
+  const gone = replacedRoles(newTypes);
+  return owned.filter((p) => !gone.has(ITEM_ROLE[p.type] ?? ''));
+}

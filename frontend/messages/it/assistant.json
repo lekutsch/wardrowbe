@@ -22,6 +22,23 @@
     "again": "Crea di nuovo",
     "needsPhoto": "Aggiungi una tua foto nella pagina Prova virtuale per ricevere immagini d'ispirazione.",
     "addPhoto": "Aggiungi la mia foto",
-    "alt": "Immagine d'ispirazione: {title}"
+    "alt": "Immagine d'ispirazione: {title}",
+    "baseOutfit": "Base: {name}",
+    "baseOutfitUnnamed": "Base: uno dei tuoi outfit",
+    "baseOwnPieces": "Base: capi del tuo guardaroba",
+    "chooseOutfit": "Scegli un altro outfit",
+    "backToSuggestion": "Proposta dell'IA"
+  },
+  "widget": {
+    "description": "Chiedi al tuo stylist tutto sul tuo guardaroba.",
+    "ownQuestion": "Fai la tua domanda"
+  },
+  "picker": {
+    "title": "Scegli un outfit",
+    "description": "Il nuovo capo sostituisce il capo corrispondente di questo outfit.",
+    "empty": "Ancora nessun outfit. Salva look nel Lookbook o registra outfit nel calendario.",
+    "lookbook": "Lookbook",
+    "worn": "Indossato il {day}",
+    "planned": "Previsto per il {day}"
   }
 }

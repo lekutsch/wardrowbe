@@ -27,7 +27,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.models.item import ClothingItem, ItemStatus
-from app.models.outfit import Outfit, UserFeedback
+from app.models.outfit import Outfit, OutfitItem, UserFeedback
 from app.models.plan import OutfitPlan
 from app.models.preference import UserPreference
 from app.models.tryon import TryOnProfile
@@ -58,6 +58,7 @@ MAX_DISLIKED = 15
 MAX_NEW_PIECES = 3
 MAX_DESCRIPTION_CHARS = 200
 JOB_TTL_SECONDS = 15 * 60
+MAX_CHOICES = 80
 
 LANGUAGES = {
     "de": "German",
@@ -115,6 +116,11 @@ def _item_line(num: int, item: ClothingItem) -> str:
 def _outfit_refs(outfit: Outfit, numbers: dict[UUID, int]) -> str:
     refs = [f"[{numbers[oi.item_id]}]" for oi in outfit.items if oi.item_id in numbers]
     return " ".join(refs)
+
+
+def _outfit_name(outfit: Outfit) -> str | None:
+    raw = outfit.ai_raw_response if isinstance(outfit.ai_raw_response, dict) else {}
+    return outfit.name or raw.get("headline") or None
 
 
 def _outfit_title(outfit: Outfit) -> str:
@@ -379,6 +385,7 @@ def _resolve_inspo(raw, context: ChatContext) -> dict | None:
     return {
         "title": str(raw.get("title") or "").strip()[:120] or None,
         "base_outfit_id": str(base.id) if base else None,
+        "base_outfit_name": _outfit_name(base) if base else None,
         "keep_items": [
             {"id": str(i.id), "type": i.type, "name": i.name, "thumbnail_url": _thumb(i)}
             for i in keep[: tryon.MAX_GARMENTS]
@@ -462,6 +469,26 @@ async def answer(db: AsyncSession, user_id: UUID, message: str, history: list[di
 # --------------------------------------------------------------------------- inspo pictures
 
 
+# A new piece takes the place of the owned pieces in its slot: a new jacket replaces the
+# outfit's jacket, a new dress its top and bottom. Accessories add up instead.
+# Mirrored in frontend/lib/tryon-pieces.ts (replacedRoles).
+_REPLACES = {
+    "full_body": {"full_body", "suit", "bottom", "base_top", "mid_layer"},
+    "suit": {"full_body", "suit", "bottom", "base_top", "mid_layer", "outer_layer"},
+    "bottom": {"bottom", "full_body", "suit"},
+    "base_top": {"base_top", "full_body", "suit"},
+}
+_ADDS_UP = {"accessory"}
+
+
+def replaced_roles(new_roles) -> set[str]:
+    gone: set[str] = set()
+    for role in new_roles:
+        if role and role not in _ADDS_UP:
+            gone |= _REPLACES.get(role, {role})
+    return gone
+
+
 def _dressable(role: str | None, include_extras: bool) -> bool:
     return role in tryon.ROLE_LAYER_ORDER or (include_extras and role in tryon.EXTRA_ROLES)
 
@@ -498,9 +525,8 @@ async def plan_inspo(
     room = tryon.MAX_GARMENTS - len(dressed_new)
     wearable, _ = tryon.tryable_items(owned, include_extras)
     # A swapped-in piece replaces the owned piece in the same slot (one jacket, not two).
-    new_roles = {ITEM_ROLE.get(p["type"]) for p in dressed_new}
-    single = {"outer_layer", "bottom", "full_body", "suit", "footwear"}
-    wearable = [i for i in wearable if ITEM_ROLE.get(i.type) not in single & new_roles]
+    gone = replaced_roles(ITEM_ROLE.get(p["type"]) for p in dressed_new)
+    wearable = [i for i in wearable if ITEM_ROLE.get(i.type) not in gone]
     wearable = wearable[:room]
 
     images = ImageService()
@@ -607,3 +633,76 @@ async def profile_photo(db: AsyncSession, user_id: UUID):
         return None
     path = tryon.absolute(profile.photo_path)
     return path if path.exists() else None
+
+
+# --------------------------------------------------------------------------- outfit choices
+
+
+async def outfit_choices(db: AsyncSession, user: User) -> list[dict]:
+    """Outfits the user can put the new piece on instead of the AI's pick: saved looks, worn
+    days and planned days, newest first, each set of pieces once."""
+    today = get_user_today(user)
+    seen: set[frozenset] = set()
+    choices: list[dict] = []
+
+    def add(outfit: Outfit, kind: str, day=None) -> None:
+        items = [
+            oi.item
+            for oi in sorted(outfit.items, key=lambda x: x.position)
+            if oi.item and not oi.item.is_archived and oi.item.status == ItemStatus.ready
+        ]
+        key = frozenset(i.id for i in items)
+        if not items or key in seen or len(choices) >= MAX_CHOICES:
+            return
+        seen.add(key)
+        choices.append(
+            {
+                "id": str(outfit.id),
+                "name": _outfit_name(outfit),
+                "occasion": outfit.occasion,
+                "kind": kind,
+                "day": day.isoformat() if day else None,
+                "items": [
+                    {"id": str(i.id), "type": i.type, "name": i.name, "thumbnail_url": _thumb(i)}
+                    for i in items
+                ],
+            }
+        )
+
+    item_options = selectinload(Outfit.items).selectinload(OutfitItem.item)
+    planned = await db.execute(
+        select(OutfitPlan)
+        .where(OutfitPlan.user_id == user.id, OutfitPlan.day >= today)
+        .options(selectinload(OutfitPlan.outfit).options(item_options))
+        .order_by(OutfitPlan.day)
+        .limit(MAX_PLANNED)
+    )
+    lookbook = await db.execute(
+        select(Outfit)
+        .where(Outfit.user_id == user.id, Outfit.scheduled_for.is_(None), ~disliked_clause())
+        .options(item_options)
+        .order_by(Outfit.created_at.desc())
+        .limit(MAX_LOOKBOOK)
+    )
+    for outfit in lookbook.scalars():
+        add(outfit, "lookbook")
+    worn = await db.execute(
+        select(Outfit)
+        .join(UserFeedback, UserFeedback.outfit_id == Outfit.id)
+        .where(
+            Outfit.user_id == user.id,
+            Outfit.scheduled_for.is_not(None),
+            Outfit.scheduled_for <= today,
+            Outfit.scheduled_for >= today - timedelta(days=WORN_DAYS_BACK),
+            UserFeedback.worn_at.is_not(None),
+            UserFeedback.actually_worn.is_not(False),
+        )
+        .options(item_options)
+        .order_by(Outfit.scheduled_for.desc())
+        .limit(MAX_WORN_DAYS)
+    )
+    for outfit in worn.scalars():
+        add(outfit, "worn", outfit.scheduled_for)
+    for plan in planned.scalars():
+        add(plan.outfit, "planned", plan.day)
+    return choices

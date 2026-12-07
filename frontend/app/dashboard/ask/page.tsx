@@ -1,26 +1,48 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, ImagePlus, Loader2, MessageCircle, RotateCcw, Send } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useRouter, useSearchParams } from 'next/navigation';
+import {
+  ArrowLeft,
+  Check,
+  ImagePlus,
+  Loader2,
+  MessageCircle,
+  Replace,
+  RotateCcw,
+  Send,
+} from 'lucide-react';
+import { useFormatter, useTranslations } from 'next-intl';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { TryOnPieces } from '@/components/tryon/try-on-pieces';
 import { useDescribeError } from '@/lib/errors';
 import {
+  ASK_EXAMPLES,
   askAssistant,
   createInspo,
+  type AskExample,
   type ChatTurn,
   type InspoPlan,
+  type OutfitChoice,
   useInspoConfig,
+  useInspoOutfits,
 } from '@/lib/hooks/use-assistant';
+import { useOccasionLabel } from '@/lib/hooks/use-translated-constants';
 import { queryKeys } from '@/lib/hooks/query-keys';
-import { splitTryable, type TryOnPiece } from '@/lib/tryon-pieces';
-import { cn } from '@/lib/utils';
+import { keptWith, splitTryable, type TryOnPiece } from '@/lib/tryon-pieces';
+import { cn, parseDateString } from '@/lib/utils';
 
 interface InspoState {
   includeExtras: boolean;
@@ -34,14 +56,31 @@ interface Message {
   role: 'user' | 'assistant';
   content: string;
   inspo?: InspoPlan | null;
+  /** The AI's own plan, kept so the user can go back to it after choosing another outfit. */
+  suggested?: InspoPlan | null;
   picture?: InspoState;
 }
 
-const EXAMPLES = ['color', 'wearMore', 'nextBuy'] as const;
+/** The plan with another owned outfit as the base: its pieces, minus the ones the new pieces
+ * replace (the server applies the same rule). */
+function onOutfit(plan: InspoPlan, outfit: OutfitChoice): InspoPlan {
+  return {
+    ...plan,
+    base_outfit_id: outfit.id,
+    base_outfit_name: outfit.name,
+    keep_items: keptWith(
+      outfit.items,
+      plan.new_pieces.map((p) => p.type)
+    ),
+  };
+}
 
 function piecesOf(plan: InspoPlan): TryOnPiece[] {
   return [
-    ...plan.keep_items.map((i) => ({
+    ...keptWith(
+      plan.keep_items,
+      plan.new_pieces.map((p) => p.type)
+    ).map((i) => ({
       id: i.id,
       type: i.type,
       name: i.name,
@@ -78,6 +117,14 @@ function history(messages: Message[]): ChatTurn[] {
  * and the pictures are gone when the page is left.
  */
 export default function AskAiPage() {
+  return (
+    <Suspense fallback={null}>
+      <AskAi />
+    </Suspense>
+  );
+}
+
+function AskAi() {
   const t = useTranslations('assistant');
   const describeError = useDescribeError();
   const { data: inspoConfig } = useInspoConfig();
@@ -140,6 +187,7 @@ export default function AskAiPage() {
           role: 'assistant',
           content: reply.answer,
           inspo: reply.inspo,
+          suggested: reply.inspo,
           picture: reply.inspo ? { includeExtras: false, status: 'idle' } : undefined,
         };
         setMessages([...earlier, asked, answer]);
@@ -158,6 +206,34 @@ export default function AskAiPage() {
     },
     [describeError, inspoConfig?.has_photo, makePicture, t, thinking]
   );
+
+  // A question picked on the dashboard card (?ask=color) is asked once, then the address is
+  // cleaned so a reload doesn't ask again.
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const askedFromLink = useRef(false);
+  useEffect(() => {
+    const key = searchParams.get('ask') as AskExample | null;
+    if (askedFromLink.current || !key || !ASK_EXAMPLES.includes(key)) return;
+    // Deferred, so React's dev double mount (which aborts the first mount's requests) can't
+    // swallow the question.
+    const timer = setTimeout(() => {
+      askedFromLink.current = true;
+      router.replace('/dashboard/ask');
+      void send(t(`examples.${key}`), []);
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [router, searchParams, send, t]);
+
+  const setPlan = useCallback((id: number, plan: InspoPlan) => {
+    setMessages((all) =>
+      all.map((m) =>
+        m.id === id && m.picture
+          ? { ...m, inspo: plan, picture: { ...m.picture, status: 'idle', image: undefined } }
+          : m
+      )
+    );
+  }, []);
 
   const submit = (e?: React.FormEvent) => {
     e?.preventDefault();
@@ -202,7 +278,7 @@ export default function AskAiPage() {
       {messages.length === 0 && !thinking && (
         <div className="space-y-2" data-testid="ask-examples">
           <p className="text-sm font-medium">{t('examples.title')}</p>
-          {EXAMPLES.map((key) => (
+          {ASK_EXAMPLES.map((key) => (
             <button
               key={key}
               type="button"
@@ -233,6 +309,8 @@ export default function AskAiPage() {
               {m.inspo && m.picture && inspoConfig?.enabled && (
                 <InspoCard
                   plan={m.inspo}
+                  suggested={m.suggested ?? null}
+                  onPlanChange={(plan) => setPlan(m.id, plan)}
                   state={m.picture}
                   hasPhoto={!!inspoConfig.has_photo}
                   onIncludeExtras={(next) => updatePicture(m.id, { includeExtras: next })}
@@ -293,19 +371,25 @@ export default function AskAiPage() {
 
 function InspoCard({
   plan,
+  suggested,
+  onPlanChange,
   state,
   hasPhoto,
   onIncludeExtras,
   onCreate,
 }: {
   plan: InspoPlan;
+  suggested: InspoPlan | null;
+  onPlanChange: (plan: InspoPlan) => void;
   state: InspoState;
   hasPhoto: boolean;
   onIncludeExtras: (next: boolean) => void;
   onCreate: () => void;
 }) {
   const t = useTranslations('assistant');
+  const [choosing, setChoosing] = useState(false);
   const pieces = piecesOf(plan);
+  const ownChoice = suggested && plan.base_outfit_id !== suggested.base_outfit_id;
   const newDressed = splitTryable(
     pieces.filter((p) => p.isNew),
     state.includeExtras
@@ -325,7 +409,42 @@ function InspoCard({
               {t('inspo.newPiece', { description: p.description })}
             </li>
           ))}
+          <li className="break-words" data-testid="inspo-base">
+            {plan.base_outfit_name
+              ? t('inspo.baseOutfit', { name: plan.base_outfit_name })
+              : plan.base_outfit_id
+                ? t('inspo.baseOutfitUnnamed')
+                : t('inspo.baseOwnPieces')}
+          </li>
         </ul>
+        {state.status !== 'running' && (
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setChoosing(true)}
+              data-testid="inspo-choose-outfit"
+            >
+              <Replace className="mr-1 h-4 w-4" />
+              {t('inspo.chooseOutfit')}
+            </Button>
+            {ownChoice && suggested && (
+              <Button variant="ghost" size="sm" onClick={() => onPlanChange(suggested)}>
+                <RotateCcw className="mr-1 h-4 w-4" />
+                {t('inspo.backToSuggestion')}
+              </Button>
+            )}
+          </div>
+        )}
+        <OutfitPicker
+          open={choosing}
+          onOpenChange={setChoosing}
+          current={plan.base_outfit_id}
+          onPick={(outfit) => {
+            onPlanChange(onOutfit(plan, outfit));
+            setChoosing(false);
+          }}
+        />
         {state.status === 'done' && state.image ? (
           <div className="space-y-2">
             {/* eslint-disable-next-line @next/next/no-img-element -- in-memory data URL */}
@@ -381,5 +500,82 @@ function InspoCard({
         )}
       </CardContent>
     </Card>
+  );
+}
+
+function OutfitPicker({
+  open,
+  onOpenChange,
+  current,
+  onPick,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  current: string | null;
+  onPick: (outfit: OutfitChoice) => void;
+}) {
+  const t = useTranslations('assistant');
+  const occasionLabel = useOccasionLabel();
+  const format = useFormatter();
+  const dayLabel = (day: string | null) =>
+    day ? format.dateTime(parseDateString(day), { weekday: 'short', day: 'numeric', month: 'short' }) : '';
+  const { data: outfits, isLoading, isError } = useInspoOutfits(open);
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-dialog overflow-y-auto sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>{t('picker.title')}</DialogTitle>
+          <DialogDescription>{t('picker.description')}</DialogDescription>
+        </DialogHeader>
+        {isLoading && <Loader2 className="mx-auto h-5 w-5 animate-spin text-muted-foreground" />}
+        {isError && <p className="text-sm text-destructive">{t('error')}</p>}
+        {outfits && outfits.length === 0 && (
+          <p className="text-sm text-muted-foreground">{t('picker.empty')}</p>
+        )}
+        <div className="space-y-2" data-testid="inspo-outfit-list">
+          {outfits?.map((outfit) => (
+            <button
+              key={outfit.id}
+              type="button"
+              onClick={() => onPick(outfit)}
+              className={cn(
+                'w-full space-y-2 rounded-lg border p-2 text-left hover:bg-accent',
+                outfit.id === current && 'border-primary'
+              )}
+            >
+              <span className="flex items-start justify-between gap-2 text-sm">
+                <span className="min-w-0 break-words font-medium">
+                  {outfit.name ?? occasionLabel(outfit.occasion)}
+                </span>
+                {outfit.id === current && <Check className="h-4 w-4 shrink-0 text-primary" />}
+              </span>
+              <span className="block text-xs text-muted-foreground">
+                {outfit.kind === 'lookbook'
+                  ? t('picker.lookbook')
+                  : t(`picker.${outfit.kind}`, { day: dayLabel(outfit.day) })}
+              </span>
+              <span className="flex flex-wrap gap-1">
+                {outfit.items.slice(0, 8).map((item) => (
+                  <span
+                    key={item.id}
+                    className="h-12 w-12 overflow-hidden rounded-md border bg-muted"
+                  >
+                    {item.thumbnail_url && (
+                      // eslint-disable-next-line @next/next/no-img-element -- signed private URL
+                      <img
+                        src={item.thumbnail_url}
+                        alt={item.name ?? item.type}
+                        className="h-full w-full object-cover"
+                      />
+                    )}
+                  </span>
+                ))}
+              </span>
+            </button>
+          ))}
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }

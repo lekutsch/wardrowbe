@@ -7,8 +7,6 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   Shirt,
-  Sparkles,
-  Plus,
   TrendingUp,
   Calendar,
   Lightbulb,
@@ -25,6 +23,7 @@ import { formatDateKey, parseDateString } from '@/lib/utils';
 import { useUserToday } from '@/lib/hooks/use-user';
 import { useDashboardDayShift } from '@/lib/hooks/use-dashboard-days';
 import { useAiUiEnabled } from '@/lib/hooks/use-features';
+import { ASK_EXAMPLES } from '@/lib/hooks/use-assistant';
 
 const DAY_TITLES = ['dashboard.today', 'dashboard.tomorrow', 'dashboard.dayAfter'] as const;
 
@@ -178,39 +177,39 @@ function InsightsCard() {
   );
 }
 
-function QuickActionsCard() {
-  const t = useTranslations('dashboard');
+/** Ask AI (Michael, 2026-12-07): replaces the Quick Actions card. Each question opens the chat
+ * and asks it right away; "Own question" opens the empty chat. */
+function AskAiCard() {
+  const t = useTranslations('assistant');
   const aiUiEnabled = useAiUiEnabled();
+  if (!aiUiEnabled) return null;
 
   return (
-    <Card>
+    <Card data-testid="ask-ai-card">
       <CardHeader>
-        <CardTitle>{t('quickActions.title')}</CardTitle>
-        <CardDescription>{t('quickActions.description')}</CardDescription>
+        <CardTitle className="flex items-center gap-2">
+          <MessageCircle className="h-5 w-5" />
+          {t('title')}
+        </CardTitle>
+        <CardDescription>{t('widget.description')}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-2">
-        <Button asChild className="w-full justify-start">
-          <Link href="/dashboard/wardrobe">
-            <Plus className="mr-2 h-4 w-4" />
-            {t('quickActions.addNewItem')}
+        {ASK_EXAMPLES.map((key) => (
+          <Link
+            key={key}
+            href={`/dashboard/ask?ask=${key}`}
+            className="block rounded-lg border bg-card px-3 py-2 text-left text-sm hover:bg-accent"
+            data-testid={`ask-ai-${key}`}
+          >
+            {t(`examples.${key}`)}
+          </Link>
+        ))}
+        <Button asChild variant="outline" className="w-full justify-start">
+          <Link href="/dashboard/ask">
+            <MessageCircle className="mr-2 h-4 w-4" />
+            {t('widget.ownQuestion')}
           </Link>
         </Button>
-        {aiUiEnabled && (
-          <Button asChild variant="outline" className="w-full justify-start">
-            <Link href="/dashboard/suggest">
-              <Sparkles className="mr-2 h-4 w-4" />
-              {t('quickActions.getOutfitSuggestion')}
-            </Link>
-          </Button>
-        )}
-        {aiUiEnabled && (
-          <Button asChild variant="outline" className="w-full justify-start">
-            <Link href="/dashboard/ask" data-testid="quick-action-ask-ai">
-              <MessageCircle className="mr-2 h-4 w-4" />
-              {t('quickActions.askAi')}
-            </Link>
-          </Button>
-        )}
       </CardContent>
     </Card>
   );
@@ -244,7 +243,7 @@ export default function DashboardPage() {
           from the Lookbook, in the studio or from a calendar day. */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <WeeklySummaryCard />
-        <QuickActionsCard />
+        <AskAiCard />
       </div>
 
       <InsightsCard />

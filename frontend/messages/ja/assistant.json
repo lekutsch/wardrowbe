@@ -22,6 +22,23 @@
     "again": "もう一度作成",
     "needsPhoto": "インスピレーション画像を作るには、試着ページで自分の写真を追加してください。",
     "addPhoto": "自分の写真を追加",
-    "alt": "インスピレーション画像：{title}"
+    "alt": "インスピレーション画像：{title}",
+    "baseOutfit": "ベース：{name}",
+    "baseOutfitUnnamed": "ベース：あなたのコーデ",
+    "baseOwnPieces": "ベース：ワードローブのアイテム",
+    "chooseOutfit": "別のコーデを選ぶ",
+    "backToSuggestion": "AIの提案"
+  },
+  "widget": {
+    "description": "ワードローブのことなら何でもスタイリストに聞いてください。",
+    "ownQuestion": "自分で質問する"
+  },
+  "picker": {
+    "title": "コーデを選ぶ",
+    "description": "新しいアイテムが、このコーデの同じ位置のアイテムと入れ替わります。",
+    "empty": "まだコーデがありません。ルックブックに保存するか、カレンダーに記録してください。",
+    "lookbook": "ルックブック",
+    "worn": "{day}に着用",
+    "planned": "{day}に予定"
   }
 }

@@ -6,13 +6,6 @@
   "layout": {
     "loading": "옷장을 불러오는 중..."
   },
-  "quickActions": {
-    "addNewItem": "새 아이템 추가",
-    "description": "시작하기 위한 자주 쓰는 기능",
-    "getOutfitSuggestion": "코디 추천받기",
-    "title": "빠른 작업",
-    "askAi": "AI에게 묻기"
-  },
   "subtitle": "옷장 현황을 확인해 보세요",
   "userFallback": "사용자",
   "weather": {
