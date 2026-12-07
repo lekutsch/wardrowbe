@@ -85,6 +85,7 @@
     "skippedTag": "Übersprungen",
     "remove": "{name} entfernen",
     "onlyExtras": "Du hast nur Schuhe oder Accessoires gewählt. Schalte „Schuhe und Accessoires einbeziehen“ ein, um sie anzuprobieren.",
-    "max": "Wähle höchstens {max} Teile."
+    "max": "Wähle höchstens {max} Teile.",
+    "newTag": "Neu"
   }
 }

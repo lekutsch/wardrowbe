@@ -85,6 +85,7 @@
     "skippedTag": "Escluso",
     "remove": "Rimuovi {name}",
     "onlyExtras": "Hai scelto solo scarpe o accessori. Attiva «Includi scarpe e accessori» per provarli.",
-    "max": "Scegli al massimo {max} capi."
+    "max": "Scegli al massimo {max} capi.",
+    "newTag": "Nuovo"
   }
 }

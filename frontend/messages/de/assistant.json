@@ -1,0 +1,28 @@
+{
+  "back": "Übersicht",
+  "title": "KI fragen",
+  "subtitle": "Frag alles zu deinem Kleiderschrank und deinem Stil. Der Chat wird nicht gespeichert: Er ist weg, sobald du die Seite verlässt.",
+  "newChat": "Neuer Chat",
+  "placeholder": "Stell eine Frage…",
+  "send": "Senden",
+  "thinking": "Denke nach… das kann bis zu einer Minute dauern.",
+  "error": "Das hat nicht geklappt. Bitte versuch es noch einmal.",
+  "examples": {
+    "title": "Zum Beispiel",
+    "color": "Welche Farbe kommt bei mir zu kurz, würde meine Looks aufpeppen und passt zu meinem Farbtyp?",
+    "wearMore": "Welche Teile sollte ich öfter tragen, und womit?",
+    "nextBuy": "Welches Teil wäre der sinnvollste nächste Kauf?"
+  },
+  "inspo": {
+    "title": "Inspo-Bild",
+    "newPiece": "Neu: {description}",
+    "create": "Inspo-Bild erstellen",
+    "creating": "Dein Inspo-Bild wird erstellt… das kann ein, zwei Minuten dauern.",
+    "notSaved": "Wird nirgends gespeichert. Halte das Bild gedrückt, um es in deinen Fotos zu sichern.",
+    "again": "Neu erstellen",
+    "needsPhoto": "Füg auf der Anprobe-Seite ein Foto von dir hinzu, um Inspo-Bilder zu bekommen.",
+    "addPhoto": "Mein Foto hinzufügen",
+    "used": "{used} von {limit} Anproben heute genutzt",
+    "alt": "Inspo-Bild: {title}"
+  }
+}

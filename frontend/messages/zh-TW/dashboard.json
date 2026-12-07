@@ -10,7 +10,8 @@
     "addNewItem": "新增單品",
     "description": "常用功能",
     "getOutfitSuggestion": "取得穿搭建議",
-    "title": "快速操作"
+    "title": "快速操作",
+    "askAi": "問 AI"
   },
   "subtitle": "以下是你衣櫥的最新動態",
   "userFallback": "使用者",

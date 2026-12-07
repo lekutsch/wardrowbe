@@ -13,6 +13,7 @@ import {
   Calendar,
   Lightbulb,
   ChevronRight,
+  MessageCircle,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useAnalytics } from '@/lib/hooks/use-analytics';
@@ -196,6 +197,14 @@ function QuickActionsCard() {
             <Link href="/dashboard/suggest">
               <Sparkles className="mr-2 h-4 w-4" />
               {t('quickActions.getOutfitSuggestion')}
+            </Link>
+          </Button>
+        )}
+        {aiUiEnabled && (
+          <Button asChild variant="outline" className="w-full justify-start">
+            <Link href="/dashboard/ask" data-testid="quick-action-ask-ai">
+              <MessageCircle className="mr-2 h-4 w-4" />
+              {t('quickActions.askAi')}
             </Link>
           </Button>
         )}

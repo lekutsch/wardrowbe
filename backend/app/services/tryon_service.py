@@ -106,7 +106,9 @@ class TryOnGenerationError(Coded, RuntimeError):
 
 @dataclass
 class GarmentInput:
-    path: Path
+    # None for a piece the user doesn't own yet (an "Ask AI" inspo picture): the image model
+    # draws it from the label alone.
+    path: Path | None
     label: str
     role: str | None = None
 
@@ -253,7 +255,11 @@ def dressed_extras(garments: list[dict]) -> bool:
 
 
 def category_for_items(items: list[ClothingItem]) -> TryOnCategory:
-    roles = {ITEM_ROLE.get(i.type) for i in items} - EXTRA_ROLES
+    return category_for_roles(ITEM_ROLE.get(i.type) for i in items)
+
+
+def category_for_roles(item_roles) -> TryOnCategory:
+    roles = set(item_roles) - EXTRA_ROLES
     if not roles:
         # Only shoes and accessories: they can sit anywhere on the body.
         return TryOnCategory.full_body
@@ -439,15 +445,60 @@ async def _image_from_response(client: httpx.AsyncClient, body: dict) -> bytes:
     raise TryOnGenerationError("The image model returned no image")
 
 
+def build_inspo_prompt(category: str, garments: list[GarmentInput]) -> str:
+    """Dresses the person in owned pieces (with photos) plus new pieces described in words.
+
+    Only pieces with a photo are numbered as images, in the order generate_image sends them.
+    """
+    region = CATEGORY_REGION.get(TryOnCategory(category), "clothing")
+    lines = []
+    image_number = 2
+    for g in garments:
+        if g.path is not None:
+            lines.append(f"- {g.label}: exactly the garment in image {image_number}")
+            image_number += 1
+        else:
+            lines.append(
+                f"- {g.label}: a NEW piece with no photo; design it from this description so it "
+                "looks like a real, well-made product"
+            )
+    extras = any(g.role in EXTRA_ROLES for g in garments)
+    extra_rule = (
+        "Put shoes on the feet and each accessory where it is normally worn or carried. If a "
+        "piece would be outside the frame, leave it out rather than change the framing. "
+        if extras
+        else ""
+    )
+    return (
+        "Fashion inspiration picture. Image 1 is a photo of a real person. "
+        "Create a photorealistic photo of exactly this person wearing this complete outfit, "
+        "layered from inside to outside:\n"
+        + "\n".join(lines)
+        + f"\nReplace their {region} with this outfit; keep any other clothing they wear "
+        "unchanged. "
+        f"{extra_rule}"
+        "Keep the same face, identity, skin tone, hair, body shape, pose, hands, background, "
+        "lighting, camera angle and framing as image 1. "
+        "Reproduce each photographed garment faithfully: its exact colour, pattern, fabric, "
+        "texture, cut, length, buttons, zips, prints and logos. Fit everything naturally to the "
+        "body with realistic folds and shadows. Do not add other people, text, borders or "
+        "watermarks."
+    )
+
+
 async def generate_image(
-    person: Path, garments: list[GarmentInput], category: str
+    person: Path, garments: list[GarmentInput], category: str, prompt: str | None = None
 ) -> tuple[bytes, str]:
-    """Calls the configured image models in order and returns (JPEG bytes, model id)."""
+    """Calls the configured image models in order and returns (JPEG bytes, model id).
+
+    Garments without a photo (path None) are left out of the image references; pass a prompt
+    that describes them (build_inspo_prompt).
+    """
     settings = get_settings()
     with Image.open(person) as image:
         aspect = aspect_ratio_for(*image.size)
     payload_base = {
-        "prompt": build_prompt(category, garments),
+        "prompt": prompt or build_prompt(category, garments),
         "n": 1,
         "aspect_ratio": aspect,
         "input_references": [
@@ -455,6 +506,7 @@ async def generate_image(
             *(
                 {"type": "image_url", "image_url": {"url": _data_url(g.path, GARMENT_MAX_SIDE)}}
                 for g in garments
+                if g.path is not None
             ),
         ],
     }

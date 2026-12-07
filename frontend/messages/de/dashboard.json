@@ -10,7 +10,8 @@
     "addNewItem": "Neues Stück hinzufügen",
     "description": "Häufige Aktionen für den Einstieg",
     "getOutfitSuggestion": "Outfit-Vorschlag erhalten",
-    "title": "Schnellzugriff"
+    "title": "Schnellzugriff",
+    "askAi": "KI fragen"
   },
   "subtitle": "Hier siehst du, was in deinem Kleiderschrank passiert",
   "userFallback": "Benutzer",

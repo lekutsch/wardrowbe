@@ -1,6 +1,6 @@
 'use client';
 
-import { X } from 'lucide-react';
+import { Sparkles, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { Switch } from '@/components/ui/switch';
@@ -54,6 +54,12 @@ export function TryOnPieces({
                       isSkipped && 'opacity-40 grayscale'
                     )}
                   />
+                )}
+                {piece.isNew && !piece.thumbnail_url && (
+                  <span className="flex h-full w-full flex-col items-center justify-center gap-0.5 bg-primary/10 text-primary">
+                    <Sparkles className="h-4 w-4" aria-hidden="true" />
+                    <span className="text-[10px] font-medium leading-3">{t('pieces.newTag')}</span>
+                  </span>
                 )}
                 {isSkipped && (
                   <span className="absolute inset-x-0 bottom-0 bg-background/80 text-center text-[10px] leading-4">

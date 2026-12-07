@@ -10,7 +10,8 @@
     "addNewItem": "Ajouter un vêtement",
     "description": "Actions courantes pour bien démarrer",
     "getOutfitSuggestion": "Obtenir une suggestion de tenue",
-    "title": "Actions rapides"
+    "title": "Actions rapides",
+    "askAi": "Demander à l'IA"
   },
   "subtitle": "Voici les dernières nouvelles de votre garde-robe",
   "userFallback": "Utilisateur",
