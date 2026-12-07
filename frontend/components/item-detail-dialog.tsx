@@ -275,7 +275,7 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
       data.ai_description = editForm.ai_description.trim();
     }
     if (editForm.favorite !== before.favorite) data.favorite = editForm.favorite;
-    // Empty means 0; the count, the gold card and the Complimented filter follow it.
+    // Empty means 0; the count, the foil card and the Complimented filter follow it.
     const compliments = complimentCount(editForm.complimented_count);
     if (compliments !== complimentCount(before.complimented_count)) {
       data.complimented_count = compliments;

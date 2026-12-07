@@ -181,25 +181,53 @@ html {
   touch-action: manipulation;
 }
 
-/* Complimented pieces in the wardrobe grid: a "legendary card" (Michael, 2026-12-07).
-   gold-foil is the frame around the photo: layered gold with a light sweep across it.
-   gold-card gives the whole card a warm gold edge and glow; gold-badge is the count chip. */
-.gold-foil {
+/* Complimented pieces in the wardrobe grid (Michael, 2026-12-07). The foil climbs with the
+   compliments (lib/compliment-tier.ts): 1+ bronze, 3+ silver, 5+ gold, 10+ legendary diamond.
+   foil is the frame around the photo: layered metal with a light sweep across it.
+   foil-card gives the whole card an edge and glow in that metal; foil-badge is the count chip.
+   Each tier only sets the colours below; the legendary one also shimmers through its hues. */
+.tier-bronze {
+  --foil: linear-gradient(135deg, #6b3a1a 0%, #e0a370 18%, #a0582a 32%, #f6c99d 48%, #8c4a1f 62%, #d99560 78%, #6b3a1a 100%);
+  --foil-edge: #b06a35;
+  --foil-glow: rgba(176, 106, 53, 0.5);
+  --foil-badge: linear-gradient(135deg, #f0bb8a, #a0582a 55%, #e0a370);
+  --foil-badge-text: #2e1606;
+}
+.tier-silver {
+  --foil: linear-gradient(135deg, #6e737a 0%, #eef1f4 18%, #a9afb7 32%, #ffffff 48%, #8b9199 62%, #d9dde2 78%, #6e737a 100%);
+  --foil-edge: #a9afb7;
+  --foil-glow: rgba(150, 158, 168, 0.55);
+  --foil-badge: linear-gradient(135deg, #f4f6f8, #9aa1a9 55%, #dfe3e7);
+  --foil-badge-text: #1f2328;
+}
+.tier-gold {
+  --foil: linear-gradient(135deg, #8a6a1f 0%, #f7e08a 18%, #c9971c 32%, #fff3b0 48%, #b8860b 62%, #f5d76e 78%, #8a6a1f 100%);
+  --foil-edge: #d4a72c;
+  --foil-glow: rgba(212, 167, 44, 0.55);
+  --foil-badge: linear-gradient(135deg, #f7e08a, #c9971c 55%, #f5d76e);
+  --foil-badge-text: #3b2a05;
+}
+.tier-legendary {
+  /* Diamond: prismatic facets (the repeating cuts) over an iridescent shimmer. */
+  --foil:
+    repeating-linear-gradient(60deg, rgba(255, 255, 255, 0.45) 0 2px, transparent 2px 9px),
+    repeating-linear-gradient(-60deg, rgba(255, 255, 255, 0.35) 0 2px, transparent 2px 9px),
+    linear-gradient(135deg, #6fc8ff 0%, #ffffff 10%, #b48cff 22%, #ffffff 32%, #5fe0ff 44%, #ff9fd8 56%, #ffffff 66%, #7dffd8 78%, #a58bff 90%, #6fc8ff 100%);
+  --foil-edge: #7fcfff;
+  --foil-glow: rgba(120, 190, 255, 0.85);
+  --foil-badge: linear-gradient(135deg, #ffffff, #9fdcff 30%, #e2b8ff 60%, #ffc6ea 85%, #ffffff);
+  --foil-badge-text: #102a43;
+}
+.foil {
   position: relative;
   overflow: hidden;
-  background:
-    linear-gradient(
-      135deg,
-      #8a6a1f 0%,
-      #f7e08a 18%,
-      #c9971c 32%,
-      #fff3b0 48%,
-      #b8860b 62%,
-      #f5d76e 78%,
-      #8a6a1f 100%
-    );
+  background: var(--foil);
 }
-.gold-foil::after {
+.tier-legendary.foil {
+  background-size: 100% 100%, 100% 100%, 300% 300%;
+  animation: diamond-shimmer 6s ease-in-out infinite;
+}
+.foil::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -212,8 +240,8 @@ html {
     transparent 61%
   );
   background-size: 250% 100%;
-  animation: gold-sweep 4s ease-in-out infinite;
-  /* The sweep only lights the gold frame, never the photo. */
+  animation: foil-sweep 4s ease-in-out infinite;
+  /* The sweep only lights the frame, never the photo. */
   mask:
     linear-gradient(#000 0 0) content-box exclude,
     linear-gradient(#000 0 0);
@@ -223,7 +251,22 @@ html {
   -webkit-mask-composite: xor;
   padding: inherit;
 }
-@keyframes gold-sweep {
+/* Diamond: a brighter, quicker sweep plus small sparkles twinkling on the frame. */
+.tier-legendary.foil::after {
+  background:
+    radial-gradient(circle at 12% 8%, #fff 0 1.5px, transparent 2.5px),
+    radial-gradient(circle at 88% 30%, #fff 0 1.5px, transparent 2.5px),
+    radial-gradient(circle at 6% 70%, #fff 0 1px, transparent 2px),
+    radial-gradient(circle at 94% 92%, #fff 0 1.5px, transparent 2.5px),
+    radial-gradient(circle at 50% 3%, #fff 0 1px, transparent 2px),
+    radial-gradient(circle at 40% 97%, #fff 0 1px, transparent 2px),
+    linear-gradient(115deg, transparent 32%, rgba(255, 255, 255, 0.9) 48%, transparent 64%);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 250% 100%;
+  animation:
+    foil-sweep 2.6s ease-in-out infinite,
+    diamond-twinkle 1.8s ease-in-out infinite alternate;
+}
+@keyframes foil-sweep {
   0% {
     background-position: 150% 0;
   }
@@ -232,19 +275,44 @@ html {
     background-position: -50% 0;
   }
 }
+@keyframes diamond-shimmer {
+  0%,
+  100% {
+    background-position: 0 0, 0 0, 0% 50%;
+  }
+  50% {
+    background-position: 0 0, 0 0, 100% 50%;
+  }
+}
+@keyframes diamond-twinkle {
+  from {
+    opacity: 0.65;
+  }
+  to {
+    opacity: 1;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
-  .gold-foil::after {
+  .foil::after,
+  .tier-legendary.foil::after,
+  .tier-legendary.foil {
     animation: none;
   }
 }
-.gold-card {
-  border-color: #d4a72c;
+.foil-card {
+  border-color: var(--foil-edge);
   box-shadow:
-    0 0 0 1px rgba(212, 167, 44, 0.6),
-    0 4px 18px -4px rgba(212, 167, 44, 0.55);
+    0 0 0 1px var(--foil-edge),
+    0 4px 18px -4px var(--foil-glow);
 }
-.gold-badge {
-  color: #3b2a05;
-  background: linear-gradient(135deg, #f7e08a, #c9971c 55%, #f5d76e);
+.tier-legendary.foil-card {
+  box-shadow:
+    0 0 0 1px var(--foil-edge),
+    0 0 14px -2px var(--foil-glow),
+    0 4px 24px -4px rgba(227, 200, 255, 0.7);
+}
+.foil-badge {
+  color: var(--foil-badge-text);
+  background: var(--foil-badge);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
 }
