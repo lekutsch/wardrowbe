@@ -1,6 +1,7 @@
 """ "Try another" deletes the suggestion; copies of a look keep its AI text."""
 
 from datetime import timedelta
+from types import SimpleNamespace
 from uuid import uuid4
 
 import pytest
@@ -8,9 +9,15 @@ from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
 from app.models.item import ClothingItem, ItemStatus
+from app.models.learning import ItemPairScore
 from app.models.outfit import Outfit, OutfitItem, OutfitSource, OutfitStatus, UserFeedback
 from app.models.plan import OutfitPlan
-from app.services.learning_service import LearningService
+from app.services.learning_service import (
+    _HAS_PROFILE_SIGNAL,
+    LearningService,
+    _item_pairs,
+    _PairTally,
+)
 from app.services.recommendation_service import RecommendationService
 from app.services.studio_service import StudioService
 from app.utils.timezone import get_user_today
@@ -176,13 +183,36 @@ class TestDisliked:
         assert len(cards) == 1
         assert str(outfit_id) not in {m["id"] for m in cards[0]["group"]["members"]}
 
-    async def test_the_learning_counts_it_like_thumbs_down(self, db_session, test_user):
+    async def test_try_another_counts_only_against_its_pairs(self, db_session, test_user):
         items = await _items(db_session, test_user)
         outfit = await _suggestion(db_session, test_user, items, status=OutfitStatus.skipped)
         outfit.feedback = UserFeedback(outfit_id=outfit.id, accepted=False)
         await db_session.commit()
+        learning = LearningService(db_session)
 
-        assert LearningService(db_session)._get_outfit_signal(outfit) == -0.5
+        profile_rows = await db_session.scalars(
+            select(Outfit.id).where(Outfit.user_id == test_user.id, _HAS_PROFILE_SIGNAL)
+        )
+        assert outfit.id not in set(profile_rows)
+
+        await learning.rebuild_pair_scores(test_user.id, _item_pairs(i.id for i in items))
+        await db_session.commit()
+        pair = await db_session.scalar(
+            select(ItemPairScore).where(ItemPairScore.user_id == test_user.id)
+        )
+        assert pair.times_rejected == 1
+
+    def test_likes_teach_more_than_dislikes(self):
+        learning = LearningService(None)
+        liked = SimpleNamespace(status=OutfitStatus.accepted, feedback=None)
+        disliked = SimpleNamespace(status=OutfitStatus.rejected, feedback=None)
+        assert learning._get_outfit_signal(liked) == pytest.approx(0.4)
+        assert learning._get_outfit_signal(disliked) == pytest.approx(-0.2)
+
+    def test_one_dislike_does_not_cancel_one_like_of_a_pair(self):
+        learning = LearningService(None)
+        tally = _PairTally(times_paired=2, times_accepted=1, times_rejected=1)
+        assert learning._compute_pair_compatibility(tally) > 0
 
 
 class TestAiTextOnCopies:
