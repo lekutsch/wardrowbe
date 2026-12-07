@@ -42,12 +42,12 @@ beforeEach(() => {
   vi.mocked(api.delete).mockResolvedValue(undefined)
 })
 
-function renderPanel(d: string, back?: string, complimentable = false) {
+function renderPanel(d: string, back?: string, complimentable = false, large = false) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   )
-  return render(<DayPlanPanel day={d} back={back} complimentable={complimentable} />, { wrapper })
+  return render(<DayPlanPanel day={d} back={back} complimentable={complimentable} large={large} />, { wrapper })
 }
 
 describe('a coming day offers every way to plan it', () => {
@@ -315,5 +315,33 @@ describe("compliments: only today's outfit on the dashboard (Michael, 2026-12-07
     await waitFor(() =>
       expect(api.post).toHaveBeenCalledWith(`/plans/day/${TODAY}/compliments`, { item_id: 'i2' }),
     )
+  })
+})
+
+describe("today's dashboard card shows big photos (Michael, 2026-12-07)", () => {
+  const PICTURED = {
+    ...LOOK,
+    items: [
+      { id: 'i1', type: 'shirt', name: 'Shirt', thumbnail_url: '/a.png' },
+      { id: 'i2', type: 'pants', name: 'Pants', thumbnail_url: '/b.png' },
+    ],
+  }
+
+  it('every piece as its own photo, with the name and buttons beside them', async () => {
+    days[TODAY] = day(TODAY, { plan: { id: 'p1', day: TODAY, outfit: PICTURED } })
+    renderPanel(TODAY, undefined, true, true)
+    const gallery = await screen.findByTestId('piece-gallery')
+    expect(within(gallery).getAllByRole('img')).toHaveLength(2)
+    const side = screen.getByTestId('day-side')
+    expect(within(side).getByText('Office')).toBeInTheDocument()
+    expect(within(side).getByTestId('compliment-button')).toBeInTheDocument()
+    expect(within(side).getByRole('button', { name: /actions.swap/ })).toBeInTheDocument()
+  })
+
+  it('other cards keep the small photo stack', async () => {
+    days[TODAY] = day(TODAY, { plan: { id: 'p1', day: TODAY, outfit: PICTURED } })
+    renderPanel(TODAY)
+    await screen.findByText('Office')
+    expect(screen.queryByTestId('piece-gallery')).toBeNull()
   })
 })
