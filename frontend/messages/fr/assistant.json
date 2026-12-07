@@ -1,0 +1,28 @@
+{
+  "back": "Tableau de bord",
+  "title": "Demander à l'IA",
+  "subtitle": "Pose n'importe quelle question sur ta garde-robe et ton style. Ce chat n'est pas enregistré : il disparaît quand tu quittes la page.",
+  "newChat": "Nouveau chat",
+  "placeholder": "Pose une question…",
+  "send": "Envoyer",
+  "thinking": "Réflexion… cela peut prendre jusqu'à une minute.",
+  "error": "Ça n'a pas marché. Réessaie.",
+  "examples": {
+    "title": "Par exemple",
+    "color": "Quelle couleur me manque, mettrait mes looks en valeur et convient à ma colorimétrie ?",
+    "wearMore": "Quelles pièces devrais-je porter plus souvent, et avec quoi ?",
+    "nextBuy": "Quelle pièce serait l'achat le plus utile ?"
+  },
+  "inspo": {
+    "title": "Image d'inspiration",
+    "newPiece": "Nouveau : {description}",
+    "create": "Créer l'image d'inspiration",
+    "creating": "Création de ton image d'inspiration… cela peut prendre une ou deux minutes.",
+    "notSaved": "Enregistrée nulle part. Appuie longuement sur l'image pour la garder dans tes photos.",
+    "again": "Recréer",
+    "needsPhoto": "Ajoute une photo de toi sur la page Essayage pour obtenir des images d'inspiration.",
+    "addPhoto": "Ajouter ma photo",
+    "used": "{used} essayages sur {limit} utilisés aujourd'hui",
+    "alt": "Image d'inspiration : {title}"
+  }
+}

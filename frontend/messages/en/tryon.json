@@ -85,6 +85,7 @@
     "skippedTag": "Skipped",
     "remove": "Remove {name}",
     "onlyExtras": "Only shoes or accessories are chosen. Turn on \"Include shoes and accessories\" to try them on.",
-    "max": "Choose at most {max} pieces."
+    "max": "Choose at most {max} pieces.",
+    "newTag": "New"
   }
 }

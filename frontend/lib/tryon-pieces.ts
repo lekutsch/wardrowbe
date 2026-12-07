@@ -23,6 +23,8 @@ export interface TryOnPiece {
   type: string;
   name?: string | null;
   thumbnail_url?: string | null;
+  /** A piece the user doesn't own yet (Ask AI inspo picture): no photo, drawn from its name. */
+  isNew?: boolean;
 }
 
 export function isExtraPiece(type: string): boolean {

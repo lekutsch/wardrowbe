@@ -779,10 +779,14 @@ class AIService:
         prompt: str,
         system_prompt: str | None = None,
         return_metadata: bool = False,
+        history: list[dict] | None = None,
     ) -> str | TextGenerationResult:
+        """One text answer. ``history`` holds earlier turns of a chat ({"role": "user" or
+        "assistant", "content": ...}) that go between the system prompt and ``prompt``."""
         messages = []
         if system_prompt:
             messages.append({"role": "system", "content": system_prompt})
+        messages.extend(history or [])
         messages.append({"role": "user", "content": prompt})
 
         last_error = None

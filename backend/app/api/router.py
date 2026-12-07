@@ -3,6 +3,7 @@
 from fastapi import APIRouter
 
 from app.api.analytics import router as analytics_router
+from app.api.assistant import router as assistant_router
 from app.api.auth import router as auth_router
 from app.api.families import router as families_router
 from app.api.gap_report import router as gap_report_router
@@ -46,3 +47,4 @@ api_router.include_router(gap_report_router)
 api_router.include_router(wear_check_router)
 api_router.include_router(plans_router)
 api_router.include_router(scan_router)
+api_router.include_router(assistant_router)

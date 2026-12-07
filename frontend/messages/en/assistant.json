@@ -1,0 +1,28 @@
+{
+  "back": "Dashboard",
+  "title": "Ask AI",
+  "subtitle": "Ask anything about your wardrobe and style. This chat is not saved: it's gone when you leave this page.",
+  "newChat": "New chat",
+  "placeholder": "Ask a question…",
+  "send": "Send",
+  "thinking": "Thinking… this can take up to a minute.",
+  "error": "That didn't work. Please try again.",
+  "examples": {
+    "title": "For example",
+    "color": "Which colour is underrepresented but would make my looks pop and suit my colouring?",
+    "wearMore": "Which pieces should I wear more often, and with what?",
+    "nextBuy": "Which piece would be the most useful next buy?"
+  },
+  "inspo": {
+    "title": "Inspo picture",
+    "newPiece": "New: {description}",
+    "create": "Create inspo picture",
+    "creating": "Creating your inspo picture… this can take a minute or two.",
+    "notSaved": "Not saved anywhere. Press and hold the picture to keep it in your photos.",
+    "again": "Create again",
+    "needsPhoto": "Add a photo of yourself on the Try-On page to get inspo pictures.",
+    "addPhoto": "Add my photo",
+    "used": "{used} of {limit} try-ons used today",
+    "alt": "Inspo picture: {title}"
+  }
+}

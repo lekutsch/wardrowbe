@@ -65,6 +65,7 @@ export const queryKeys = {
   },
   gapReport: ['gap-report'] as const,
   tryOns: ['try-on'] as const,
+  inspoConfig: ['assistant', 'inspo-config'] as const,
   outfitGroup: (outfitId: string) => ['outfit-group', outfitId] as const,
   calendarOutfits: {
     all: CALENDAR_OUTFITS,
