@@ -234,15 +234,9 @@
       "imageReplaced": "Immagine sostituita",
       "imageRotateError": "Rotazione immagine fallita",
       "imageRotated": "Immagine ruotata",
-      "markWashed": "Segna come lavato",
       "originalRestoreError": "Ripristino dell’immagine originale fallito",
       "originalRestored": "Immagine originale ripristinata",
-      "saveError": "Salvataggio capo fallito",
-      "washError": "Impossibile segnare come lavato",
-      "logWear": "Registra utilizzo",
-      "wearLogged": "Utilizzo registrato",
-      "wearLogError": "Impossibile registrare l'utilizzo",
-      "washed": "Capo segnato come lavato"
+      "saveError": "Salvataggio capo fallito"
     },
     "brand": "Marca",
     "description": "Descrizione breve",
@@ -260,8 +254,7 @@
       "description": "Una breve descrizione del capo",
       "itemName": "Nome capo",
       "selectColor": "Seleziona colore",
-      "subtype": "es. chino, chelsea",
-      "washIntervalDefault": "Predefinito: {count}"
+      "subtype": "es. chino, chelsea"
     },
     "primaryColor": "Colore principale",
     "replaceAnalysis": {
@@ -314,31 +307,23 @@
       "daysAgo": "{count}g fa",
       "fitBadge": "Vestibilità {fit}",
       "last6Months": "Ultimi 6 mesi",
-      "lastWashed": "Ultimo lavaggio: {date}",
       "lastWorn": "Ultimo utilizzo",
       "lastWornDate": "Ultimo: {date}",
       "monthWears": "{month}: {count, plural, one {# utilizzo} other {# utilizzi}}",
-      "needsWashing": "Da lavare",
       "never": "Mai",
       "primaryImage": "Principale",
       "timeline": "{count, plural, one {Cronologia (# evento)} other {Cronologia (# eventi)}}",
       "today": "Oggi",
       "totalWears": "Totale utilizzi",
       "usualOccasion": "Occasione abituale",
-      "washHistory": "Cronologia lavaggi ({count})",
-      "washIntervalHint": "Numero di utilizzi prima che questo capo necessiti di lavaggio. Lascia vuoto per il valore predefinito.",
-      "washStatus": "Stato lavaggio",
       "wearHistory": "Cronologia utilizzi",
       "wears": "utilizzi",
-      "wearsSinceWash": "Utilizzi dal lavaggio: {current}/{max}",
       "wornCount": "{count, plural, one {Indossato # volta} other {Indossato # volte}}"
-    },
-    "washInterval": "Intervallo lavaggio"
+    }
   },
   "lightbox": {
     "openInWardrobe": "Apri nel guardaroba"
   },
-  "needsWash": "Da lavare",
   "neverSuggested": "Mai suggerito",
   "pageSize": "{count} per pagina",
   "search": "Cerca capi...",

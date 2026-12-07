@@ -313,10 +313,16 @@ async def test_removing_a_tag_keeps_its_try_ons_with_the_outfit(
     assert (await db_session.get(TryOn, tryon_id)).outfit_id == template_id
 
 
-async def _wear_counts(db: AsyncSession, items) -> list[tuple[int, object, int]]:
+async def _wear_counts(db: AsyncSession, items, user: User) -> list[tuple[int, object, int]]:
+    """(wear count, last worn day, wear log entries) of the first three pieces, as the next
+    request sees them: every request brings the counts up to date from the days."""
     from sqlalchemy import inspect
 
     from app.models.item import ItemHistory
+    from app.services.wear_days import refresh_wear_stats
+
+    await refresh_wear_stats(db, user)
+    await db.commit()
 
     # Identity keys: reading item.id on an expired object would reload it outside await.
     ids = [inspect(item).identity[0] for item in items[:3]]
@@ -339,14 +345,15 @@ async def test_removing_worn_takes_back_the_pieces_wears(
 ):
     _ai, _template, wear = await _michaels_case(db_session, test_user, items)
     wear_id = wear.id
-    assert await _wear_counts(db_session, items) == [(1, date.today(), 1)] * 3
+    # Worn today: logged, but it counts once the day is over.
+    assert await _wear_counts(db_session, items, test_user) == [(0, None, 1)] * 3
 
     response = await client.post(
         f"{URL}/{wear_id}/tags/remove", json={"tag": "worn"}, headers=auth_headers
     )
 
     assert response.status_code == 200
-    assert await _wear_counts(db_session, items) == [(0, None, 0)] * 3
+    assert await _wear_counts(db_session, items, test_user) == [(0, None, 0)] * 3
 
 
 @pytest.mark.asyncio
@@ -358,12 +365,13 @@ async def test_deleting_a_worn_day_keeps_the_other_wears(
     earlier = date.today() - timedelta(days=3)
     await StudioService(db_session).wear_today(test_user, template.id, scheduled_for=earlier)
     await db_session.commit()
-    assert await _wear_counts(db_session, items) == [(2, date.today(), 2)] * 3
+    # The earlier day is over and counts; today counts from tomorrow on.
+    assert await _wear_counts(db_session, items, test_user) == [(1, earlier, 2)] * 3
 
     response = await client.delete(f"{URL}/{wear_id}", headers=auth_headers)
 
     assert response.status_code == 204
-    assert await _wear_counts(db_session, items) == [(1, earlier, 1)] * 3
+    assert await _wear_counts(db_session, items, test_user) == [(1, earlier, 1)] * 3
 
 
 @pytest.mark.asyncio
@@ -377,7 +385,7 @@ async def test_bulk_delete_takes_back_the_pieces_wears(
     )
 
     assert response.json()["deleted"] == 1
-    assert await _wear_counts(db_session, items) == [(0, None, 0)] * 3
+    assert await _wear_counts(db_session, items, test_user) == [(0, None, 0)] * 3
 
 
 # --- Calendars, history and the family feed group by day -------------------------------
@@ -560,10 +568,10 @@ async def test_suggest_save_wear_untag_delete_flow(
     ).json()
     assert day["total"] == 1 and day["outfits"][0]["group"]["tags"] == ["worn", "ai"]
 
-    # Wear counts on the items were recorded once, by the wear.
+    # Worn today: the pieces' wear counts go up once the day is over, not before.
     db_session.expire_all()
     for item_id in item_ids:
-        assert (await db_session.get(ClothingItem, item_id)).wear_count == 1
+        assert (await db_session.get(ClothingItem, item_id)).wear_count == 0
 
     # Remove Lookbook: the template goes, the wear and the suggestion stay.
     removed = await client.post(

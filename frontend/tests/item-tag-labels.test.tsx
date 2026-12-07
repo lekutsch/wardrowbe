@@ -94,28 +94,14 @@ describe('item tag labels', () => {
   })
 })
 
-describe('log wear', () => {
-  it('logs one wear, toasts and refetches the wear history', async () => {
-    vi.mocked(api.get).mockClear()
-    let finish: (value: unknown) => void = () => {}
-    vi.mocked(api.post).mockReturnValueOnce(new Promise((resolve) => (finish = resolve)))
+describe('wear and wash', () => {
+  it('has no wear or wash buttons: a piece is worn through the days, washing is not tracked', async () => {
     render(<ItemDetailDialog item={item} open onOpenChange={() => {}} />, {
       wrapper: wrapperFor('en'),
     })
-    const historyFetches = () =>
-      vi.mocked(api.get).mock.calls.filter(([path]) => path.startsWith('/items/i1/history')).length
-    await waitFor(() => expect(historyFetches()).toBe(1))
-
-    const button = screen.getByRole('button', { name: 'Log wear' })
-    fireEvent.click(button)
-    await waitFor(() => expect(button).toBeDisabled())
-    fireEvent.click(button)
-    await act(async () => finish(item))
-
-    expect(api.post).toHaveBeenCalledTimes(1)
-    expect(api.post).toHaveBeenCalledWith('/items/i1/wear', { worn_at: undefined, occasion: undefined })
-    expect(toast.success).toHaveBeenCalledWith(messages('en', 'wardrobe').itemDetail.actions.wearLogged)
-    await waitFor(() => expect(historyFetches()).toBe(2))
+    expect(screen.queryByRole('button', { name: /log wear/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /wash/i })).not.toBeInTheDocument()
+    expect(screen.queryByText(/wash/i)).not.toBeInTheDocument()
   })
 })
 

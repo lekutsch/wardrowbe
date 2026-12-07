@@ -933,8 +933,6 @@ class TestHotDayLegwear:
         ]
         if unavailable == "archived":
             items[3].is_archived = True
-        elif unavailable == "needs_wash":
-            items[3].needs_wash = True
         db_session.add_all(items)
         await db_session.commit()
         items += extra_items
@@ -1042,7 +1040,7 @@ class TestHotDayLegwear:
         assert self.reasonings == ["AI 1"]
 
     @pytest.mark.asyncio
-    @pytest.mark.parametrize("unavailable", ["archived", "needs_wash", "rejected"])
+    @pytest.mark.parametrize("unavailable", ["archived", "rejected"])
     async def test_a_cached_suggestion_with_an_unavailable_item_is_not_served(
         self, db_session, test_user, unavailable
     ):
@@ -1052,22 +1050,6 @@ class TestHotDayLegwear:
         assert outfits == [{items[1].id, items[2].id}]
         assert self.reasonings == ["AI 1"]
         assert self.pop.await_count == 2
-
-    @pytest.mark.asyncio
-    async def test_a_cached_suggestion_with_a_requested_item_is_served_even_if_it_needs_a_wash(
-        self, db_session, test_user
-    ):
-        items, outfits = await self._hot_day_outfits(
-            db_session,
-            test_user,
-            [[3, 2]],
-            cached={"items": [2, 3, 4]},
-            unavailable="needs_wash",
-            include=(4,),
-        )
-        assert outfits == [{items[1].id, items[2].id, items[3].id}]
-        assert self.reasonings == ["Cached"]
-        self.ai.generate_text.assert_not_called()
 
     @pytest.mark.asyncio
     async def test_cached_options_record_the_weather_they_were_made_for(

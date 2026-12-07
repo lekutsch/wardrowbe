@@ -33,14 +33,17 @@
     "swap": "Tauschen",
     "remove": "Entfernen",
     "suggest": "Vorschlag holen",
-    "fromLookbook": "Aus Lookbook wählen"
+    "fromLookbook": "Aus Lookbook wählen",
+    "ownSelection": "Eigene Auswahl",
+    "editPieces": "Teile ändern"
   },
   "picker": {
     "title": "Outfit wählen",
     "body": "Deine Looks aus dem Lookbook. Das gewählte wird für diesen Tag geplant.",
     "suggest": "Neuer Vorschlag für diesen Tag",
     "search": "Lookbook durchsuchen",
-    "empty": "Keine Looks gefunden. Speichere zuerst Outfits im Lookbook."
+    "empty": "Keine Looks gefunden. Speichere zuerst Outfits im Lookbook.",
+    "bodyWorn": "Deine Lookbook-Looks. Der gewählte wird für diesen Tag als getragen gespeichert."
   },
   "dashboard": {
     "today": "Outfit des Tages",
@@ -60,5 +63,24 @@
     "usualHint": "Mehr als 7 Tage voraus: Durchschnitt der letzten 5 Jahre um dieses Datum. 7 Tage vorher kommt die echte Prognose.",
     "umbrella": "Regen erwartet: Regenschirm mitnehmen",
     "umbrellaUsual": "Um dieses Datum regnet es oft: an einen Regenschirm denken"
-  }
+  },
+  "filledIn": "Für diesen Tag gespeichert",
+  "emptied": "Tag geleert",
+  "pieces": {
+    "title": "Was hast du getragen?",
+    "body": "Wähle die Teile, die du am {day} getragen hast.",
+    "save": "Für diesen Tag speichern",
+    "editTitle": "Teile vom {day} ändern",
+    "editBody": "Füge Teile hinzu, die du am {day} getragen hast, oder entferne sie. Ein entferntes Teil verliert diesen Tragetag, ein hinzugefügtes bekommt ihn."
+  },
+  "swap": {
+    "title": "Outfit tauschen",
+    "body": "Wähle, wie ein anderes Outfit auf diesen Tag kommt. Ein Tag hat ein Outfit, das neue ersetzt das bisherige."
+  },
+  "emptyDay": {
+    "title": "{day} leeren?",
+    "body": "Das Outfit gilt für diesen Tag nicht mehr als getragen, und seine Teile verlieren diesen Tragetag. Lookbook-Looks und Vorschläge bleiben.",
+    "confirm": "Tag leeren"
+  },
+  "piecesChanged": "Teile geändert"
 }

@@ -7,8 +7,6 @@ from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.config import get_settings
-from app.models.item import ClothingItem
 from app.models.learning import UserLearningProfile
 from app.models.notification import Notification, NotificationStatus
 from app.models.outfit import Outfit, OutfitSource, OutfitStatus, TimeOfDay
@@ -16,7 +14,6 @@ from app.models.schedule import Schedule
 from app.models.user import User
 from app.services.ai_service import AIDisabledError
 from app.services.learning_service import LearningService
-from app.services.notification_providers import NotificationMessage
 from app.services.notification_service import NotificationDispatcher
 from app.services.plan_service import PlanService
 from app.services.recommendation_service import InsufficientWardrobeError, RecommendationService
@@ -27,6 +24,11 @@ from app.workers.db import get_db_session
 from app.workers.queues import WORKER_MAX_TRIES
 
 logger = logging.getLogger(__name__)
+
+# Michael 2026-12-07: no scheduled suggestions. People make their outfits themselves (suggest,
+# Lookbook, studio, calendar), so the hourly job that generated outfits for schedules does not
+# run. Schedules and their outfits stay in the database; True brings the job back.
+SCHEDULED_SUGGESTIONS_ENABLED = False
 
 
 async def _retry_notification(
@@ -342,111 +344,6 @@ async def check_scheduled_notifications(ctx: dict):
 
     except Exception as e:
         logger.exception("Error in check_scheduled_notifications")
-        return {"error": str(e)}
-    finally:
-        await db.close()
-
-
-async def check_wash_reminders(ctx: dict):
-    logger.info("Checking wash reminders...")
-
-    # Non-blocking global lock: if another worker already running this job, skip.
-    try:
-        async with distributed_lock("wash-reminders-cron", timeout=600, blocking_timeout=0):
-            return await _check_wash_reminders_inner(ctx)
-    except TimeoutError:
-        logger.debug("Skipping wash reminders — another worker holds the lock")
-        return {"notified": 0, "skipped": "lock_held"}
-
-
-def wash_reminder_message(items: list[ClothingItem]) -> NotificationMessage:
-    count = len(items)
-    summary = ", ".join(i.name or i.type for i in items[:5])
-    if count > 5:
-        summary += f" and {count - 5} more"
-    noun = "1 item needs" if count == 1 else f"{count} items need"
-    return NotificationMessage(
-        title="Laundry Reminder",
-        body=f"{noun} washing: {summary}",
-        url=get_settings().app_link("/dashboard/wardrobe"),
-        url_label="View Wardrobe",
-        tags=["shirt", "droplet"],
-        data={"screen": "wardrobe"},
-    )
-
-
-async def _check_wash_reminders_inner(ctx: dict):
-    db = get_db_session(ctx)
-    try:
-        result = await db.execute(
-            select(ClothingItem).where(
-                and_(
-                    ClothingItem.needs_wash == True,  # noqa: E712
-                    ClothingItem.is_archived == False,  # noqa: E712
-                )
-            )
-        )
-        dirty_items = list(result.scalars().all())
-
-        if not dirty_items:
-            logger.info("No items need washing")
-            return {"notified": 0}
-
-        user_items: dict[str, list] = {}
-        for item in dirty_items:
-            uid = str(item.user_id)
-            if uid not in user_items:
-                user_items[uid] = []
-            user_items[uid].append(item)
-
-        dispatcher = NotificationDispatcher(db)
-        notified = 0
-
-        for user_id, items in user_items.items():
-            try:
-                one_day_ago = datetime.now(UTC) - timedelta(days=1)
-                existing = await db.execute(
-                    select(Notification).where(
-                        and_(
-                            Notification.user_id == user_id,
-                            Notification.payload["type"].astext == "wash_reminder",
-                            Notification.status == NotificationStatus.sent,
-                            Notification.created_at >= one_day_ago,
-                        )
-                    )
-                )
-                if existing.scalars().first():
-                    continue
-
-                message = wash_reminder_message(items)
-                results = await dispatcher.deliver(user_id, message)
-                if not results:
-                    continue
-
-                last = results[-1]
-                sent = last.status == NotificationStatus.sent
-                payload = {
-                    "type": "wash_reminder",
-                    "item_count": len(items),
-                    "title": message.title,
-                    "body": message.body,
-                }
-                # Only a sent reminder holds off the next one for a day, so that a failed one is
-                # tried again on the next run.
-                dispatcher.record_attempts(user_id, results, payload)
-                await db.commit()
-                if sent:
-                    notified += 1
-
-            except Exception:
-                logger.exception(f"Failed to send wash reminder for user {user_id}")
-                continue
-
-        logger.info(f"Sent wash reminders to {notified} users")
-        return {"notified": notified}
-
-    except Exception as e:
-        logger.exception("Error in check_wash_reminders")
         return {"error": str(e)}
     finally:
         await db.close()

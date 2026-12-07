@@ -14,10 +14,8 @@ from app.models.item import (
     ItemStatus,
     ProcessingKind,
     TaggingStatus,
-    WashHistory,
 )
 from app.schemas.item import (
-    DEFAULT_WASH_INTERVALS,
     USER_TAG_KEYS,
     ItemCreate,
     ItemFilter,
@@ -154,8 +152,6 @@ class ItemService:
             clauses.append(ClothingItem.favorite == filters.favorite)
         if filters.colors:
             clauses.append(ClothingItem.colors.overlap(filters.colors))
-        if filters.needs_wash is not None:
-            clauses.append(ClothingItem.needs_wash == filters.needs_wash)
         if filters.search:
             search_term = f"%{filters.search}%"
             clauses.append(
@@ -638,21 +634,10 @@ class ItemService:
         result = await self.get_by_id(item.id, item.user_id)
         return result  # type: ignore[return-value]
 
-    async def log_wear(
-        self,
-        item: ClothingItem,
-        worn_at: date,
-        occasion: str | None = None,
-        notes: str | None = None,
-        outfit_id: UUID | None = None,
-    ) -> ItemHistory:
-        [history] = await self.record_wears(
-            item.user_id, [item.id], worn_at, occasion=occasion, notes=notes, outfit_id=outfit_id
-        )
-        return history
-
-    # Every wear, logged on an item or by wearing an outfit, goes through here so that the
-    # counters, wash tracking and the item's wear history cannot disagree.
+    # Every wear recorded on a day (wearing an outfit, a settled plan, a logged outfit) goes
+    # through here, so the pieces' wear log holds one entry per piece and day. The wear count
+    # and last worn day are not counted here: they are read from the days once a day is over
+    # (app/services/wear_days.py).
     async def record_wears(
         self,
         user_id: UUID,
@@ -664,33 +649,14 @@ class ItemService:
         outfit_id: UUID | None = None,
     ) -> list[ItemHistory]:
         result = await self.db.execute(
-            select(ClothingItem).where(
+            select(ClothingItem.id).where(
                 ClothingItem.id.in_(item_ids), ClothingItem.user_id == user_id
             )
         )
         histories = []
-        for item in result.scalars().all():
-            effective_interval = (
-                item.wash_interval
-                if item.wash_interval is not None
-                else DEFAULT_WASH_INTERVALS.get(item.type, 3)
-            )
-            # Updated in SQL so that concurrent wears both count, and last_worn_at only moves
-            # forward when an older wear is logged late.
-            await self.db.execute(
-                update(ClothingItem)
-                .where(ClothingItem.id == item.id)
-                .values(
-                    wear_count=ClothingItem.wear_count + 1,
-                    last_worn_at=func.greatest(
-                        func.coalesce(ClothingItem.last_worn_at, worn_at), worn_at
-                    ),
-                    wears_since_wash=ClothingItem.wears_since_wash + 1,
-                    needs_wash=ClothingItem.wears_since_wash + 1 >= effective_interval,
-                )
-            )
+        for item_id in result.scalars().all():
             history = ItemHistory(
-                item_id=item.id,
+                item_id=item_id,
                 outfit_id=outfit_id,
                 worn_at=worn_at,
                 occasion=occasion,
@@ -698,17 +664,13 @@ class ItemService:
             )
             self.db.add(history)
             histories.append(history)
-            self.db.expire(item)
         await self.db.flush()
         return histories
 
     async def forget_outfit_wears(self, user_id: UUID, outfit_ids: list[UUID]) -> int:
-        """Take back the wears that wearing these outfits recorded, before they are deleted.
-
-        Removing the "Worn" tag or deleting a worn outfit removes the day from the calendar, so
-        the pieces' wear history, wear count, last worn date and wash counter follow. Returns how
-        many wear entries were removed.
-        """
+        """Take back the wear log entries of these outfits, before they are deleted or stop
+        being worn. The wear counts follow by themselves (wear_days.refresh_wear_stats), as
+        the day no longer holds these pieces. Returns how many entries were removed."""
         if not outfit_ids:
             return 0
         rows = (
@@ -722,112 +684,23 @@ class ItemService:
             .scalars()
             .all()
         )
-        if not rows:
-            return 0
-        by_item: dict[UUID, list[ItemHistory]] = {}
-        for row in rows:
-            by_item.setdefault(row.item_id, []).append(row)
         for row in rows:
             await self.db.delete(row)
         await self.db.flush()
-
-        items = (
-            (await self.db.execute(select(ClothingItem).where(ClothingItem.id.in_(by_item.keys()))))
-            .scalars()
-            .all()
-        )
-        for item in items:
-            removed = by_item[item.id]
-            since_wash = sum(
-                1
-                for h in removed
-                if item.last_washed_at is None or h.worn_at >= item.last_washed_at
-            )
-            item.wear_count = max((item.wear_count or 0) - len(removed), 0)
-            item.wears_since_wash = max((item.wears_since_wash or 0) - since_wash, 0)
-            interval = (
-                item.wash_interval
-                if item.wash_interval is not None
-                else DEFAULT_WASH_INTERVALS.get(item.type, 3)
-            )
-            item.needs_wash = item.wears_since_wash >= interval
-            latest = await self.db.scalar(
-                select(func.max(ItemHistory.worn_at)).where(ItemHistory.item_id == item.id)
-            )
-            if latest is not None:
-                item.last_worn_at = latest
-            elif item.wear_count == 0:
-                item.last_worn_at = None
-        await self.db.flush()
         return len(rows)
 
-    async def log_wash(
-        self,
-        item: ClothingItem,
-        washed_at: date,
-        method: str | None = None,
-        notes: str | None = None,
-    ) -> WashHistory:
-        wash = WashHistory(
-            item_id=item.id,
-            washed_at=washed_at,
-            method=method,
-            notes=notes,
-        )
-        self.db.add(wash)
+    async def get_wear_stats(self, item: ClothingItem, user) -> dict:
+        """Wear numbers of one piece, from the days that are over (see wear_days.py)."""
+        from app.services.wear_days import item_wear_days
+        from app.utils.timezone import get_user_today
 
-        # Reset wash tracking
-        item.wears_since_wash = 0
-        item.last_washed_at = washed_at
-        item.needs_wash = False
-
-        await self.db.flush()
-        await self.db.refresh(wash)
-        return wash
-
-    async def get_wash_history(
-        self,
-        item_id: UUID,
-        limit: int = 10,
-    ) -> list[WashHistory]:
-        result = await self.db.execute(
-            select(WashHistory)
-            .where(WashHistory.item_id == item_id)
-            .order_by(WashHistory.washed_at.desc())
-            .limit(limit)
-        )
-        return list(result.scalars().all())
-
-    async def get_wear_history(
-        self,
-        item_id: UUID,
-        limit: int = 10,
-    ) -> list[ItemHistory]:
-        result = await self.db.execute(
-            select(ItemHistory)
-            .where(ItemHistory.item_id == item_id)
-            .order_by(ItemHistory.worn_at.desc())
-            .limit(limit)
-        )
-        return list(result.scalars().all())
-
-    async def get_wear_stats(self, item: ClothingItem, user_today: date) -> dict:
-        # Days since last worn
-        days_since_last_worn = None
-        if item.last_worn_at:
-            days_since_last_worn = (user_today - item.last_worn_at).days
-
-        # Get all wear history for this item
-        result = await self.db.execute(
-            select(ItemHistory)
-            .where(ItemHistory.item_id == item.id)
-            .order_by(ItemHistory.worn_at.desc())
-        )
-        history = list(result.scalars().all())
+        user_today = get_user_today(user)
+        history = await item_wear_days(self.db, user, item.id)
+        days_since_last_worn = (user_today - history[0].day).days if history else None
 
         # Average wears per month (over last 6 months)
         six_months_ago = user_today - timedelta(days=180)
-        recent_wears = [h for h in history if h.worn_at >= six_months_ago]
+        recent_wears = [h for h in history if h.day >= six_months_ago]
         avg_per_month = round(len(recent_wears) / 6, 1) if recent_wears else 0
 
         # Wear by month (last 6 months)
@@ -837,7 +710,7 @@ class ItemService:
             key = d.strftime("%Y-%m")
             wear_by_month[key] = 0
         for h in recent_wears:
-            key = h.worn_at.strftime("%Y-%m")
+            key = h.day.strftime("%Y-%m")
             if key in wear_by_month:
                 wear_by_month[key] += 1
 
@@ -845,14 +718,14 @@ class ItemService:
         day_names = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
         wear_by_day = dict.fromkeys(day_names, 0)
         for h in history:
-            wear_by_day[day_names[h.worn_at.weekday()]] += 1
+            wear_by_day[day_names[h.day.weekday()]] += 1
 
         # Most common occasion
         occasions = [h.occasion for h in history if h.occasion]
         most_common_occasion = Counter(occasions).most_common(1)[0][0] if occasions else None
 
         return {
-            "total_wears": item.wear_count,
+            "total_wears": len(history),
             "days_since_last_worn": days_since_last_worn,
             "average_wears_per_month": avg_per_month,
             "wear_by_month": wear_by_month,

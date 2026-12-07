@@ -234,15 +234,9 @@
       "imageReplaced": "图片已替换",
       "imageRotateError": "旋转图片失败",
       "imageRotated": "图片已旋转",
-      "markWashed": "标记已洗",
       "originalRestoreError": "恢复原图失败",
       "originalRestored": "原图已恢复",
-      "saveError": "保存单品失败",
-      "washError": "标记已洗失败",
-      "logWear": "记录穿着",
-      "wearLogged": "已记录穿着",
-      "wearLogError": "记录穿着失败",
-      "washed": "单品已标记为已清洗"
+      "saveError": "保存单品失败"
     },
     "brand": "品牌",
     "description": "简短描述",
@@ -260,8 +254,7 @@
       "description": "这件单品的简短描述",
       "itemName": "单品名称",
       "selectColor": "选择颜色",
-      "subtype": "例如：卡其裤、切尔西",
-      "washIntervalDefault": "默认：{count}"
+      "subtype": "例如：卡其裤、切尔西"
     },
     "primaryColor": "主要颜色",
     "replaceAnalysis": {
@@ -314,31 +307,23 @@
       "daysAgo": "{count}天前",
       "fitBadge": "{fit}版型",
       "last6Months": "近6个月",
-      "lastWashed": "上次清洗：{date}",
       "lastWorn": "上次穿着",
       "lastWornDate": "上次：{date}",
       "monthWears": "{month}：{count, plural, one {穿着 # 次} other {穿着 # 次}}",
-      "needsWashing": "需要清洗",
       "never": "从未穿过",
       "primaryImage": "主图",
       "timeline": "{count, plural, one {时间线（# 条记录）} other {时间线（# 条记录）}}",
       "today": "今天",
       "totalWears": "总穿着次数",
       "usualOccasion": "常穿场合",
-      "washHistory": "清洗记录（{count}次）",
-      "washIntervalHint": "穿多少次后需要清洗。留空使用默认值。",
-      "washStatus": "清洗状态",
       "wearHistory": "穿着记录",
       "wears": "次穿着",
-      "wearsSinceWash": "清洗后穿着次数：{current}/{max}",
       "wornCount": "{count, plural, one {已穿着 # 次} other {已穿着 # 次}}"
-    },
-    "washInterval": "清洗间隔"
+    }
   },
   "lightbox": {
     "openInWardrobe": "在衣橱中打开"
   },
-  "needsWash": "需要清洗",
   "neverSuggested": "不推荐",
   "pageSize": "每页 {count} 件",
   "search": "搜索单品...",

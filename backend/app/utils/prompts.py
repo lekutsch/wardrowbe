@@ -17,12 +17,31 @@ def load_prompt(name: str) -> str:
     return prompt_path.read_text().strip()
 
 
+# Text that only decodes to lists nested deeper than this is junk, not an item number. Python's
+# own JSON limit used to stop such text (RecursionError), but newer Pythons decode thousands of
+# levels, so the limit is set here and the result no longer depends on the Python version.
+_MAX_JSON_NESTING = 64
+
+
+def _nesting(value: object) -> int:
+    depth = 0
+    while isinstance(value, list) and value:
+        depth += 1
+        if depth > _MAX_JSON_NESTING:
+            break
+        value = value[0]
+    return depth
+
+
 def _json(value: object) -> object:
     while isinstance(value, str):
         try:
-            value = json.loads(value)
+            decoded = json.loads(value)
         except (ValueError, RecursionError):
             return value
+        if _nesting(decoded) > _MAX_JSON_NESTING:
+            return value
+        value = decoded
     return value
 
 

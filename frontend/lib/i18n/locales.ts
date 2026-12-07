@@ -33,6 +33,7 @@ export const NAMESPACES = [
   'gapReport',
   'wearCheck',
   'plans',
+  'calendar',
   'scan',
   'suggest',
   'history',

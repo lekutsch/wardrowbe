@@ -1,4 +1,4 @@
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from unittest.mock import patch
 from uuid import uuid4
 
@@ -14,6 +14,15 @@ from app.services.studio_service import (
     OutfitWornImmutableError,
     StudioService,
 )
+from app.services.wear_days import refresh_wear_stats
+
+
+async def _counts_on(db, user, now: datetime) -> None:
+    """Bring the wear counts up to date as a request at `now` would."""
+    with patch("app.utils.timezone.datetime") as mock_datetime:
+        mock_datetime.now.return_value = now
+        await refresh_wear_stats(db, user)
+    await db.commit()
 
 
 @pytest_asyncio.fixture
@@ -162,9 +171,10 @@ async def test_create_from_scratch_mark_worn(
 
     assert outfit.scheduled_for == worn_on
     assert outfit.feedback.worn_at == worn_on
+    # The wear counts once the user's day is over (2020-01-02 in Los Angeles here).
+    await _counts_on(db_session, studio_user, datetime(2020, 1, 2, 12, 0, tzinfo=UTC))
     await db_session.refresh(shirt)
     assert shirt.wear_count == 1
-    assert shirt.wears_since_wash == 1
     assert shirt.last_worn_at == worn_on
 
 
@@ -319,6 +329,12 @@ async def test_wear_today(db_session, studio_user, wardrobe_items):
     assert wear.cloned_from_outfit_id == template.id
     assert len(wear.items) == 3
 
+    # Today's outfit counts from tomorrow on.
+    await refresh_wear_stats(db_session, studio_user)
+    await db_session.refresh(shirt)
+    assert shirt.wear_count == 0
+    tomorrow = today + timedelta(days=1)
+    await _counts_on(db_session, studio_user, datetime(*tomorrow.timetuple()[:3], 12, tzinfo=UTC))
     await db_session.refresh(shirt)
     assert shirt.wear_count == 1
 
@@ -349,6 +365,7 @@ async def test_wear_today_defaults_to_the_users_local_day(db_session, studio_use
     await db_session.commit()
 
     assert wear.scheduled_for == date(2019, 12, 31)
+    await _counts_on(db_session, studio_user, datetime(2020, 1, 2, 12, 0, tzinfo=UTC))
     await db_session.refresh(shirt)
     assert shirt.last_worn_at == date(2019, 12, 31)
 

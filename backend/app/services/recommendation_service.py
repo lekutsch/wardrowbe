@@ -228,7 +228,6 @@ class RecommendationService:
         if not items:
             return []
 
-        items = [i for i in items if not i.needs_wash]
         items = [i for i in items if i.type and i.type != "unknown"]
 
         if exclude_items:

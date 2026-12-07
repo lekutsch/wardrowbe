@@ -14,7 +14,6 @@ from app.config import DEFAULT_SECRET_KEY, Settings
 from app.main import docs_urls
 from app.models import Family, FamilyInvite, User, UserIdentity
 from app.schemas.family import FamilyCreate, FamilyUpdate
-from app.schemas.item import LogWearRequest
 from app.schemas.notification import NtfyConfig, ScheduleBase, ScheduleUpdate
 from app.schemas.preference import PreferenceUpdate
 from app.schemas.user import UserSyncRequest
@@ -31,7 +30,6 @@ OCCASION_REQUESTS = {
         day_of_week=0, notification_time="08:00", occasion=occasion
     ),
     "schedule-update": lambda occasion: ScheduleUpdate(occasion=occasion),
-    "wear-log": lambda occasion: LogWearRequest(occasion=occasion),
     "default-occasion": lambda occasion: SimpleNamespace(
         occasion=PreferenceUpdate(default_occasion=occasion).default_occasion
     ),

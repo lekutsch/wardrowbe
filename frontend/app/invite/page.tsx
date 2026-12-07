@@ -11,6 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { useJoinFamilyByToken } from '@/lib/hooks/use-family';
 import { useDescribeError } from '@/lib/errors';
 import { useTranslations } from 'next-intl';
+import { FAMILY_ENABLED } from '@/lib/navigation';
 
 function InviteContent() {
   const searchParams = useSearchParams();
@@ -22,14 +23,17 @@ function InviteContent() {
   const describeError = useDescribeError();
 
   useEffect(() => {
-    if (!token) {
+    // Family is switched off: an old invite link leads to the app, nobody joins anything.
+    if (!FAMILY_ENABLED) {
+      router.replace('/dashboard');
+    } else if (!token) {
       router.replace('/dashboard/family');
     } else if (status === 'unauthenticated') {
       router.replace(`/login?callbackUrl=${encodeURIComponent(`/invite?token=${token}`)}`);
     }
   }, [status, router, token]);
 
-  if (!token) {
+  if (!FAMILY_ENABLED || !token) {
     return null;
   }
 

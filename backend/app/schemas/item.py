@@ -14,9 +14,7 @@ from pydantic import (
 
 from app.models.item import ItemStatus, ProcessingKind, TaggingStatus
 from app.schemas.color import ColorList, ColorName
-from app.schemas.outfit import Occasion
 from app.utils.errors import ErrorParams
-from app.utils.garment_vocabulary import DEFAULT_WASH_INTERVALS
 from app.utils.signed_urls import sign_image_url, sign_optional
 
 
@@ -71,7 +69,6 @@ class ItemUpdate(BaseModel):
     tags: ItemTags | None = None
     colors: ColorList | None = None
     primary_color: ColorName | None = None
-    wash_interval: int | None = None
     # The short summary the AI writes. A person's version is kept through later analyses; an
     # empty one hands it back to the AI.
     ai_description: str | None = Field(None, max_length=1000)
@@ -166,10 +163,6 @@ class ItemResponse(ItemBase):
     last_suggested_at: date | None = None
     suggestion_count: int = 0
     acceptance_count: int = 0
-    wears_since_wash: int = 0
-    last_washed_at: date | None = None
-    wash_interval: int | None = None
-    needs_wash: bool = False
     additional_images: list["ItemImageResponse"] = Field(default_factory=list)
     is_archived: bool = False
     archived_at: datetime | None = None
@@ -191,13 +184,6 @@ class ItemResponse(ItemBase):
     @property
     def medium_url(self) -> str | None:
         return sign_optional(self.medium_path)
-
-    @computed_field
-    @property
-    def effective_wash_interval(self) -> int:
-        if self.wash_interval is not None:
-            return self.wash_interval
-        return DEFAULT_WASH_INTERVALS.get(self.type, 3)
 
 
 class AnalysisInProgress(BaseModel):
@@ -262,7 +248,6 @@ class ItemFilterFields(BaseModel):
     status: ItemStatus | None = None
     tagging_status: TaggingStatus | None = None
     favorite: bool | None = None
-    needs_wash: bool | None = None
     is_archived: bool = False
     search: str | None = None
 
@@ -270,12 +255,6 @@ class ItemFilterFields(BaseModel):
 class ItemFilter(ItemFilterFields):
     sort_by: str | None = None
     sort_order: str = "desc"
-
-
-class LogWearRequest(BaseModel):
-    worn_at: date | None = None  # If None, use user's timezone to determine today
-    occasion: Occasion | None = None
-    notes: str | None = None
 
 
 class ArchiveRequest(BaseModel):
@@ -469,20 +448,3 @@ class RemoveBackgroundRequest(BaseModel):
 class RemoveBackgroundQueuedResponse(BaseModel):
     status: Literal["queued"] = "queued"
     job_id: str
-
-
-class LogWashRequest(BaseModel):
-    washed_at: date | None = None  # If None, use user's timezone to determine today
-    method: str | None = Field(None, max_length=50)
-    notes: str | None = None
-
-
-class WashHistoryResponse(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
-    id: UUID
-    item_id: UUID
-    washed_at: date
-    method: str | None = None
-    notes: str | None = None
-    created_at: datetime

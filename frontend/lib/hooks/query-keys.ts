@@ -37,7 +37,6 @@ export const queryKeys = {
   itemTypes: ['item-types'] as const,
   colorDistribution: ['color-distribution'] as const,
   taggingProgress: ['tagging-progress'] as const,
-  washHistory: (itemId: string) => ['wash-history', itemId] as const,
   garmentDetection: (itemId: string) => ['garment-detection', itemId] as const,
   wearStats: {
     all: WEAR_STATS,

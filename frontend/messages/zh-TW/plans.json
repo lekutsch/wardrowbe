@@ -33,14 +33,17 @@
     "swap": "更換",
     "remove": "移除",
     "suggest": "取得建議",
-    "fromLookbook": "從造型冊選擇"
+    "fromLookbook": "從造型冊選擇",
+    "ownSelection": "自己挑選",
+    "editPieces": "更改單品"
   },
   "picker": {
     "title": "選擇穿搭",
     "body": "你造型冊中的造型。選中的會計畫在這一天。",
     "suggest": "為這一天產生新建議",
     "search": "搜尋造型冊",
-    "empty": "沒有找到造型。請先把穿搭儲存到造型冊。"
+    "empty": "沒有找到造型。請先把穿搭儲存到造型冊。",
+    "bodyWorn": "你的 Lookbook 造型。選中的造型會記為這一天穿過。"
   },
   "dashboard": {
     "today": "今日穿搭",
@@ -60,5 +63,24 @@
     "usualHint": "7 天以後:該日期前後過去 5 年的平均值。提前 7 天會換成即時預報。",
     "umbrella": "預計有雨:記得帶傘",
     "umbrellaUsual": "這個日期常下雨:記得帶傘"
-  }
+  },
+  "filledIn": "已儲存到這一天",
+  "emptied": "這一天已清空",
+  "pieces": {
+    "title": "你穿了什麼？",
+    "body": "選擇你在 {day} 穿的單品。",
+    "save": "儲存到這一天",
+    "editTitle": "更改{day}的單品",
+    "editBody": "新增或移除{day}穿過的單品。移除的單品減少這次穿著，新增的單品增加一次。"
+  },
+  "swap": {
+    "title": "更換搭配",
+    "body": "選擇給這一天換上另一套搭配的方式。每天只有一套搭配，新的會取代原本的。"
+  },
+  "emptyDay": {
+    "title": "清空 {day}？",
+    "body": "這套搭配不再算作這一天穿過，單品也會少一次穿著。Lookbook 造型和推薦會保留。",
+    "confirm": "清空這一天"
+  },
+  "piecesChanged": "單品已更改"
 }

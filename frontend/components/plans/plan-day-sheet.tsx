@@ -25,7 +25,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { OutfitThumbs } from '@/components/wear-check-card';
+import { OutfitThumbs } from '@/components/outfit-thumbs';
 import { useDescribeError } from '@/lib/errors';
 import {
   type Plan,
@@ -54,6 +54,9 @@ interface PlanDaySheetProps {
   planId?: string;
   /** The day picked first, e.g. the day a suggestion was made for. */
   initialDay?: string;
+  /** The person already chose to swap this day's outfit: planning onto it replaces without
+   * asking Cancel / Replace again. Any other day still asks when taken. */
+  replaceDay?: string;
   onPlanned?: (plan: Plan) => void;
 }
 
@@ -67,6 +70,7 @@ export function PlanDaySheet({
   outfit,
   planId,
   initialDay,
+  replaceDay,
   onPlanned,
 }: PlanDaySheetProps) {
   const t = useTranslations('plans');
@@ -220,7 +224,7 @@ export function PlanDaySheet({
             </div>
 
             <DialogFooter>
-              <Button className="w-full" disabled={busy} onClick={() => save(false)}>
+              <Button className="w-full" disabled={busy} onClick={() => save(!!replaceDay && selected === replaceDay)}>
                 {busy ? (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
                 ) : (

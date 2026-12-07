@@ -107,6 +107,14 @@ async def _wears(db: AsyncSession, item_ids) -> list[tuple]:
 
 
 async def _wear_count(db: AsyncSession, item_id) -> int:
+    """The piece's wear count as the next request shows it (counted from the days that are
+    over, app/services/wear_days.py)."""
+    from app.services.wear_days import refresh_wear_stats
+
+    db.expire_all()
+    item = await db.get(ClothingItem, item_id)
+    await refresh_wear_stats(db, await db.get(User, item.user_id))
+    await db.commit()
     db.expire_all()
     return (await db.get(ClothingItem, item_id)).wear_count
 
@@ -261,7 +269,7 @@ class TestOneOutfitPerDay:
             f"{API}/outfits/{worn_look.id}/wear-today", headers=auth_headers, json={}
         )
         assert r.status_code == 200, r.text
-        assert await _wear_count(db_session, worn_items[0].id) == 1
+        assert len(await _wears(db_session, [worn_items[0].id])) == 1
 
         taken = await _plan(client, auth_headers, other_look.id, TODAY)
         assert taken.status_code == 409
@@ -514,6 +522,9 @@ class TestPastDaysCountAsWorn:
         look, items = await _look(db_session, test_user)
         await _log(client, auth_headers, TODAY, [items[1].id])
         await _log(client, auth_headers, TODAY, [items[1].id], replace=True)
+        # Today counts once it is over.
+        assert await _wear_count(db_session, items[1].id) == 0
+        clock(TODAY + timedelta(days=1))
         assert await _wear_count(db_session, items[1].id) == 1
 
     async def test_a_coming_day_cannot_be_logged(
@@ -676,6 +687,7 @@ class TestEveryWayToADayHoldsOneOutfit:
         card = await self._one_card(client, auth_headers, TODAY)
         assert card["id"] != str(look.id)
         assert card["scheduled_for"] == TODAY.isoformat()
+        clock(TODAY + timedelta(days=1))
         assert await _wear_count(db_session, items[0].id) == 1
         # The look itself stays undated in the lookbook.
         assert (await client.get(f"{API}/outfits/{look.id}", headers=auth_headers)).json()[

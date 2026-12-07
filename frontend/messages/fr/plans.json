@@ -33,14 +33,17 @@
     "swap": "Échanger",
     "remove": "Retirer",
     "suggest": "Obtenir une suggestion",
-    "fromLookbook": "Choisir dans le Lookbook"
+    "fromLookbook": "Choisir dans le Lookbook",
+    "ownSelection": "Sélection perso",
+    "editPieces": "Modifier les pièces"
   },
   "picker": {
     "title": "Choisir une tenue",
     "body": "Vos looks du Lookbook. Celui que vous choisissez est prévu pour ce jour.",
     "suggest": "Nouvelle suggestion pour ce jour",
     "search": "Rechercher dans le Lookbook",
-    "empty": "Aucun look trouvé. Enregistrez d'abord des tenues dans votre Lookbook."
+    "empty": "Aucun look trouvé. Enregistrez d'abord des tenues dans votre Lookbook.",
+    "bodyWorn": "Tes looks du Lookbook. Celui que tu choisis est enregistré comme porté ce jour-là."
   },
   "dashboard": {
     "today": "Tenue du jour",
@@ -60,5 +63,24 @@
     "usualHint": "Plus de 7 jours à l'avance : moyenne des 5 dernières années autour de cette date. La vraie prévision prend le relais 7 jours avant.",
     "umbrella": "Pluie prévue : prenez un parapluie",
     "umbrellaUsual": "Il pleut souvent à cette date : pensez au parapluie"
-  }
+  },
+  "filledIn": "Enregistré pour ce jour",
+  "emptied": "Jour vidé",
+  "pieces": {
+    "title": "Qu’as-tu porté ?",
+    "body": "Choisis les pièces que tu as portées le {day}.",
+    "save": "Enregistrer pour ce jour",
+    "editTitle": "Modifier les pièces du {day}",
+    "editBody": "Ajoute ou retire les pièces portées le {day}. Une pièce retirée perd ce port, une pièce ajoutée le gagne."
+  },
+  "swap": {
+    "title": "Changer de tenue",
+    "body": "Choisis comment mettre une autre tenue sur ce jour. Un jour a une seule tenue, la nouvelle remplace l’ancienne."
+  },
+  "emptyDay": {
+    "title": "Vider {day} ?",
+    "body": "La tenue n’est plus portée ce jour-là et ses pièces perdent ce jour porté. Les looks du Lookbook et les suggestions restent.",
+    "confirm": "Vider le jour"
+  },
+  "piecesChanged": "Pièces modifiées"
 }

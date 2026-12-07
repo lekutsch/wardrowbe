@@ -59,11 +59,6 @@ export interface Item {
   last_suggested_at?: string;
   suggestion_count: number;
   acceptance_count: number;
-  wears_since_wash: number;
-  last_washed_at?: string;
-  wash_interval?: number;
-  needs_wash: boolean;
-  effective_wash_interval: number;
   additional_images: ItemImage[];
   is_archived: boolean;
   archived_at?: string;
@@ -136,7 +131,6 @@ export interface ItemFilter {
   colors?: string[];
   status?: string;
   favorite?: boolean;
-  needs_wash?: boolean;
   is_archived?: boolean;
   search?: string;
   sort_by?: string;
@@ -246,16 +240,6 @@ export interface ItemImage {
   image_url: string;
   thumbnail_url?: string;
   medium_url?: string;
-}
-
-// Wash tracking types
-export interface WashHistoryEntry {
-  id: string;
-  item_id: string;
-  washed_at: string;
-  method?: string;
-  notes?: string;
-  created_at: string;
 }
 
 export interface FamilyRating {

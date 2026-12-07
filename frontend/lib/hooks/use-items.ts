@@ -19,7 +19,6 @@ import {
   Item,
   ItemListResponse,
   ItemFilter,
-  WashHistoryEntry,
   ItemImage,
   RemoveBackgroundQueuedResponse,
   TaggingProgress,
@@ -371,67 +370,6 @@ export function useArchiveItem() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.items.all });
     },
-  });
-}
-
-export function useLogWear() {
-  const queryClient = useQueryClient();
-  const { data: session } = useSession();
-
-  return useMutation({
-    mutationFn: async ({
-      id,
-      worn_at,
-      occasion,
-    }: {
-      id: string;
-      worn_at?: string;
-      occasion?: string;
-    }) => {
-      applySessionToken(session);
-      return api.post<Item>(`/items/${id}/wear`, { worn_at, occasion });
-    },
-    onSuccess: (_, variables) => {
-      invalidateItemWearCaches(queryClient, variables.id);
-    },
-  });
-}
-
-export function useLogWash() {
-  const queryClient = useQueryClient();
-  const { data: session } = useSession();
-
-  return useMutation({
-    mutationFn: async ({
-      id,
-      washed_at,
-      method,
-      notes,
-    }: {
-      id: string;
-      washed_at?: string;
-      method?: string;
-      notes?: string;
-    }) => {
-      applySessionToken(session);
-      return api.post<Item>(`/items/${id}/wash`, { washed_at, method, notes });
-    },
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.items.all });
-      queryClient.invalidateQueries({ queryKey: queryKeys.item(variables.id) });
-      queryClient.invalidateQueries({ queryKey: queryKeys.washHistory(variables.id) });
-    },
-  });
-}
-
-export function useWashHistory(itemId: string) {
-  const { status } = useSession();
-  useSetTokenIfAvailable();
-
-  return useQuery({
-    queryKey: queryKeys.washHistory(itemId),
-    queryFn: () => api.get<WashHistoryEntry[]>(`/items/${itemId}/wash-history`),
-    enabled: !!itemId && status !== 'loading',
   });
 }
 

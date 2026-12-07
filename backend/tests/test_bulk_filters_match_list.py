@@ -14,10 +14,9 @@ from app.models.outfit import Outfit, OutfitSource, OutfitStatus
 from app.schemas.item import BulkFilters
 
 ITEMS = {
-    "needs-wash": {"needs_wash": True},
     "favorite": {"favorite": True},
     "plain": {},
-    "archived-needs-wash": {"needs_wash": True, "is_archived": True},
+    "archived-favorite": {"favorite": True, "is_archived": True},
 }
 
 
@@ -50,8 +49,8 @@ def fake_redis():
 @pytest.mark.parametrize(
     ("filters", "expected"),
     [
-        ({"needs_wash": True, "is_archived": False}, {"needs-wash"}),
         ({"favorite": True, "is_archived": False}, {"favorite"}),
+        ({"is_archived": False}, {"favorite", "plain"}),
     ],
 )
 async def test_item_select_all_acts_on_the_rows_the_list_shows(

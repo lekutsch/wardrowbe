@@ -16,7 +16,6 @@ import { useTypeLabel } from '@/lib/hooks/use-translated-constants';
 interface ItemPickerProps {
   selectedIds: Set<string>;
   onToggle: (item: Item) => void;
-  hideNeedsWash?: boolean;
   filterType?: string;
   emptyMessage?: string;
   heightClass?: string;
@@ -25,7 +24,6 @@ interface ItemPickerProps {
 export function ItemPicker({
   selectedIds,
   onToggle,
-  hideNeedsWash = true,
   filterType,
   emptyMessage,
   heightClass = 'h-[360px]',
@@ -54,7 +52,6 @@ export function ItemPicker({
       search: debouncedSearch || undefined,
       is_archived: false,
       type: filterType,
-      needs_wash: hideNeedsWash ? false : undefined,
     },
     page,
     GRID_PAGE_SIZE

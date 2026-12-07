@@ -94,6 +94,18 @@ async def get_day(
     )
 
 
+@router.delete("/day/{day}/worn", status_code=status.HTTP_204_NO_CONTENT)
+async def unwear_day(
+    day: date,
+    db: DbSession,
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> None:
+    """Take back what was worn on a day (calendar: "Remove" on a worn day). The day is empty
+    afterwards and its pieces' wear counts follow, as when the "Worn" tag is removed."""
+    await PlanService(db).unwear(current_user, day)
+    await db.commit()
+
+
 @router.post("", response_model=PlanResponse, status_code=status.HTTP_201_CREATED)
 async def create_plan(
     request: PlanCreateRequest,

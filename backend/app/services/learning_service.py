@@ -91,6 +91,35 @@ _HAS_PAIR_SIGNAL = or_(
 )
 
 
+# Suggestions nobody answered yet.
+_OPEN_STATUSES = (
+    OutfitStatus.pending,
+    OutfitStatus.sent,
+    OutfitStatus.viewed,
+    OutfitStatus.skipped,
+    OutfitStatus.expired,
+)
+
+
+def record_reaction(outfit: Outfit, liked: bool, *, answer_open_only: bool = False) -> None:
+    """The one place a like or a dislike of an outfit is written down for the learning.
+
+    Likes: "Love it", choosing it for a day (plan or wear), saving it to the Lookbook (the copy
+    carries its own like). Dislikes: thumbs down ("Try another" is handled with the skip). The outfit's status answers the suggestion and its
+    feedback row carries the like, so both the profile and the item pairs learn from it. The
+    outfit must come with its feedback loaded. With answer_open_only, an outfit that was already
+    answered (e.g. turned down, or worn) keeps its answer.
+    """
+    if answer_open_only and outfit.status not in _OPEN_STATUSES:
+        return
+    outfit.status = OutfitStatus.accepted if liked else OutfitStatus.rejected
+    outfit.responded_at = datetime.utcnow()
+    if outfit.feedback is None:
+        outfit.feedback = UserFeedback(outfit_id=outfit.id, accepted=liked)
+    else:
+        outfit.feedback.accepted = liked
+
+
 # Postgres binds at most 32767 parameters per statement; a pair row binds 12, and a pair key 2.
 _PAIR_WRITE_BATCH = 1000
 

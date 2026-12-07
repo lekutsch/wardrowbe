@@ -65,7 +65,8 @@ describe.each([true, false])('AI controls with ai_ui_enabled=%s', (aiUiEnabled) 
     expectShown(screen.queryByTitle('titles.findMatchingOutfits'))
     expectShown(screen.queryByTitle('titles.reanalyzeWithAI'))
     expectShown(screen.queryByTitle('titles.reanalyzeAndReplace'))
-    expect(screen.getByRole('button', { name: 'actions.logWear' })).toBeInTheDocument()
+    // Wears come from the days; the piece has no wear or wash button of its own.
+    expect(screen.queryByRole('button', { name: 'actions.logWear' })).not.toBeInTheDocument()
   })
 
   it('add item type field mentions AI detection only when the switch is on', () => {

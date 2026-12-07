@@ -4,7 +4,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { Plus, Search, Heart, Grid3X3, Loader2, AlertCircle, RefreshCw, Droplets, EyeOff, ArrowUpDown, SlidersHorizontal, X, Download, ListChecks, Archive } from 'lucide-react';
+import { Plus, Search, Heart, Grid3X3, Loader2, AlertCircle, RefreshCw, EyeOff, ArrowUpDown, SlidersHorizontal, X, Download, ListChecks, Archive } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
@@ -146,13 +146,6 @@ function ItemCard({
           <div className="absolute bottom-2 left-2 z-10">
             <div className="bg-background/80 text-muted-foreground backdrop-blur-sm rounded-full p-1" title={t('neverSuggested')}>
               <EyeOff className="h-3.5 w-3.5" />
-            </div>
-          </div>
-        )}
-        {item.needs_wash && (
-          <div className="absolute bottom-2 right-2 z-10">
-            <div className="bg-amber-500/90 text-white rounded-full p-1" title={t('needsWash')}>
-              <Droplets className="h-3.5 w-3.5" />
             </div>
           </div>
         )}
@@ -359,9 +352,6 @@ export default function WardrobePage() {
     const raw = Number(searchParams.get('sort'));
     return Number.isInteger(raw) && raw >= 0 && raw < SORT_OPTIONS.length ? raw : 0;
   });
-  const [needsWash, setNeedsWash] = useState<boolean | undefined>(() =>
-    searchParams.get('needsWash') === 'true' ? true : undefined
-  );
   const [favoriteFilter, setFavoriteFilter] = useState<boolean | undefined>(() =>
     searchParams.get('favorite') === 'true' ? true : undefined
   );
@@ -402,7 +392,8 @@ export default function WardrobePage() {
     if (search) params.set('search', search); else params.delete('search');
     if (typeFilter !== 'all') params.set('type', typeFilter); else params.delete('type');
     if (sortIndex !== 0) params.set('sort', String(sortIndex)); else params.delete('sort');
-    if (needsWash) params.set('needsWash', 'true'); else params.delete('needsWash');
+    // Wash tracking is gone; an old link's filter is dropped.
+    params.delete('needsWash');
     if (favoriteFilter) params.set('favorite', 'true'); else params.delete('favorite');
     // Left over from the old page buttons; infinite scroll has no page to keep.
     params.delete('page');
@@ -412,14 +403,13 @@ export default function WardrobePage() {
     if (next !== searchParams.toString()) {
       router.replace(next ? `/dashboard/wardrobe?${next}` : '/dashboard/wardrobe', { scroll: false });
     }
-  }, [search, typeFilter, sortIndex, needsWash, favoriteFilter, searchParams, router]);
+  }, [search, typeFilter, sortIndex, favoriteFilter, searchParams, router]);
 
   const sortOption = SORT_OPTIONS[sortIndex];
 
   const listFilters: BulkItemFilters = {
     search: search || undefined,
     type: typeFilter !== 'all' ? typeFilter : undefined,
-    needs_wash: needsWash,
     favorite: favoriteFilter,
     is_archived: false,
   };
@@ -433,7 +423,6 @@ export default function WardrobePage() {
   const pageCount = loadedPages.key === filterKey ? loadedPages.count : 1;
 
   const activeFilterCount = [
-    needsWash !== undefined,
     favoriteFilter !== undefined,
     typeFilter !== 'all',
   ].filter(Boolean).length;
@@ -484,7 +473,7 @@ export default function WardrobePage() {
   // Clear selection when filters change (loading more items keeps it)
   useEffect(() => {
     setSelection({ mode: 'none', selectedIds: new Set(), excludedIds: new Set() });
-  }, [search, typeFilter, needsWash, favoriteFilter, sortIndex]);
+  }, [search, typeFilter, favoriteFilter, sortIndex]);
 
   const loadMore = useCallback(() => {
     if (hasMore && !isFetching) {
@@ -874,18 +863,6 @@ export default function WardrobePage() {
             </Select>
 
             <Button
-              variant={needsWash === true ? 'default' : 'outline'}
-              size="sm"
-              className="h-8 text-xs gap-1.5"
-              onClick={() => {
-                setNeedsWash(needsWash === true ? undefined : true);
-              }}
-            >
-              <Droplets className="h-3.5 w-3.5" />
-              {t('needsWash')}
-            </Button>
-
-            <Button
               variant={favoriteFilter === true ? 'default' : 'outline'}
               size="sm"
               className="h-8 text-xs gap-1.5"
@@ -904,7 +881,6 @@ export default function WardrobePage() {
                 className="h-8 text-xs gap-1 ml-auto"
                 onClick={() => {
                   setTypeFilter('all');
-                  setNeedsWash(undefined);
                   setFavoriteFilter(undefined);
                   }}
               >
@@ -936,7 +912,7 @@ export default function WardrobePage() {
           ))}
         </div>
       ) : items.length === 0 ? (
-        search || typeFilter !== 'all' || needsWash !== undefined || favoriteFilter !== undefined ? (
+        search || typeFilter !== 'all' || favoriteFilter !== undefined ? (
           <div className="text-center py-8">
             <p className="text-muted-foreground">
               {t('errors.noItemsFound')}
@@ -947,7 +923,6 @@ export default function WardrobePage() {
               onClick={() => {
                 setSearch('');
                 setTypeFilter('all');
-                setNeedsWash(undefined);
                 setFavoriteFilter(undefined);
               }}
             >

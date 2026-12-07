@@ -7,8 +7,8 @@ The rules, in one place:
 - One plan per day. Planning a taken day fails with PLAN_DAY_TAKEN unless the caller says to
   replace. A day on which something was already worn is taken as well; replacing it takes the
   wear back, as removing the "Worn" tag does.
-- Days can be planned from today up to PLAN_DAYS_AHEAD days ahead. Earlier days are logged as
-  worn instead ("Log what I wore").
+- Days can be planned from today up to PLAN_DAYS_AHEAD days ahead. Earlier days (up to
+  WEAR_DAYS_BACK ago) are filled in or corrected as worn instead, from the calendar.
 - Up to and including its day a plan can be moved, swapped or removed, and counts for nothing.
   Once the day is over (the user's midnight) it counts as worn: wear_past_plans turns it into a
   dated wear record of the look, with one wear per piece for that day. There is no "Did you
@@ -23,7 +23,7 @@ The rules, in one place:
 """
 
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 from uuid import UUID
 
 from sqlalchemy import and_, delete, select
@@ -40,11 +40,14 @@ from app.models.outfit import (
 from app.models.plan import OutfitPlan
 from app.models.user import User
 from app.services.item_service import ItemService
+from app.services.learning_service import record_reaction
 from app.services.outfit_service import disliked_clause
 from app.utils.errors import Coded
 from app.utils.timezone import get_user_today
 
 PLAN_DAYS_AHEAD = 365
+# How far back a day can still be filled in or corrected as worn, whichever way.
+WEAR_DAYS_BACK = 365
 
 # Suggestions that were not answered yet; choosing one for a day accepts it.
 _OPEN_STATUSES = (
@@ -82,6 +85,12 @@ class WearInFutureError(Coded, ValueError):
     code = "WEAR_DATE_IN_FUTURE"
 
 
+class WearDayTooOldError(WearInFutureError):
+    """Same handling as a future day: the day cannot take a wear."""
+
+    code = "WEAR_LOG_DATE_OUT_OF_RANGE"
+
+
 def _full_outfit_options():
     return (
         selectinload(Outfit.items).selectinload(OutfitItem.item),
@@ -102,9 +111,14 @@ def is_worn_record(outfit: Outfit) -> bool:
 
 
 def ensure_not_future(user: User, day: date) -> None:
-    """Nothing can be worn on a day that has not come yet; such a day is planned instead."""
-    if day > get_user_today(user):
+    """Nothing can be worn on a day that has not come yet; such a day is planned instead.
+    Days more than WEAR_DAYS_BACK ago are out of range too. Every way of recording a wear on a
+    day checks this, so they all accept the same days."""
+    today = get_user_today(user)
+    if day > today:
         raise WearInFutureError("a day in the future can be planned, not worn")
+    if day < today - timedelta(days=WEAR_DAYS_BACK):
+        raise WearDayTooOldError("this day is too long ago")
 
 
 @dataclass
@@ -246,13 +260,18 @@ class PlanService:
                 outfit.feedback.actually_worn = False
         await self.db.flush()
 
+    async def unwear(self, user: User, day: date) -> int:
+        """Empty a day that was worn: the same as removing its "Worn" tag, from the day itself.
+        Returns how many worn records were taken back (0: nothing was worn that day)."""
+        await self._lock_user(user.id)
+        worn = await self.worn_on_day(user.id, day)
+        if worn:
+            await self.unwear_day(user.id, worn)
+        return len(worn)
+
     def _accept_suggestion(self, look: Outfit) -> None:
-        # Choosing a suggestion is accepting it, as "Wear this" always was.
-        if look.status in _OPEN_STATUSES:
-            look.status = OutfitStatus.accepted
-            look.responded_at = datetime.utcnow()
-            if look.feedback is not None and look.feedback.accepted is None:
-                look.feedback.accepted = True
+        # Choosing a look for a day is a like, as "Wear this" always was (the learning reads it).
+        record_reaction(look, True, answer_open_only=True)
 
     async def plan(
         self, user: User, outfit_id: UUID, day: date, *, replace: bool = False
@@ -443,6 +462,7 @@ class PlanService:
 
 __all__ = [
     "PLAN_DAYS_AHEAD",
+    "WEAR_DAYS_BACK",
     "DayOutfits",
     "PlanDayOutOfRangeError",
     "PlanDayTakenError",
@@ -450,6 +470,7 @@ __all__ = [
     "PlanLookNotFoundError",
     "PlanNotFoundError",
     "PlanService",
+    "WearDayTooOldError",
     "WearInFutureError",
     "ensure_not_future",
     "is_worn_record",

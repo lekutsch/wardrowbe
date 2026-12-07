@@ -33,14 +33,17 @@
     "swap": "Scambia",
     "remove": "Rimuovi",
     "suggest": "Chiedi un suggerimento",
-    "fromLookbook": "Scegli dal Lookbook"
+    "fromLookbook": "Scegli dal Lookbook",
+    "ownSelection": "Scelta personale",
+    "editPieces": "Modifica capi"
   },
   "picker": {
     "title": "Scegli un outfit",
     "body": "I tuoi look del Lookbook. Quello che scegli viene pianificato per questo giorno.",
     "suggest": "Nuovo suggerimento per questo giorno",
     "search": "Cerca nel Lookbook",
-    "empty": "Nessun look trovato. Salva prima degli outfit nel Lookbook."
+    "empty": "Nessun look trovato. Salva prima degli outfit nel Lookbook.",
+    "bodyWorn": "I tuoi look del Lookbook. Quello scelto viene salvato come indossato in questo giorno."
   },
   "dashboard": {
     "today": "Outfit del giorno",
@@ -60,5 +63,24 @@
     "usualHint": "Oltre 7 giorni: media degli ultimi 5 anni intorno a questa data. 7 giorni prima subentrano le previsioni reali.",
     "umbrella": "Pioggia prevista: prendi l'ombrello",
     "umbrellaUsual": "In questa data piove spesso: pensa all'ombrello"
-  }
+  },
+  "filledIn": "Salvato per questo giorno",
+  "emptied": "Giorno svuotato",
+  "pieces": {
+    "title": "Cosa hai indossato?",
+    "body": "Scegli i capi che hai indossato il {day}.",
+    "save": "Salva per questo giorno",
+    "editTitle": "Modifica i capi di {day}",
+    "editBody": "Aggiungi o togli i capi indossati il {day}. Un capo tolto perde questo utilizzo, uno aggiunto lo guadagna."
+  },
+  "swap": {
+    "title": "Cambia outfit",
+    "body": "Scegli come mettere un altro outfit in questo giorno. Ogni giorno ha un solo outfit, il nuovo sostituisce il precedente."
+  },
+  "emptyDay": {
+    "title": "Svuotare {day}?",
+    "body": "L’outfit non risulta più indossato in questo giorno e i suoi capi perdono questo giorno. I look del Lookbook e i suggerimenti restano.",
+    "confirm": "Svuota giorno"
+  },
+  "piecesChanged": "Capi modificati"
 }

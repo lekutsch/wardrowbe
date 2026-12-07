@@ -343,7 +343,6 @@ function TryOnPageContent() {
                       <ItemPicker
                         selectedIds={selectedIds}
                         onToggle={togglePiece}
-                        hideNeedsWash={false}
                         heightClass="h-[260px]"
                       />
                       <TryOnPieces

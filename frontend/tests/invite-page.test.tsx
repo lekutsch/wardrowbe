@@ -18,6 +18,11 @@ vi.mock('next/navigation', () => ({
 }))
 
 vi.mock('@/lib/hooks/use-family', () => ({ useJoinFamilyByToken: vi.fn() }))
+// These tests cover the invite page itself, as it works while family is switched on.
+vi.mock('@/lib/navigation', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/navigation')>()),
+  FAMILY_ENABLED: true,
+}))
 
 const catalog = (namespace: string) =>
   JSON.parse(

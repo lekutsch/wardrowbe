@@ -1,5 +1,6 @@
-"""Hourly: planned days that are over count as worn, also for users who did not open the app
-(their family sees them in the feed). Each user's own requests do the same on the spot."""
+"""Hourly: planned days that are over count as worn, and every piece's wear count follows the
+days that ended, also for users who did not open the app (statistics and notifications read
+them). Each user's own requests do the same on the spot."""
 
 import logging
 from datetime import date, timedelta
@@ -9,6 +10,7 @@ from sqlalchemy import select
 from app.models.plan import OutfitPlan
 from app.models.user import User
 from app.services.plan_service import settle_past_plans
+from app.services.wear_days import refresh_wear_stats_safely
 from app.utils.redis_lock import distributed_lock
 from app.workers.db import get_db_session
 
@@ -41,7 +43,13 @@ async def _wear_past_plans_inner(ctx: dict) -> dict:
             if user is None or not user.is_active:
                 continue
             worn += await settle_past_plans(db, user)
-        logger.info("Past plans turned into wears: %s", worn)
-        return {"worn": worn}
+        # A day that just ended changes wear counts of every user, planned or not.
+        refreshed = 0
+        users = (await db.execute(select(User).where(User.is_active.is_(True)))).scalars().all()
+        for user in users:
+            await refresh_wear_stats_safely(db, user)
+            refreshed += 1
+        logger.info("Past plans turned into wears: %s; wear counts checked: %s", worn, refreshed)
+        return {"worn": worn, "refreshed": refreshed}
     finally:
         await db.close()

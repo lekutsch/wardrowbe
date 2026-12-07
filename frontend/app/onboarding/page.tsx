@@ -43,24 +43,28 @@ import { useClothingColors, useClothingTypes } from '@/lib/hooks/use-translated-
 import { useTranslations } from 'next-intl';
 import { queryKeys } from '@/lib/hooks/query-keys';
 import { ACCEPTED_IMAGE_INPUT } from '@/lib/image-types';
+import { FAMILY_ENABLED } from '@/lib/navigation';
+
+// Step 1 is the family step; while family is switched off it is passed over both ways.
+const FAMILY_STEP = 1;
 
 function StepIndicator({ currentStep }: { currentStep: number }) {
   const t = useTranslations('onboarding');
 
   const STEPS = [
-    { id: 'welcome', title: t('steps.welcome'), icon: Shirt },
-    { id: 'family', title: t('steps.family'), icon: Users },
-    { id: 'location', title: t('steps.location'), icon: MapPin },
-    { id: 'preferences', title: t('steps.style'), icon: Palette },
-    { id: 'upload', title: t('steps.firstItem'), icon: Camera },
-  ];
+    { id: 'welcome', title: t('steps.welcome'), icon: Shirt, index: 0 },
+    { id: 'family', title: t('steps.family'), icon: Users, index: FAMILY_STEP },
+    { id: 'location', title: t('steps.location'), icon: MapPin, index: 2 },
+    { id: 'preferences', title: t('steps.style'), icon: Palette, index: 3 },
+    { id: 'upload', title: t('steps.firstItem'), icon: Camera, index: 4 },
+  ].filter((step) => FAMILY_ENABLED || step.index !== FAMILY_STEP);
 
   return (
     <div className="flex items-center justify-center gap-2 mb-8">
       {STEPS.map((step, index) => {
         const Icon = step.icon;
-        const isComplete = index < currentStep;
-        const isCurrent = index === currentStep;
+        const isComplete = step.index < currentStep;
+        const isCurrent = step.index === currentStep;
 
         return (
           <div key={step.id} className="flex items-center">
@@ -78,7 +82,7 @@ function StepIndicator({ currentStep }: { currentStep: number }) {
             {index < STEPS.length - 1 && (
               <div
                 className={`w-8 h-1 mx-1 rounded ${
-                  index < currentStep ? 'bg-primary' : 'bg-muted'
+                  step.index < currentStep ? 'bg-primary' : 'bg-muted'
                 }`}
               />
             )}
@@ -780,8 +784,9 @@ export default function OnboardingPage() {
   const t = useTranslations('onboarding');
   const tc = useTranslations('common');
 
-  const nextStep = () => setCurrentStep((s) => Math.min(s + 1, 5));
-  const prevStep = () => setCurrentStep((s) => Math.max(s - 1, 0));
+  const skipFamily = (s: number, by: number) => (!FAMILY_ENABLED && s === FAMILY_STEP ? s + by : s);
+  const nextStep = () => setCurrentStep((s) => Math.min(skipFamily(s + 1, 1), 5));
+  const prevStep = () => setCurrentStep((s) => Math.max(skipFamily(s - 1, -1), 0));
 
   const completeOnboarding = async () => {
     setCompleting(true);
@@ -832,7 +837,7 @@ export default function OnboardingPage() {
 
         <div className="py-8">
           {currentStep === 0 && <WelcomeStep onNext={nextStep} />}
-          {currentStep === 1 && <FamilyStep onNext={nextStep} onSkip={nextStep} />}
+          {currentStep === FAMILY_STEP && FAMILY_ENABLED && <FamilyStep onNext={nextStep} onSkip={nextStep} />}
           {currentStep === 2 && (
             <LocationStep
               onNext={nextStep}

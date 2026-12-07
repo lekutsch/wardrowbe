@@ -62,7 +62,8 @@ describe('wardrobe filter toggle', () => {
 
     render(<WardrobePage />, { wrapper })
 
-    const toggle = await screen.findByRole('button', { name: 'Filters, 3 active' })
+    // needsWash is a leftover of wash tracking and no filter any more.
+    const toggle = await screen.findByRole('button', { name: 'Filters, 2 active' })
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
     fireEvent.click(toggle)
     expect(toggle).toHaveAttribute('aria-expanded', 'true')

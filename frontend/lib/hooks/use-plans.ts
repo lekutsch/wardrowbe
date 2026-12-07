@@ -31,6 +31,8 @@ export interface DayOutfits {
  * forecast up to 7 days ahead, the usual weather of that date after (backend day_weather.py). */
 export const PLAN_DAYS_AHEAD = 365;
 export const SUGGEST_DAYS_AHEAD = PLAN_DAYS_AHEAD;
+/** How far back a day can still be filled in or corrected as worn (backend WEAR_DAYS_BACK). */
+export const WEAR_DAYS_BACK = 365;
 
 export function usePlans(from: string, to: string, enabled = true) {
   const { status } = useSession();
@@ -102,6 +104,47 @@ export function useDeletePlan() {
   return useMutation({
     meta: { toastsOwnErrors: true },
     mutationFn: (planId: string) => api.delete(`/plans/${planId}`),
+    onSuccess: after,
+  });
+}
+
+/** A day that has come: this Lookbook look was worn on it (a dated wear record of the look).
+ * A taken day answers PLAN_DAY_TAKEN until replace is set. */
+export function useWearLookOnDay() {
+  const after = useAfterPlanChange();
+  useSetTokenIfAvailable();
+  return useMutation({
+    meta: { toastsOwnErrors: true },
+    mutationFn: ({ outfit_id, day, replace }: { outfit_id: string; day: string; replace?: boolean }) =>
+      api.post<Outfit>(`/outfits/${outfit_id}/wear-today`, { scheduled_for: day, replace }),
+    onSuccess: after,
+  });
+}
+
+/** A day that has come: these pieces were worn on it. */
+export function useWearPiecesOnDay() {
+  const after = useAfterPlanChange();
+  useSetTokenIfAvailable();
+  return useMutation({
+    meta: { toastsOwnErrors: true },
+    mutationFn: (input: { day: string; items: string[]; replace?: boolean; occasion?: string }) =>
+      api.post<Outfit>('/wear-check/log', {
+        worn_on: input.day,
+        items: input.items,
+        replace: input.replace,
+        ...(input.occasion ? { occasion: input.occasion } : {}),
+      }),
+    onSuccess: after,
+  });
+}
+
+/** Take back what was worn on a day: the day is empty again, as after removing "Worn". */
+export function useUnwearDay() {
+  const after = useAfterPlanChange();
+  useSetTokenIfAvailable();
+  return useMutation({
+    meta: { toastsOwnErrors: true },
+    mutationFn: (day: string) => api.delete(`/plans/day/${day}/worn`),
     onSuccess: after,
   });
 }
