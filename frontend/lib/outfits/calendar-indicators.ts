@@ -42,3 +42,36 @@ export function dayMark(
   if (plannedDays?.has(day)) return 'planned';
   return null;
 }
+
+/** One card in the calendar's list: a look on a day, worn or planned. */
+export interface CalendarDayEntry {
+  day: string;
+  mark: DayMark;
+  outfit: Outfit;
+}
+
+/**
+ * The list next to the calendar holds only what the dots show (Michael, 2026-12-07): the
+ * outfits worn on a day of the month and the plans for days that are not worn. Suggestions,
+ * pairings and other records of a day stay out. Ordered by day.
+ */
+export function buildCalendarEntries(
+  outfits: Outfit[],
+  plans: { day: string; outfit: Outfit }[],
+  month: { year: number; month: number },
+): CalendarDayEntry[] {
+  const prefix = `${month.year}-${String(month.month).padStart(2, '0')}-`;
+  const entries: CalendarDayEntry[] = [];
+  const wornDays = new Set<string>();
+  for (const outfit of outfits) {
+    const day = outfit.scheduled_for;
+    if (!day || !day.startsWith(prefix) || !buildWornDays([outfit]).has(day)) continue;
+    wornDays.add(day);
+    entries.push({ day, mark: 'worn', outfit });
+  }
+  for (const plan of plans) {
+    if (!plan.day.startsWith(prefix) || wornDays.has(plan.day)) continue;
+    entries.push({ day: plan.day, mark: 'planned', outfit: plan.outfit });
+  }
+  return entries.sort((a, b) => a.day.localeCompare(b.day));
+}

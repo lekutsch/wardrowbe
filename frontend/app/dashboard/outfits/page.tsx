@@ -32,6 +32,7 @@ import { useUserToday } from '@/lib/hooks/use-user';
 import { useAiUiEnabled } from '@/lib/hooks/use-features';
 import { GRID_PAGE_SIZE } from '@/lib/pagination';
 import { recordIdsForCards } from '@/lib/outfit-groups';
+import { buildCalendarEntries } from '@/lib/outfits/calendar-indicators';
 
 interface MonthRef {
   year: number;
@@ -52,25 +53,6 @@ function parseMonthParam(val: string | null): MonthRef | null {
 function shiftMonth(ref: MonthRef, delta: number): MonthRef {
   const d = new Date(ref.year, ref.month - 1 + delta, 1);
   return { year: d.getFullYear(), month: d.getMonth() + 1 };
-}
-
-function outfitDateSet(outfits: Outfit[]): Set<string> {
-  const set = new Set<string>();
-  for (const o of outfits) {
-    if (o.scheduled_for) set.add(o.scheduled_for);
-  }
-  return set;
-}
-
-function outfitsByDate(outfits: Outfit[]): Map<string, Outfit[]> {
-  const map = new Map<string, Outfit[]>();
-  for (const o of outfits) {
-    if (!o.scheduled_for) continue;
-    const arr = map.get(o.scheduled_for) ?? [];
-    arr.push(o);
-    map.set(o.scheduled_for, arr);
-  }
-  return map;
 }
 
 type FilterChip =
@@ -310,10 +292,12 @@ function OutfitsPageContent() {
     view === 'calendar'
   );
   const plannedDays = useMemo(() => new Set((monthPlans ?? []).map((p) => p.day)), [monthPlans]);
-  const dateSet = useMemo(() => outfitDateSet(calendarOutfits), [calendarOutfits]);
-  const dateMap = useMemo(() => outfitsByDate(calendarOutfits), [calendarOutfits]);
-  const selectedDayOutfits: Outfit[] = selectedDate
-    ? dateMap.get(selectedDate) ?? []
+  const monthEntries = useMemo(
+    () => buildCalendarEntries(calendarQuery.data?.outfits ?? [], monthPlans ?? [], monthRef),
+    [calendarQuery.data, monthPlans, monthRef],
+  );
+  const selectedDayEntries = selectedDate
+    ? monthEntries.filter((entry) => entry.day === selectedDate)
     : [];
 
   const outfits = useMemo(
@@ -617,7 +601,7 @@ function OutfitsPageContent() {
                   <Skeleton key={i} className="aspect-[3/2] rounded-lg" />
                 ))}
               </div>
-            ) : selectedDate && selectedDayOutfits.length === 0 ? (
+            ) : selectedDate && selectedDayEntries.length === 0 ? (
               selectedDate >= todayKey || plannedDays.has(selectedDate) ? null : (
               <div className="flex flex-col items-center justify-center py-8 px-4 text-center">
                 <CalendarDays className="h-8 w-8 text-muted-foreground mb-2" />
@@ -634,18 +618,23 @@ function OutfitsPageContent() {
                       {formatShortDate(selectedDate, locale)}
                     </h2>
                     <p className="text-sm text-muted-foreground">
-                      {t('calendar.outfitCount', { count: selectedDayOutfits.length })}
+                      {t('calendar.outfitCount', { count: selectedDayEntries.length })}
                     </p>
                   </div>
                 )}
                 {!selectedDate && (
                   <p className="text-sm text-muted-foreground">
-                    {t('calendar.monthlyCount', { count: calendarOutfits.length })}
+                    {t('calendar.monthlyCount', { count: monthEntries.length })}
                   </p>
                 )}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {(selectedDate ? selectedDayOutfits : calendarOutfits).map((outfit) => (
-                    <OutfitCard key={outfit.id} outfit={outfit} />
+                  {(selectedDate ? selectedDayEntries : monthEntries).map((entry) => (
+                    <OutfitCard
+                      key={`${entry.day}-${entry.mark}-${entry.outfit.id}`}
+                      outfit={entry.outfit}
+                      day={entry.day}
+                      dayMark={entry.mark}
+                    />
                   ))}
                 </div>
               </>
