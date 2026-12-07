@@ -35,7 +35,8 @@
     "suggest": "提案をもらう",
     "fromLookbook": "ルックブックから選ぶ",
     "ownSelection": "自分で選ぶ",
-    "editPieces": "アイテムを変更"
+    "editPieces": "アイテムを変更",
+    "rate": "評価"
   },
   "picker": {
     "title": "コーデを選ぶ",

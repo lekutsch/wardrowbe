@@ -35,7 +35,8 @@
     "suggest": "추천 받기",
     "fromLookbook": "룩북에서 고르기",
     "ownSelection": "직접 선택",
-    "editPieces": "아이템 변경"
+    "editPieces": "아이템 변경",
+    "rate": "평가"
   },
   "picker": {
     "title": "코디 고르기",

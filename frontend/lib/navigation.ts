@@ -37,6 +37,15 @@ export const SCHEDULED_SUGGESTIONS_ENABLED = false;
 
 const SCHEDULE_ROUTES = ['/dashboard/notifications'];
 
+/**
+ * The history page is switched off (Michael, 2026-12-07): the calendar tab shows the same days
+ * (worn and planned), fills, swaps and empties them, and rates worn outfits. The page stays in
+ * the code; true brings it back.
+ */
+export const HISTORY_ENABLED = false;
+
+const HISTORY_ROUTES = ['/dashboard/history'];
+
 function isUnder(pathname: string, routes: string[]): boolean {
   return routes.some((route) => pathname === route || pathname.startsWith(route + '/'));
 }
@@ -46,10 +55,11 @@ export function isFamilyRoute(pathname: string): boolean {
 }
 
 /** A page the app does not offer right now: AI pages with the AI UI off, family pages,
- * the schedules and notifications page. */
+ * the schedules and notifications page, the history page. */
 export function isHiddenRoute(pathname: string, aiUiEnabled: boolean | undefined): boolean {
   if (!FAMILY_ENABLED && isFamilyRoute(pathname)) return true;
   if (!SCHEDULED_SUGGESTIONS_ENABLED && isUnder(pathname, SCHEDULE_ROUTES)) return true;
+  if (!HISTORY_ENABLED && isUnder(pathname, HISTORY_ROUTES)) return true;
   return !aiUiEnabled && isAiRoute(pathname);
 }
 

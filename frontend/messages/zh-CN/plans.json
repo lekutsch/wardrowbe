@@ -35,7 +35,8 @@
     "suggest": "获取建议",
     "fromLookbook": "从造型册选择",
     "ownSelection": "自己挑选",
-    "editPieces": "更改单品"
+    "editPieces": "更改单品",
+    "rate": "评分"
   },
   "picker": {
     "title": "选择穿搭",

@@ -244,3 +244,16 @@ describe('the pieces of a worn day can be changed one by one', () => {
     )
   })
 })
+
+describe('a worn outfit can be rated on its day (the history page is gone)', () => {
+  it('shows a Rate button, or the rating once given', async () => {
+    days['2026-12-01'] = day('2026-12-01', { worn: [{ ...LOOK, id: 'w1' }] })
+    days['2026-12-02'] = day('2026-12-02', {
+      worn: [{ ...LOOK, id: 'w2', feedback: { rating: 4 } }],
+    })
+    renderPanel('2026-12-01')
+    expect(await screen.findByRole('button', { name: /actions.rate/ })).toBeInTheDocument()
+    renderPanel('2026-12-02')
+    expect(await screen.findByRole('button', { name: '4/5' })).toBeInTheDocument()
+  })
+})

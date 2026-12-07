@@ -14,12 +14,14 @@ import {
   Shirt,
   Shapes,
   Sparkles,
+  Star,
   Trash2,
   Umbrella,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
+import { FeedbackDialog } from '@/components/feedback-dialog';
 import { OutfitTagBadge } from '@/components/outfits/outfit-tag-badge';
 import {
   AlertDialog,
@@ -392,6 +394,25 @@ function PlanActions({ plan, fill }: { plan: Plan; fill: ReturnType<typeof useDa
   );
 }
 
+/** Rate a worn outfit, as on the history page before (the calendar took its place). */
+function RateButton({ outfit }: { outfit: Outfit }) {
+  const t = useTranslations('plans');
+  const [open, setOpen] = useState(false);
+  const rating = outfit.feedback?.rating ?? null;
+  return (
+    <>
+      <Button size="sm" variant="ghost" className="h-8 px-2" onClick={() => setOpen(true)}>
+        <Star
+          className={`mr-1.5 h-4 w-4 ${rating ? 'fill-yellow-400 text-yellow-400' : ''}`}
+          aria-hidden="true"
+        />
+        {rating ? `${rating}/5` : t('actions.rate')}
+      </Button>
+      {open && <FeedbackDialog outfit={outfit} open onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
 function WornActions({
   day,
   worn,
@@ -529,11 +550,14 @@ export function DayPlanPanel({
         <div className="space-y-3">
           {showWorn &&
             worn.map((outfit) => (
-              <div key={outfit.id} className="flex items-center justify-between gap-2">
-                <OutfitLine outfit={outfit} href={`/dashboard/outfits/${outfit.id}`} />
-                <span className="shrink-0">
-                  <OutfitTagBadge tag="worn" />
-                </span>
+              <div key={outfit.id} className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <OutfitLine outfit={outfit} href={`/dashboard/outfits/${outfit.id}`} />
+                  <span className="shrink-0">
+                    <OutfitTagBadge tag="worn" />
+                  </span>
+                </div>
+                <RateButton outfit={outfit} />
               </div>
             ))}
           <WornActions day={day} worn={worn} fill={fill} />

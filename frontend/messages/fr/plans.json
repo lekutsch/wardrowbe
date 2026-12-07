@@ -35,7 +35,8 @@
     "suggest": "Obtenir une suggestion",
     "fromLookbook": "Choisir dans le Lookbook",
     "ownSelection": "Sélection perso",
-    "editPieces": "Modifier les pièces"
+    "editPieces": "Modifier les pièces",
+    "rate": "Noter"
   },
   "picker": {
     "title": "Choisir une tenue",
