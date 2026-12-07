@@ -193,5 +193,6 @@
   "DAY_NOT_RATEABLE": "Solo un giorno già arrivato può ricevere un mi piace o un complimento.",
   "DAY_HAS_NO_OUTFIT": "Questo giorno non ha ancora un outfit.",
   "COMPLIMENT_ONLY_TODAY": "Solo l'outfit di oggi può ricevere un complimento.",
-  "COMPLIMENT_PIECE_NOT_IN_OUTFIT": "Questo capo non fa parte dell'outfit di oggi."
+  "COMPLIMENT_PIECE_NOT_IN_OUTFIT": "Questo capo non fa parte dell'outfit di oggi.",
+  "INSIGHTS_FAILED": "Non è stato possibile scrivere gli approfondimenti di oggi. Riprova più tardi."
 }

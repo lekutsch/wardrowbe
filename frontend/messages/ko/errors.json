@@ -193,5 +193,6 @@
   "DAY_NOT_RATEABLE": "좋아요나 칭찬은 이미 온 날에만 남길 수 있어요.",
   "DAY_HAS_NO_OUTFIT": "이 날에는 아직 코디가 없어요.",
   "COMPLIMENT_ONLY_TODAY": "칭찬은 오늘 코디에만 기록할 수 있어요.",
-  "COMPLIMENT_PIECE_NOT_IN_OUTFIT": "이 아이템은 오늘 코디에 포함되어 있지 않아요."
+  "COMPLIMENT_PIECE_NOT_IN_OUTFIT": "이 아이템은 오늘 코디에 포함되어 있지 않아요.",
+  "INSIGHTS_FAILED": "오늘의 인사이트를 만들지 못했어요. 나중에 다시 시도해 주세요."
 }

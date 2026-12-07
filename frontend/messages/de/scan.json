@@ -53,7 +53,13 @@
     "new_piece": "So etwas hast du noch nicht",
     "fills_gap": "Füllt eine Lücke in deinem Kleiderschrank",
     "favorite_color": "Eine deiner Lieblingsfarben: {color}",
-    "noColorType": "Dein Farbtyp wird nicht geprüft: Die App hat noch keine Farbtyp-Einstellung."
+    "noColorType": "Leg in den Einstellungen deinen Farbtyp fest, um zu sehen, wie dir die Farbe steht.",
+    "colorType": "Farbtyp",
+    "color_type_flattering": "{color} steht deinem Farbtyp ({season})",
+    "color_type_unflattering": "{color} gehört zu den weniger vorteilhaften Farben deines Farbtyps ({season})",
+    "color_type_neutral": "{color} ist für deinen Farbtyp ({season}) weder besonders vorteilhaft noch unvorteilhaft",
+    "about_me_conflict": "Passt nicht zu dem, was du der App über dich gesagt hast",
+    "about_me_fits": "Passt zu dem, was du der App über dich gesagt hast"
   },
   "matches": {
     "title": "Ähnliche Teile, die du hast",

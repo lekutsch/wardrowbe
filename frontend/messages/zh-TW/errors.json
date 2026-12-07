@@ -193,5 +193,6 @@
   "DAY_NOT_RATEABLE": "只有已經到來的日子才能按讚或標記被稱讚。",
   "DAY_HAS_NO_OUTFIT": "這一天還沒有穿搭。",
   "COMPLIMENT_ONLY_TODAY": "只能為今天的穿搭記錄稱讚。",
-  "COMPLIMENT_PIECE_NOT_IN_OUTFIT": "這件單品不在今天的穿搭裡。"
+  "COMPLIMENT_PIECE_NOT_IN_OUTFIT": "這件單品不在今天的穿搭裡。",
+  "INSIGHTS_FAILED": "今天的洞察未能產生。請稍後再試。"
 }

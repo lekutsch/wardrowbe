@@ -12,6 +12,7 @@ from app.schemas.preference import PreferenceResponse, PreferenceUpdate, StylePr
 from app.services.preference_service import PreferenceService
 from app.utils.auth import get_current_user
 from app.utils.errors import CodedHTTPException
+from app.utils.personal_context import about_me_of, color_season_value
 from app.utils.preference_defaults import (
     DEFAULT_LAYERING_PREFERENCE,
     DEFAULT_PREFER_UNDERUSED_ITEMS,
@@ -34,6 +35,8 @@ def _build_preference_response(preferences) -> PreferenceResponse:
         if preferences.color_favorites is not None
         else [],
         color_avoid=preferences.color_avoid if preferences.color_avoid is not None else [],
+        color_season=color_season_value(preferences),
+        about_me=about_me_of(preferences),
         style_profile=preferences.style_profile
         if preferences.style_profile is not None
         else StyleProfile().model_dump(),

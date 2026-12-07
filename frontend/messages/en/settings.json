@@ -146,5 +146,47 @@
     "unit": "Temperature Unit"
   },
   "title": "Settings",
-  "unsavedChanges": "You have unsaved changes. Leave this page?"
+  "unsavedChanges": "You have unsaved changes. Leave this page?",
+  "colorSeason": {
+    "description": "Your colour type from a colour analysis. The AI knows it and mentions it where it helps, and Should I buy says how a colour suits you. It never decides which outfits you get.",
+    "families": {
+      "autumn": "Autumn",
+      "spring": "Spring",
+      "summer": "Summer",
+      "winter": "Winter"
+    },
+    "flattering": "Flattering",
+    "general": "General (no subtype)",
+    "hint": "Colours near the face count most. Colours that suit you less still appear in suggestions.",
+    "lessFlattering": "Use more sparingly",
+    "none": "Not set",
+    "pickTypeFirst": "Choose a type first",
+    "subtypeLabel": "Subtype",
+    "title": "Colour type",
+    "typeLabel": "Type",
+    "types": {
+      "autumn": "Autumn (general)",
+      "bright-spring": "Bright (Clear) Spring",
+      "bright-winter": "Bright (Clear) Winter",
+      "deep-autumn": "Deep (Dark) Autumn",
+      "deep-winter": "Deep (Dark) Winter",
+      "light-spring": "Light Spring",
+      "light-summer": "Light Summer",
+      "soft-autumn": "Soft Autumn",
+      "soft-summer": "Soft Summer",
+      "spring": "Spring (general)",
+      "summer": "Summer (general)",
+      "true-autumn": "True (Warm) Autumn",
+      "true-spring": "True (Warm) Spring",
+      "true-summer": "True (Cool) Summer",
+      "true-winter": "True (Cool) Winter",
+      "winter": "Winter (general)"
+    }
+  },
+  "aboutMe": {
+    "counter": "{count}/{max}",
+    "description": "Extra guidance in your own words. Every AI in the app reads it: suggestions, Ask AI, insights and Should I buy.",
+    "placeholder": "e.g. I love high-quality knitwear. Please never suggest polyester.",
+    "title": "What you should know about me"
+  }
 }

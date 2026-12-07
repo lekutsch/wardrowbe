@@ -87,6 +87,10 @@ export const queryKeys = {
   analytics: {
     all: ANALYTICS,
     summary: (days: number) => [...ANALYTICS, days] as const,
+    // The dashboard's week: invalidated after every successful mutation (lib/query-client.ts).
+    week: [...ANALYTICS, 'week'] as const,
+    weekStats: [...ANALYTICS, 'week', 'stats'] as const,
+    dailyInsights: [...ANALYTICS, 'week', 'daily-insights'] as const,
   },
   learning: {
     all: LEARNING,

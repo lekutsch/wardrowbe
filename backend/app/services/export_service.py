@@ -16,6 +16,7 @@ from app.services.item_service import ItemService
 from app.utils.errors import CodedValueError
 from app.utils.garment_vocabulary import ITEM_ROLE
 from app.utils.locale import language_name
+from app.utils.personal_context import personal_prompt_lines
 
 ExportFormat = Literal["skill", "json"]
 
@@ -164,6 +165,7 @@ def _profile_lines(user: User, preference: UserPreference | None) -> list[str]:
             lines.append(f"- Favorite colors: {', '.join(preference.color_favorites)}")
         if preference.color_avoid:
             lines.append(f"- Colors to avoid: {', '.join(preference.color_avoid)}")
+        lines.extend(personal_prompt_lines(preference))
         styles = [
             style
             for style, weight in (preference.style_profile or {}).items()

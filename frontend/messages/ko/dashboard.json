@@ -1,7 +1,21 @@
 {
   "insights": {
-    "empty": "아이템을 더 추가하고 코디를 생성하면 맞춤 인사이트를 볼 수 있어요!",
-    "title": "인사이트"
+    "chartsBasis": "이번 주 입었거나 계획한 {days}일 기준 (총 {pieces}개 아이템).",
+    "colorsTitle": "이번 주 색상",
+    "considerTitle": "이번 주에는",
+    "description": "옷장과 이번 주 기록을 바탕으로 AI가 매일 당신을 위해 씁니다.",
+    "failed": "오늘의 인사이트를 만들지 못했어요: {reason}",
+    "generating": "스타일리스트가 오늘의 인사이트를 쓰고 있어요 (약 1분)…",
+    "more": "통계",
+    "nothingThisWeek": "이번 주에는 아직 입거나 계획한 것이 없어요.",
+    "other": "기타",
+    "piecesWorn": "아이템",
+    "retry": "다시 시도",
+    "styleTitle": "이번 주 스타일",
+    "title": "인사이트",
+    "typesTitle": "이번 주에 입은 것",
+    "updating": "오늘 내용으로 업데이트 중…",
+    "writtenFor": "{day} 당신을 위한 인사이트"
   },
   "layout": {
     "loading": "옷장을 불러오는 중..."
@@ -17,10 +31,14 @@
     "title": "오늘의 날씨"
   },
   "weeklySummary": {
-    "accepted": "수락됨",
-    "avgRatingValue": "평균 평점: {rating}/5",
-    "outfits": "코디",
-    "title": "이번 주"
+    "compliments": "{count, plural, other {받은 칭찬}}",
+    "description": "앱에서 하는 모든 활동에 맞춰 업데이트됩니다.",
+    "favorites": "{count, plural, other {즐겨찾기한 아이템}}",
+    "likedSuggestions": "의 추천이 마음에 듦 (넘기지 않음)",
+    "lookbookAdded": "{count, plural, other {룩북에 추가한 코디}}",
+    "newOutfits": "{count, plural, other {새로 만든 코디}}",
+    "title": "이번 주",
+    "workdaysPlanned": "계획했거나 입은 평일 (월–금)"
   },
   "welcomeBack": "{name}님, 돌아오셨군요"
 }

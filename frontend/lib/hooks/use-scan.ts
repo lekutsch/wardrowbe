@@ -21,14 +21,25 @@ export type ScanReasonKind =
   | 'similar_owned'
   | 'new_piece'
   | 'fills_gap'
-  | 'favorite_color';
+  | 'favorite_color'
+  // From the person's own settings (Michael, 2026-12-07). The colour type is tone "info":
+  // shown, never counted for or against. The about-me notes are the AI's own words.
+  | 'about_me_conflict'
+  | 'about_me_fits'
+  | 'color_type_flattering'
+  | 'color_type_unflattering'
+  | 'color_type_neutral';
 
 export interface ScanReason {
   kind: ScanReasonKind;
-  tone: 'pro' | 'con';
+  tone: 'pro' | 'con' | 'info';
   color?: string | null;
   style?: string | null;
   count?: number | null;
+  // about_me_*: the AI's sentence, already in the person's language.
+  note?: string | null;
+  // color_type_*: the colour type it was read against.
+  season?: string | null;
 }
 export type ScanStatus = 'pending' | 'processing' | 'completed' | 'failed';
 export type MatchLabel = 'same' | 'very_close' | 'similar';

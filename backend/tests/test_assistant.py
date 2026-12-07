@@ -190,10 +190,13 @@ async def test_colour_type_is_used_when_set(db_session, test_user_with_preferenc
     prefs = await db_session.scalar(
         select(UserPreference).where(UserPreference.user_id == test_user_with_preferences.id)
     )
-    prefs.occasion_preferences = {"color_season": "deep autumn"}
+    prefs.occasion_preferences = {"color_season": "deep-autumn", "about_me": "No polyester."}
     await db_session.commit()
     context = await svc.build_context(db_session, test_user_with_preferences)
-    assert "deep autumn" in context.text
+    assert "Colour type (seasonal colour analysis): Deep Autumn" in context.text
+    assert "not a rule" in context.text
+    assert '"No polyester."' in context.text
+    assert "Personal colour type: not set" not in context.text
 
 
 # --------------------------------------------------------------------------- chat

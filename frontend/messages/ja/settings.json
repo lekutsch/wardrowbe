@@ -146,5 +146,47 @@
     "unit": "温度単位"
   },
   "title": "設定",
-  "unsavedChanges": "保存されていない変更があります。このページを離れますか？"
+  "unsavedChanges": "保存されていない変更があります。このページを離れますか？",
+  "colorSeason": {
+    "description": "カラー診断によるあなたのタイプです。AIはこれを把握して役立つときに触れ、「Should I buy」では色が似合うかを伝えます。どのコーデが提案されるかを決めることはありません。",
+    "families": {
+      "autumn": "オータム",
+      "spring": "スプリング",
+      "summer": "サマー",
+      "winter": "ウィンター"
+    },
+    "flattering": "似合う色",
+    "general": "一般（サブタイプなし）",
+    "hint": "顔の近くの色が最も重要です。あまり似合わない色も提案には出てきます。",
+    "lessFlattering": "控えめに使う色",
+    "none": "未設定",
+    "pickTypeFirst": "先にタイプを選択",
+    "subtypeLabel": "サブタイプ",
+    "title": "パーソナルカラー",
+    "typeLabel": "タイプ",
+    "types": {
+      "autumn": "オータム（一般）",
+      "bright-spring": "ブライトスプリング",
+      "bright-winter": "ブライトウィンター",
+      "deep-autumn": "ディープオータム",
+      "deep-winter": "ディープウィンター",
+      "light-spring": "ライトスプリング",
+      "light-summer": "ライトサマー",
+      "soft-autumn": "ソフトオータム",
+      "soft-summer": "ソフトサマー",
+      "spring": "スプリング（一般）",
+      "summer": "サマー（一般）",
+      "true-autumn": "ウォームオータム",
+      "true-spring": "ウォームスプリング",
+      "true-summer": "クールサマー",
+      "true-winter": "クールウィンター",
+      "winter": "ウィンター（一般）"
+    }
+  },
+  "aboutMe": {
+    "counter": "{count}/{max}",
+    "description": "あなた自身の言葉での追加の指示です。アプリのすべてのAI（提案、Ask AI、インサイト、Should I buy）が読みます。",
+    "placeholder": "例：上質なニットが大好きです。ポリエステルは提案しないでください。",
+    "title": "私について知っておいてほしいこと"
+  }
 }

@@ -193,5 +193,6 @@
   "DAY_NOT_RATEABLE": "いいねや褒められたは、当日以降の日にだけ付けられます。",
   "DAY_HAS_NO_OUTFIT": "この日にはまだコーデがありません。",
   "COMPLIMENT_ONLY_TODAY": "褒められたのを記録できるのは今日のコーデだけです。",
-  "COMPLIMENT_PIECE_NOT_IN_OUTFIT": "このアイテムは今日のコーデに含まれていません。"
+  "COMPLIMENT_PIECE_NOT_IN_OUTFIT": "このアイテムは今日のコーデに含まれていません。",
+  "INSIGHTS_FAILED": "今日のインサイトを作成できませんでした。後でもう一度お試しください。"
 }

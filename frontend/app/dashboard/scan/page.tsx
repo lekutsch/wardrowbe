@@ -9,6 +9,7 @@ import {
   Copy,
   Link2,
   Minus,
+  Palette,
   Plus,
   ShieldAlert,
   Loader2,
@@ -89,19 +90,26 @@ function Reasons({ reasons }: { reasons: ScanReason[] }) {
   const t = useTranslations('scan.reasons');
   const colorLabel = useColorLabel();
   const styleLabel = useStyleLabel();
+  const tSeason = useTranslations('settings.colorSeason');
   const text = (r: ScanReason) =>
-    t(r.kind, {
-      color: r.color ? colorLabel(r.color) : '',
-      style: r.style ? styleLabel(r.style) : '',
-      count: r.count ?? 0,
-    });
+    r.kind.startsWith('about_me') && r.note
+      ? r.note
+      : t(r.kind, {
+          color: r.color ? colorLabel(r.color) : '',
+          style: r.style ? styleLabel(r.style) : '',
+          count: r.count ?? 0,
+          season: r.season && tSeason.has(`types.${r.season}`) ? tSeason(`types.${r.season}`) : '',
+        });
   const pros = reasons.filter((r) => r.tone === 'pro');
   const cons = reasons.filter((r) => r.tone === 'con');
+  const info = reasons.filter((r) => r.tone === 'info');
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2" data-testid="scan-reasons">
       {[
         { list: pros, title: t('pro'), Icon: Plus, tone: 'text-emerald-700 dark:text-emerald-300' },
         { list: cons, title: t('con'), Icon: Minus, tone: 'text-rose-700 dark:text-rose-300' },
+        // Colour type: named, never weighed (Michael, 2026-12-07).
+        { list: info, title: t('colorType'), Icon: Palette, tone: 'text-muted-foreground' },
       ]
         .filter((group) => group.list.length > 0)
         .map(({ list, title, Icon, tone }) => (
@@ -247,7 +255,15 @@ function ScanResult({ scan, tryOnButton }: { scan: Scan; tryOnButton?: ReactNode
       )}
 
       <p className="text-xs text-muted-foreground">
-        {t('reasons.noColorType')} {t('yourCall')}
+        {scan.verdict !== 'add_more' &&
+          !scan.reasons?.some((r) => r.kind.startsWith('color_type')) && (
+            <>
+              <Link href="/dashboard/settings" className="underline">
+                {t('reasons.noColorType')}
+              </Link>{' '}
+            </>
+          )}
+        {t('yourCall')}
       </p>
 
       <div className="flex flex-wrap gap-2">

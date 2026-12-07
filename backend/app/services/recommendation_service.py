@@ -57,6 +57,7 @@ from app.utils.clothing import (
 )
 from app.utils.errors import Coded, CodedValueError
 from app.utils.garment_vocabulary import render_outfit_prompt
+from app.utils.personal_context import personal_prompt_lines
 from app.utils.preference_defaults import (
     DEFAULT_LAYERING_PREFERENCE,
     DEFAULT_TEMPERATURE_SENSITIVITY,
@@ -494,6 +495,9 @@ class RecommendationService:
                 lines.append(f"- Favorite colors: {', '.join(preferences.color_favorites)}")
             if preferences.color_avoid:
                 lines.append(f"- Colors to avoid: {', '.join(preferences.color_avoid)}")
+            # Colour type and "What you should know about me" (Settings). The colour type is
+            # information only and never part of the item scoring.
+            lines.extend(personal_prompt_lines(preferences))
             if preferences.style_profile:
                 profile = preferences.style_profile
                 strong = sorted(

@@ -40,6 +40,7 @@ from app.services.outfit_service import disliked_clause
 from app.services.recommendation_service import RecommendationService
 from app.utils.errors import Coded
 from app.utils.garment_vocabulary import ITEM_ROLE, TYPES, normalize_type
+from app.utils.personal_context import color_season_of
 from app.utils.prompts import load_prompt
 from app.utils.signed_urls import sign_image_url
 from app.utils.timezone import get_user_today
@@ -207,13 +208,12 @@ async def build_context(db: AsyncSession, user: User) -> ChatContext:
     ).strip()
     extra_prefs = []
     occasion_prefs = (prefs.occasion_preferences if prefs else None) or {}
-    season = occasion_prefs.get("color_season") if isinstance(occasion_prefs, dict) else None
-    if season:
-        extra_prefs.append(f"- Personal colour type (seasonal colour analysis): {season}")
-    else:
+    # A set colour type and "about me" are already in pref_text (personal_prompt_lines).
+    if color_season_of(prefs) is None:
         extra_prefs.append(
             "- Personal colour type: not set in the app. If colour analysis matters, reason from "
-            "the colours they own, wear most and like, and say that a colour type is not set."
+            "the colours they own, wear most and like, and say that they can set their colour "
+            "type in Settings."
         )
     gap = occasion_prefs.get("gap_report") if isinstance(occasion_prefs, dict) else None
     if isinstance(gap, list) and gap:

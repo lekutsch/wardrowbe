@@ -1,7 +1,21 @@
 {
   "insights": {
-    "empty": "Add more items and generate outfits to see personalized insights!",
-    "title": "Insights"
+    "chartsBasis": "Counted from {days, plural, one {# day} other {# days}} worn or planned this week ({pieces} pieces in total).",
+    "colorsTitle": "Your colours this week",
+    "considerTitle": "For this week, consider",
+    "description": "Written for you by the AI each day, from your wardrobe and your week.",
+    "failed": "Today's insights couldn't be written: {reason}",
+    "generating": "Your stylist is writing today's insights (about a minute)…",
+    "more": "Statistics",
+    "nothingThisWeek": "Nothing worn or planned this week yet.",
+    "other": "Other",
+    "piecesWorn": "pieces",
+    "retry": "Try again",
+    "styleTitle": "Your style this week",
+    "title": "Insights",
+    "typesTitle": "What you wore this week",
+    "updating": "Updating for today…",
+    "writtenFor": "Written for you for {day}"
   },
   "layout": {
     "loading": "Loading your wardrobe..."
@@ -17,10 +31,14 @@
     "title": "Today's Weather"
   },
   "weeklySummary": {
-    "accepted": "accepted",
-    "avgRatingValue": "Avg rating: {rating}/5",
-    "outfits": "outfits",
-    "title": "This Week"
+    "compliments": "{count, plural, one {compliment received} other {compliments received}}",
+    "description": "Updates with everything you do in the app.",
+    "favorites": "{count, plural, one {piece marked as favourite} other {pieces marked as favourite}}",
+    "likedSuggestions": "of suggestions liked (not waved away)",
+    "lookbookAdded": "{count, plural, one {outfit added to the Lookbook} other {outfits added to the Lookbook}}",
+    "newOutfits": "{count, plural, one {new outfit created} other {new outfits created}}",
+    "title": "This Week",
+    "workdaysPlanned": "workdays planned or worn (Mon–Fri)"
   },
   "welcomeBack": "Welcome back, {name}"
 }

@@ -193,5 +193,6 @@
   "DAY_NOT_RATEABLE": "Nur ein Tag, der schon gekommen ist, kann Daumen hoch oder ein Kompliment bekommen.",
   "DAY_HAS_NO_OUTFIT": "Dieser Tag hat noch kein Outfit.",
   "COMPLIMENT_ONLY_TODAY": "Komplimente gibt es nur für das heutige Outfit.",
-  "COMPLIMENT_PIECE_NOT_IN_OUTFIT": "Dieses Teil gehört nicht zum heutigen Outfit."
+  "COMPLIMENT_PIECE_NOT_IN_OUTFIT": "Dieses Teil gehört nicht zum heutigen Outfit.",
+  "INSIGHTS_FAILED": "Die Einblicke für heute konnten nicht geschrieben werden. Bitte versuch es später nochmal."
 }

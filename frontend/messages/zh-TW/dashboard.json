@@ -1,7 +1,21 @@
 {
   "insights": {
-    "empty": "新增更多單品並產生穿搭以查看個人化洞察！",
-    "title": "洞察"
+    "chartsBasis": "根據本週已穿或已計畫的 {days} 天統計（共 {pieces} 件）。",
+    "colorsTitle": "本週的顏色",
+    "considerTitle": "本週建議",
+    "description": "AI 每天根據你的衣櫥和本週情況為你撰寫。",
+    "failed": "今天的洞察未能產生：{reason}",
+    "generating": "你的造型師正在撰寫今天的洞察（約一分鐘）…",
+    "more": "統計",
+    "nothingThisWeek": "本週還沒有穿過或計畫的搭配。",
+    "other": "其他",
+    "piecesWorn": "件",
+    "retry": "重試",
+    "styleTitle": "本週風格",
+    "title": "洞察",
+    "typesTitle": "本週穿了什麼",
+    "updating": "正在更新為今天的內容…",
+    "writtenFor": "為你寫於 {day}"
   },
   "layout": {
     "loading": "正在載入你的衣櫥..."
@@ -17,10 +31,14 @@
     "title": "今日天氣"
   },
   "weeklySummary": {
-    "accepted": "已接受",
-    "avgRatingValue": "平均評分：{rating}/5",
-    "outfits": "穿搭",
-    "title": "本週"
+    "compliments": "{count, plural, other {收到的讚美}}",
+    "description": "隨你在應用程式中的每個操作更新。",
+    "favorites": "{count, plural, other {標為收藏的單品}}",
+    "likedSuggestions": "的推薦被喜歡（未被放棄）",
+    "lookbookAdded": "{count, plural, other {加入搭配冊的搭配}}",
+    "newOutfits": "{count, plural, other {新建的搭配}}",
+    "title": "本週",
+    "workdaysPlanned": "已計畫或已穿的工作日（週一至週五）"
   },
   "welcomeBack": "歡迎回來，{name}"
 }

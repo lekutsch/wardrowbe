@@ -35,6 +35,7 @@ import { toF, toCelsius } from '@/lib/temperature';
 import { PREFERENCE_DEFAULTS } from '@/lib/generated/preference-defaults';
 import { AVOID_REPEAT_DAYS, STYLE_SCORE, TEMPERATURE_THRESHOLDS_CELSIUS } from '@/lib/generated/scales';
 import { DEFAULT_STYLE_PROFILE } from '@/lib/preferences';
+import { AboutMeField, ColorTypePicker } from '@/components/settings/personal-settings';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 
@@ -775,6 +776,34 @@ export default function SettingsPage() {
               label={t('colors.colorsToAvoid')}
               selected={formData.color_avoid || []}
               onChange={(colors) => updateField('color_avoid', colors)}
+            />
+          </CardContent>
+        </Card>
+
+        {/* Colour type and "about me" (Michael, 2026-12-07): given to every AI prompt. The
+            colour type is information only and never weighs suggestions. */}
+        <Card data-testid="color-type-card">
+          <CardHeader>
+            <CardTitle>{t('colorSeason.title')}</CardTitle>
+            <CardDescription>{t('colorSeason.description')}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ColorTypePicker
+              value={formData.color_season}
+              onChange={(value) => updateField('color_season', value)}
+            />
+          </CardContent>
+        </Card>
+
+        <Card data-testid="about-me-card">
+          <CardHeader>
+            <CardTitle>{t('aboutMe.title')}</CardTitle>
+            <CardDescription>{t('aboutMe.description')}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <AboutMeField
+              value={formData.about_me}
+              onChange={(value) => updateField('about_me', value)}
             />
           </CardContent>
         </Card>

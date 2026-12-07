@@ -161,6 +161,11 @@ export interface AIEndpoint {
 export interface Preferences {
   color_favorites: string[];
   color_avoid: string[];
+  // Colour type (seasonal colour analysis, e.g. 'soft-autumn'); null when not set.
+  // Information for the AI only, never a weighting.
+  color_season?: string | null;
+  // "What you should know about me", given to every AI prompt.
+  about_me?: string | null;
   style_profile: StyleProfile;
   default_occasion: string;
   temperature_unit: 'celsius' | 'fahrenheit';

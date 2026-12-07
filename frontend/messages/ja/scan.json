@@ -53,7 +53,13 @@
     "new_piece": "クローゼットにまだ似たものがありません",
     "fills_gap": "クローゼットの足りない部分を埋めます",
     "favorite_color": "好きな色のひとつ:{color}",
-    "noColorType": "パーソナルカラーはチェックされません:アプリにはまだその設定がありません。"
+    "noColorType": "設定でパーソナルカラーを設定すると、色が似合うかがわかります。",
+    "colorType": "パーソナルカラー",
+    "color_type_flattering": "{color}はあなたのパーソナルカラー（{season}）に似合います",
+    "color_type_unflattering": "{color}はあなたのパーソナルカラー（{season}）ではあまり似合わない色です",
+    "color_type_neutral": "{color}はあなたのパーソナルカラー（{season}）に特に似合うわけでも似合わないわけでもありません",
+    "about_me_conflict": "あなたがアプリに伝えた内容に合いません",
+    "about_me_fits": "あなたがアプリに伝えた内容に合っています"
   },
   "matches": {
     "title": "手持ちの似たアイテム",

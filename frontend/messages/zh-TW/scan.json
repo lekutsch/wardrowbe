@@ -53,7 +53,13 @@
     "new_piece": "衣櫥裡還沒有類似的單品",
     "fills_gap": "填補衣櫥空缺",
     "favorite_color": "你喜歡的顏色之一:{color}",
-    "noColorType": "不會檢查你的色彩季型:應用程式還沒有這項設定。"
+    "noColorType": "在設定中設定色彩類型，即可查看顏色是否適合你。",
+    "colorType": "色彩類型",
+    "color_type_flattering": "{color} 適合你的色彩類型（{season}）",
+    "color_type_unflattering": "{color} 是你的色彩類型（{season}）中不太適合的顏色",
+    "color_type_neutral": "{color} 對你的色彩類型（{season}）來說既不特別適合也不特別不適合",
+    "about_me_conflict": "與你告訴應用程式的關於自己的內容不符",
+    "about_me_fits": "符合你告訴應用程式的關於自己的內容"
   },
   "matches": {
     "title": "你擁有的相似單品",

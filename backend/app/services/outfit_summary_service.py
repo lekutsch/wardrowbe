@@ -20,6 +20,7 @@ from app.services.recommendation_service import RecommendationService
 from app.services.studio_service import load_full_outfit
 from app.utils.errors import Coded
 from app.utils.outfit_summary import STALE_KEY
+from app.utils.personal_context import personal_prompt_block
 from app.utils.prompts import load_prompt
 
 logger = logging.getLogger(__name__)
@@ -89,9 +90,8 @@ class OutfitSummaryService:
         """Rewrite the AI text for the outfit's current pieces. The caller commits."""
         require_internal_ai("text")
         items_before = _item_ids(outfit)
-        prompt = build_summary_prompt(outfit)
-
         preferences = user.preferences
+        prompt = build_summary_prompt(outfit) + personal_prompt_block(preferences)
         endpoints = preferences.ai_endpoints if preferences and preferences.ai_endpoints else None
         ai_service = AIService(endpoints=endpoints)
 

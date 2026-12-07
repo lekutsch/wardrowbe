@@ -1,7 +1,21 @@
 {
   "insights": {
-    "empty": "Füge mehr Kleidungsstücke hinzu und erstelle Outfits, um personalisierte Einblicke zu erhalten!",
-    "title": "Einblicke"
+    "chartsBasis": "Gezählt aus {days, plural, one {# Tag} other {# Tagen}} dieser Woche, getragen oder geplant ({pieces} Teile insgesamt).",
+    "colorsTitle": "Deine Farben diese Woche",
+    "considerTitle": "Für diese Woche",
+    "description": "Jeden Tag von der KI für dich geschrieben, aus deinem Kleiderschrank und deiner Woche.",
+    "failed": "Die Einblicke für heute konnten nicht geschrieben werden: {reason}",
+    "generating": "Deine Stylistin schreibt die Einblicke für heute (etwa eine Minute)…",
+    "more": "Statistiken",
+    "nothingThisWeek": "Diese Woche ist noch nichts getragen oder geplant.",
+    "other": "Sonstiges",
+    "piecesWorn": "Teile",
+    "retry": "Nochmal versuchen",
+    "styleTitle": "Dein Stil diese Woche",
+    "title": "Einblicke",
+    "typesTitle": "Was du diese Woche getragen hast",
+    "updating": "Wird für heute aktualisiert…",
+    "writtenFor": "Für dich geschrieben für {day}"
   },
   "layout": {
     "loading": "Dein Kleiderschrank wird geladen..."
@@ -17,10 +31,14 @@
     "title": "Heutiges Wetter"
   },
   "weeklySummary": {
-    "accepted": "angenommen",
-    "avgRatingValue": "Ø Bewertung: {rating}/5",
-    "outfits": "Outfits",
-    "title": "Diese Woche"
+    "compliments": "{count, plural, one {Kompliment erhalten} other {Komplimente erhalten}}",
+    "description": "Aktualisiert sich mit allem, was du in der App tust.",
+    "favorites": "{count, plural, one {Teil als Favorit markiert} other {Teile als Favorit markiert}}",
+    "likedSuggestions": "der Vorschläge gefallen (nicht verworfen)",
+    "lookbookAdded": "{count, plural, one {Outfit ins Lookbook gelegt} other {Outfits ins Lookbook gelegt}}",
+    "newOutfits": "{count, plural, one {neues Outfit erstellt} other {neue Outfits erstellt}}",
+    "title": "Diese Woche",
+    "workdaysPlanned": "Arbeitstage geplant oder getragen (Mo–Fr)"
   },
   "welcomeBack": "Willkommen zurück, {name}"
 }
