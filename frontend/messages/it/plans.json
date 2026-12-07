@@ -35,8 +35,7 @@
     "suggest": "Chiedi un suggerimento",
     "fromLookbook": "Scegli dal Lookbook",
     "ownSelection": "Scelta personale",
-    "editPieces": "Modifica capi",
-    "rate": "Valuta"
+    "editPieces": "Modifica capi"
   },
   "picker": {
     "title": "Scegli un outfit",
@@ -84,5 +83,10 @@
     "body": "L’outfit non risulta più indossato in questo giorno e i suoi capi perdono questo giorno. I look del Lookbook e i suggerimenti restano.",
     "confirm": "Svuota giorno"
   },
-  "piecesChanged": "Capi modificati"
+  "piecesChanged": "Capi modificati",
+  "reaction": {
+    "like": "Mi piace",
+    "complimented": "Ricevuto complimenti",
+    "count": "{count}× complimenti"
+  }
 }

@@ -183,5 +183,7 @@
   "pageLoad": {
     "description": "載入此內容時發生錯誤，這可能是暫時性的問題。",
     "title": "載入此頁面失敗"
-  }
+  },
+  "DAY_NOT_RATEABLE": "只有已經到來的日子才能按讚或標記被稱讚。",
+  "DAY_HAS_NO_OUTFIT": "這一天還沒有穿搭。"
 }

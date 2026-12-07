@@ -35,8 +35,7 @@
     "suggest": "Obtenir une suggestion",
     "fromLookbook": "Choisir dans le Lookbook",
     "ownSelection": "Sélection perso",
-    "editPieces": "Modifier les pièces",
-    "rate": "Noter"
+    "editPieces": "Modifier les pièces"
   },
   "picker": {
     "title": "Choisir une tenue",
@@ -84,5 +83,10 @@
     "body": "La tenue n’est plus portée ce jour-là et ses pièces perdent ce jour porté. Les looks du Lookbook et les suggestions restent.",
     "confirm": "Vider le jour"
   },
-  "piecesChanged": "Pièces modifiées"
+  "piecesChanged": "Pièces modifiées",
+  "reaction": {
+    "like": "J'aime",
+    "complimented": "Complimentée",
+    "count": "Complimentée {count}×"
+  }
 }

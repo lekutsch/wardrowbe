@@ -183,5 +183,7 @@
   "pageLoad": {
     "description": "Beim Laden dieses Inhalts ist ein Fehler aufgetreten. Möglicherweise ist es nur ein vorübergehendes Problem.",
     "title": "Seite konnte nicht geladen werden"
-  }
+  },
+  "DAY_NOT_RATEABLE": "Nur ein Tag, der schon gekommen ist, kann Daumen hoch oder ein Kompliment bekommen.",
+  "DAY_HAS_NO_OUTFIT": "Dieser Tag hat noch kein Outfit."
 }

@@ -183,5 +183,7 @@
   "pageLoad": {
     "description": "Une erreur est survenue lors du chargement de ce contenu. Il s’agit peut-être d’un problème temporaire.",
     "title": "Échec du chargement de cette page"
-  }
+  },
+  "DAY_NOT_RATEABLE": "Seul un jour déjà arrivé peut recevoir un j'aime ou un compliment.",
+  "DAY_HAS_NO_OUTFIT": "Ce jour n'a pas encore de tenue."
 }

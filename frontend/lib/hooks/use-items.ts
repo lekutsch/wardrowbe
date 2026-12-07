@@ -375,6 +375,8 @@ export function useArchiveItem() {
 
 export interface WearStats {
   total_wears: number;
+  /** Days whose outfit held this piece and got "Complimented". */
+  complimented_count?: number;
   days_since_last_worn: number | null;
   average_wears_per_month: number;
   wear_by_month: Record<string, number>;

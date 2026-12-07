@@ -7,7 +7,7 @@ import { ApiError, api } from '@/lib/api'
 
 vi.mock('@/lib/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/api')>()),
-  api: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
+  api: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), put: vi.fn(), delete: vi.fn() },
 }))
 vi.mock('next/image', () => ({ default: () => null }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
@@ -240,20 +240,42 @@ describe('the pieces of a worn day can be changed one by one', () => {
         items: ['i1', 'i2'],
         replace: true,
         occasion: 'work',
+        keep_reaction: true,
       }),
     )
   })
 })
 
-describe('a worn outfit can be rated on its day (the history page is gone)', () => {
-  it('shows a Rate button, or the rating once given', async () => {
-    days['2026-12-01'] = day('2026-12-01', { worn: [{ ...LOOK, id: 'w1' }] })
-    days['2026-12-02'] = day('2026-12-02', {
-      worn: [{ ...LOOK, id: 'w2', feedback: { rating: 4 } }],
+describe('thumbs up and complimented on a day that has come (Michael, 2026-12-07)', () => {
+  it('a worn day: toggles are sent as one answer for the day', async () => {
+    days['2026-12-01'] = day('2026-12-01', {
+      worn: [{ ...LOOK, id: 'w1' }],
+      reaction: { liked: true, complimented: false },
     })
+    vi.mocked(api.put).mockResolvedValue({ liked: true, complimented: true })
     renderPanel('2026-12-01')
-    expect(await screen.findByRole('button', { name: /actions.rate/ })).toBeInTheDocument()
-    renderPanel('2026-12-02')
-    expect(await screen.findByRole('button', { name: '4/5' })).toBeInTheDocument()
+    const bar = await screen.findByTestId('day-reaction')
+    expect(within(bar).getByRole('button', { name: /reaction.like/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    fireEvent.click(within(bar).getByRole('button', { name: /reaction.complimented/ }))
+    await waitFor(() =>
+      expect(api.put).toHaveBeenCalledWith('/plans/day/2026-12-01/reaction', {
+        liked: true,
+        complimented: true,
+      }),
+    )
+  })
+
+  it("today's plan can be answered, a day ahead cannot", async () => {
+    days[TODAY] = day(TODAY, { plan: { id: 'p1', day: TODAY, outfit: LOOK } })
+    days['2026-12-10'] = day('2026-12-10', { plan: { id: 'p2', day: '2026-12-10', outfit: LOOK } })
+    const { unmount } = renderPanel(TODAY)
+    expect(await screen.findByTestId('day-reaction')).toBeInTheDocument()
+    unmount()
+    renderPanel('2026-12-10')
+    await screen.findByRole('button', { name: /actions.move/ })
+    expect(screen.queryByTestId('day-reaction')).toBeNull()
   })
 })

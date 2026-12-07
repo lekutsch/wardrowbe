@@ -9,7 +9,7 @@ from app.models.learning import (
 )
 from app.models.notification import Notification, NotificationSettings
 from app.models.outfit import FamilyOutfitRating, Outfit, OutfitItem, UserFeedback
-from app.models.plan import OutfitPlan
+from app.models.plan import DayReaction, OutfitPlan
 from app.models.preference import UserPreference
 from app.models.review import ItemReview
 from app.models.scan import PurchaseScan
@@ -18,6 +18,7 @@ from app.models.tryon import TryOn, TryOnProfile
 from app.models.user import User
 
 __all__ = [
+    "DayReaction",
     "Family",
     "FamilyInvite",
     "User",

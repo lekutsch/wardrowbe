@@ -35,8 +35,7 @@
     "suggest": "추천 받기",
     "fromLookbook": "룩북에서 고르기",
     "ownSelection": "직접 선택",
-    "editPieces": "아이템 변경",
-    "rate": "평가"
+    "editPieces": "아이템 변경"
   },
   "picker": {
     "title": "코디 고르기",
@@ -84,5 +83,10 @@
     "body": "이 코디는 이 날 입은 것으로 치지 않고, 아이템의 착용일도 하나 줄어듭니다. 룩북의 룩과 추천은 그대로 남아요.",
     "confirm": "비우기"
   },
-  "piecesChanged": "아이템이 변경되었습니다"
+  "piecesChanged": "아이템이 변경되었습니다",
+  "reaction": {
+    "like": "좋아요",
+    "complimented": "칭찬받음",
+    "count": "{count}번 칭찬받음"
+  }
 }

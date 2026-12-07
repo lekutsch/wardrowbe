@@ -724,8 +724,14 @@ class ItemService:
         occasions = [h.occasion for h in history if h.occasion]
         most_common_occasion = Counter(occasions).most_common(1)[0][0] if occasions else None
 
+        from app.services.day_reactions import complimented_counts
+
+        by_item, _ = await complimented_counts(self.db, user.id)
+
         return {
             "total_wears": len(history),
+            # Days whose outfit held this piece and got "Complimented" (day_reactions.py).
+            "complimented_count": by_item.get(item.id, 0),
             "days_since_last_worn": days_since_last_worn,
             "average_wears_per_month": avg_per_month,
             "wear_by_month": wear_by_month,

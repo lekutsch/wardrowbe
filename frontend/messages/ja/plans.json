@@ -35,8 +35,7 @@
     "suggest": "提案をもらう",
     "fromLookbook": "ルックブックから選ぶ",
     "ownSelection": "自分で選ぶ",
-    "editPieces": "アイテムを変更",
-    "rate": "評価"
+    "editPieces": "アイテムを変更"
   },
   "picker": {
     "title": "コーデを選ぶ",
@@ -84,5 +83,10 @@
     "body": "このコーデはこの日に着たことにならず、アイテムの着用日も1日減ります。ルックブックのルックと提案は残ります。",
     "confirm": "空にする"
   },
-  "piecesChanged": "アイテムを変更しました"
+  "piecesChanged": "アイテムを変更しました",
+  "reaction": {
+    "like": "いいね",
+    "complimented": "褒められた",
+    "count": "{count}回褒められた"
+  }
 }

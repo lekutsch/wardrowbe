@@ -35,8 +35,7 @@
     "suggest": "Get a suggestion",
     "fromLookbook": "Choose from Lookbook",
     "ownSelection": "Own selection",
-    "editPieces": "Change pieces",
-    "rate": "Rate"
+    "editPieces": "Change pieces"
   },
   "picker": {
     "title": "Choose an outfit",
@@ -84,5 +83,10 @@
     "body": "The outfit is no longer worn on this day, and its pieces lose this wear. Lookbook looks and suggestions stay.",
     "confirm": "Empty day"
   },
-  "piecesChanged": "Pieces changed"
+  "piecesChanged": "Pieces changed",
+  "reaction": {
+    "like": "Like",
+    "complimented": "Complimented",
+    "count": "{count}× complimented"
+  }
 }

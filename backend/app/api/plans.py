@@ -1,5 +1,6 @@
 """Planned outfits: wear a look on a day, today or ahead. See app/services/plan_service.py."""
 
+import logging
 from datetime import date
 from typing import Annotated
 from uuid import UUID
@@ -18,10 +19,20 @@ from app.database import DbSession
 from app.models.outfit import Outfit
 from app.models.plan import OutfitPlan
 from app.models.user import User
+from app.services.day_reactions import (
+    DayNotAnswerableError,
+    NothingOnDayError,
+    get_reaction,
+    reaction_of,
+    set_reaction,
+)
+from app.services.learning_service import LearningService
 from app.services.plan_service import PlanService
 from app.services.suggestion_cache import clear_suggestions
 from app.utils.auth import get_current_user
 from app.utils.errors import CodedHTTPException
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/plans", tags=["Plans"])
 
@@ -32,10 +43,20 @@ class PlanResponse(BaseModel):
     outfit: OutfitResponse
 
 
+class DayReactionBody(BaseModel):
+    """Thumbs up and "Complimented" for the day's outfit (app/services/day_reactions.py)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    liked: bool = False
+    complimented: bool = False
+
+
 class DayResponse(BaseModel):
     day: date
     plan: PlanResponse | None = None
     worn: list[OutfitResponse]
+    reaction: DayReactionBody = DayReactionBody()
 
 
 class PlanCreateRequest(BaseModel):
@@ -89,9 +110,38 @@ async def get_day(
     plan = None
     if result.plan is not None:
         plan = (await plans_to_response(db, [result.plan], current_user.id))[0]
+    reaction = reaction_of(await get_reaction(db, current_user.id, day))
     return DayResponse(
-        day=day, plan=plan, worn=await _outfits_response(db, result.worn, current_user.id)
+        day=day,
+        plan=plan,
+        worn=await _outfits_response(db, result.worn, current_user.id),
+        reaction=DayReactionBody(liked=reaction.liked, complimented=reaction.complimented),
     )
+
+
+@router.put("/day/{day}/reaction", response_model=DayReactionBody)
+async def set_day_reaction(
+    day: date,
+    body: DayReactionBody,
+    db: DbSession,
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> DayReactionBody:
+    """Thumbs up / "Complimented" for the outfit of a day that has come (dashboard day card
+    and calendar). The learning counts it at once."""
+    try:
+        reaction = await set_reaction(
+            db, current_user, day, liked=body.liked, complimented=body.complimented
+        )
+    except DayNotAnswerableError as e:
+        raise CodedHTTPException(status.HTTP_400_BAD_REQUEST, "DAY_NOT_RATEABLE", str(e)) from None
+    except NothingOnDayError as e:
+        raise CodedHTTPException(status.HTTP_400_BAD_REQUEST, "DAY_HAS_NO_OUTFIT", str(e)) from None
+    await db.commit()
+    try:
+        await LearningService(db).recompute_learning_profile(current_user.id)
+    except Exception:
+        logger.exception("learning from a day reaction failed")
+    return DayReactionBody(liked=reaction.liked, complimented=reaction.complimented)
 
 
 @router.delete("/day/{day}/worn", status_code=status.HTTP_204_NO_CONTENT)

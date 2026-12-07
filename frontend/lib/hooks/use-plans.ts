@@ -25,6 +25,13 @@ export interface DayOutfits {
   day: string;
   plan: Plan | null;
   worn: Outfit[];
+  /** Thumbs up and "Complimented" for the day's outfit (backend day_reactions.py). */
+  reaction?: DayReaction;
+}
+
+export interface DayReaction {
+  liked: boolean;
+  complimented: boolean;
 }
 
 /** How far ahead a day can be planned. Suggestions reach every plannable day: the live
@@ -127,12 +134,20 @@ export function useWearPiecesOnDay() {
   useSetTokenIfAvailable();
   return useMutation({
     meta: { toastsOwnErrors: true },
-    mutationFn: (input: { day: string; items: string[]; replace?: boolean; occasion?: string }) =>
+    mutationFn: (input: {
+      day: string;
+      items: string[];
+      replace?: boolean;
+      occasion?: string;
+      /** Changing the pieces of a day keeps its thumbs up / complimented. */
+      keepReaction?: boolean;
+    }) =>
       api.post<Outfit>('/wear-check/log', {
         worn_on: input.day,
         items: input.items,
         replace: input.replace,
         ...(input.occasion ? { occasion: input.occasion } : {}),
+        ...(input.keepReaction ? { keep_reaction: true } : {}),
       }),
     onSuccess: after,
   });
@@ -146,5 +161,33 @@ export function useUnwearDay() {
     meta: { toastsOwnErrors: true },
     mutationFn: (day: string) => api.delete(`/plans/day/${day}/worn`),
     onSuccess: after,
+  });
+}
+
+/** Thumbs up / "Complimented" for a day that has come. One answer per day, so the dashboard
+ * card and the calendar show the same; the outfit page and the pieces count compliments. */
+export function useSetDayReaction() {
+  const queryClient = useQueryClient();
+  useSetTokenIfAvailable();
+  return useMutation({
+    meta: { toastsOwnErrors: true },
+    mutationFn: ({ day, ...reaction }: DayReaction & { day: string }) =>
+      api.put<DayReaction>(`/plans/day/${day}/reaction`, reaction),
+    onMutate: async ({ day, ...reaction }) => {
+      const key = queryKeys.plans.day(day);
+      await queryClient.cancelQueries({ queryKey: key });
+      const before = queryClient.getQueryData<DayOutfits>(key);
+      if (before) queryClient.setQueryData<DayOutfits>(key, { ...before, reaction });
+      return { before };
+    },
+    onError: (_err, { day }, context) => {
+      if (context?.before) queryClient.setQueryData(queryKeys.plans.day(day), context.before);
+    },
+    onSettled: (_data, _err, { day }) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.plans.day(day) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.outfits.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.wearStats.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.analytics.all });
+    },
   });
 }

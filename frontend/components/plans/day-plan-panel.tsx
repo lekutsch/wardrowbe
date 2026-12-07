@@ -14,14 +14,13 @@ import {
   Shirt,
   Shapes,
   Sparkles,
-  Star,
+  ThumbsUp,
   Trash2,
   Umbrella,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
-import { FeedbackDialog } from '@/components/feedback-dialog';
 import { OutfitTagBadge } from '@/components/outfits/outfit-tag-badge';
 import {
   AlertDialog,
@@ -50,6 +49,7 @@ import { OutfitThumbs } from '@/components/outfit-thumbs';
 import { useDescribeError } from '@/lib/errors';
 import { useAiUiEnabled } from '@/lib/hooks/use-features';
 import {
+  type DayReaction,
   type Plan,
   SUGGEST_DAYS_AHEAD,
   WEAR_DAYS_BACK,
@@ -57,6 +57,7 @@ import {
   useDayOutfits,
   useDeletePlan,
   useUnwearDay,
+  useSetDayReaction,
   useUpdatePlan,
   useWearLookOnDay,
   useWearPiecesOnDay,
@@ -394,22 +395,46 @@ function PlanActions({ plan, fill }: { plan: Plan; fill: ReturnType<typeof useDa
   );
 }
 
-/** Rate a worn outfit, as on the history page before (the calendar took its place). */
-function RateButton({ outfit }: { outfit: Outfit }) {
+/** Thumbs up and "Complimented" (the burning heart) for the outfit of a day that has come.
+ * A planned or worn outfit already counts as liked; thumbs up makes it stronger, and
+ * "Complimented" counts twice as much. One answer per day: the dashboard and the calendar show
+ * the same. */
+function ReactionBar({ day, reaction }: { day: string; reaction?: DayReaction }) {
   const t = useTranslations('plans');
-  const [open, setOpen] = useState(false);
-  const rating = outfit.feedback?.rating ?? null;
+  const describeError = useDescribeError();
+  const setReaction = useSetDayReaction();
+  const liked = reaction?.liked ?? false;
+  const complimented = reaction?.complimented ?? false;
+
+  const save = (next: DayReaction) =>
+    setReaction.mutate(
+      { day, ...next },
+      { onError: (err) => toast.error(describeError(err, t('error'))) }
+    );
+
   return (
-    <>
-      <Button size="sm" variant="ghost" className="h-8 px-2" onClick={() => setOpen(true)}>
-        <Star
-          className={`mr-1.5 h-4 w-4 ${rating ? 'fill-yellow-400 text-yellow-400' : ''}`}
-          aria-hidden="true"
-        />
-        {rating ? `${rating}/5` : t('actions.rate')}
+    <div className="flex flex-wrap gap-2" data-testid="day-reaction">
+      <Button
+        size="sm"
+        variant={liked ? 'default' : 'outline'}
+        aria-pressed={liked}
+        onClick={() => save({ liked: !liked, complimented })}
+      >
+        <ThumbsUp className="mr-1.5 h-4 w-4" aria-hidden="true" />
+        {t('reaction.like')}
       </Button>
-      {open && <FeedbackDialog outfit={outfit} open onClose={() => setOpen(false)} />}
-    </>
+      <Button
+        size="sm"
+        variant={complimented ? 'default' : 'outline'}
+        aria-pressed={complimented}
+        onClick={() => save({ liked, complimented: !complimented })}
+      >
+        <span className="mr-1.5" aria-hidden="true">
+          ❤️‍🔥
+        </span>
+        {t('reaction.complimented')}
+      </Button>
+    </div>
   );
 }
 
@@ -435,7 +460,13 @@ function WornActions({
 
   const savePieces = async (items: string[]) => {
     try {
-      await wearPieces.mutateAsync({ day, items, replace: true, occasion: worn[0]?.occasion });
+      await wearPieces.mutateAsync({
+        day,
+        items,
+        replace: true,
+        occasion: worn[0]?.occasion,
+        keepReaction: true,
+      });
       toast.success(t('piecesChanged'));
       setEditOpen(false);
     } catch (err) {
@@ -532,6 +563,7 @@ export function DayPlanPanel({
 }) {
   const t = useTranslations('plans');
   const { data, isLoading } = useDayOutfits(day);
+  const today = useUserToday()();
   const plan = data?.plan ?? null;
   const worn = data?.worn ?? [];
   const fill = useDayFill(day, plan, back);
@@ -557,9 +589,9 @@ export function DayPlanPanel({
                     <OutfitTagBadge tag="worn" />
                   </span>
                 </div>
-                <RateButton outfit={outfit} />
               </div>
             ))}
+          {day <= today && <ReactionBar day={day} reaction={data?.reaction} />}
           <WornActions day={day} worn={worn} fill={fill} />
         </div>
       ) : plan ? (
@@ -573,6 +605,7 @@ export function DayPlanPanel({
           {plan.outfit.items.length === 0 && (
             <p className="text-sm text-destructive">{t('emptyLook')}</p>
           )}
+          {day <= today && <ReactionBar day={day} reaction={data?.reaction} />}
           <PlanActions plan={plan} fill={fill} />
         </div>
       ) : (

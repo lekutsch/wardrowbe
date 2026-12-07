@@ -35,8 +35,7 @@
     "suggest": "Vorschlag holen",
     "fromLookbook": "Aus Lookbook wählen",
     "ownSelection": "Eigene Auswahl",
-    "editPieces": "Teile ändern",
-    "rate": "Bewerten"
+    "editPieces": "Teile ändern"
   },
   "picker": {
     "title": "Outfit wählen",
@@ -84,5 +83,10 @@
     "body": "Das Outfit gilt für diesen Tag nicht mehr als getragen, und seine Teile verlieren diesen Tragetag. Lookbook-Looks und Vorschläge bleiben.",
     "confirm": "Tag leeren"
   },
-  "piecesChanged": "Teile geändert"
+  "piecesChanged": "Teile geändert",
+  "reaction": {
+    "like": "Gefällt mir",
+    "complimented": "Komplimentiert",
+    "count": "{count}× komplimentiert"
+  }
 }

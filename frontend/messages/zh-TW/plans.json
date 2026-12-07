@@ -35,8 +35,7 @@
     "suggest": "取得建議",
     "fromLookbook": "從造型冊選擇",
     "ownSelection": "自己挑選",
-    "editPieces": "更改單品",
-    "rate": "評分"
+    "editPieces": "更改單品"
   },
   "picker": {
     "title": "選擇穿搭",
@@ -84,5 +83,10 @@
     "body": "這套搭配不再算作這一天穿過，單品也會少一次穿著。Lookbook 造型和推薦會保留。",
     "confirm": "清空這一天"
   },
-  "piecesChanged": "單品已更改"
+  "piecesChanged": "單品已更改",
+  "reaction": {
+    "like": "喜歡",
+    "complimented": "被稱讚",
+    "count": "被稱讚 {count} 次"
+  }
 }

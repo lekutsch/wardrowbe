@@ -31,6 +31,7 @@ from app.models.learning import (
 )
 from app.models.outfit import Outfit, OutfitItem, OutfitStatus, UserFeedback
 from app.models.preference import UserPreference
+from app.services.day_reactions import reaction_outfits
 from app.utils.clothing import ITEM_ROLE
 from app.utils.garment_vocabulary import canonical_primary_color
 from app.utils.scales import rating_to_signed, rating_to_unit
@@ -377,7 +378,8 @@ class LearningService:
             )
             .options(selectinload(Outfit.feedback), selectinload(Outfit.items))
         )
-        for outfit in result.scalars().all():
+        answered_days = await reaction_outfits(self.db, user_id, item_ids)
+        for outfit in [*result.scalars().all(), *answered_days]:
             outfit_item_ids = {oi.item_id for oi in outfit.items}
             temp = (outfit.weather_data or {}).get("temperature")
             bucket = self._get_temp_bucket(temp) if temp is not None else None
@@ -444,7 +446,7 @@ class LearningService:
             .where(Outfit.user_id == user_id, _HAS_PAIR_SIGNAL)
             .options(selectinload(Outfit.items))
         )
-        for outfit in result.scalars().all():
+        for outfit in [*result.scalars().all(), *await reaction_outfits(self.db, user_id)]:
             pairs.update(_item_pairs(oi.item_id for oi in outfit.items))
 
         await self.rebuild_pair_scores(user_id, pairs)
@@ -521,7 +523,8 @@ class LearningService:
                 selectinload(Outfit.items).selectinload(OutfitItem.item),
             )
         )
-        outfits = list(result.scalars().all())
+        # Thumbs up and "Complimented" on a day count as extra likes of its pieces.
+        outfits = [*result.scalars().all(), *await reaction_outfits(self.db, user_id)]
 
         if len(outfits) < self.MIN_FEEDBACK_FOR_LEARNING:
             logger.info(f"Not enough feedback for user {user_id} ({len(outfits)} outfits)")

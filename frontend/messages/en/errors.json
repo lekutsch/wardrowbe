@@ -183,5 +183,7 @@
   "pageLoad": {
     "description": "We encountered an error loading this content. This might be a temporary issue.",
     "title": "Failed to load this page"
-  }
+  },
+  "DAY_NOT_RATEABLE": "Only a day that has come can get a thumbs up or a compliment.",
+  "DAY_HAS_NO_OUTFIT": "This day has no outfit yet."
 }

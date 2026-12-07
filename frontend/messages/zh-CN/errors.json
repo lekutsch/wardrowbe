@@ -183,5 +183,7 @@
   "pageLoad": {
     "description": "加载此内容时出错，这可能是暂时性问题。",
     "title": "加载此页面失败"
-  }
+  },
+  "DAY_NOT_RATEABLE": "只有已经到来的日子才能点赞或标记被夸。",
+  "DAY_HAS_NO_OUTFIT": "这一天还没有穿搭。"
 }
