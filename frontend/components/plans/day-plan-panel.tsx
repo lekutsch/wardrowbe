@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { type CSSProperties, type ReactNode, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { addDays } from 'date-fns';
@@ -64,12 +64,16 @@ import {
   useWearPiecesOnDay,
 } from '@/lib/hooks/use-plans';
 import { usePreferences } from '@/lib/hooks/use-preferences';
-import { useOccasionLabel, useWeatherConditionLabel } from '@/lib/hooks/use-translated-constants';
+import {
+  useOccasionLabel,
+  useTypeLabel,
+  useWeatherConditionLabel,
+} from '@/lib/hooks/use-translated-constants';
 import { useUserToday } from '@/lib/hooks/use-user';
 import type { DayWeather } from '@/lib/hooks/use-weather';
 import { displayValue, tempSymbol, type TempUnit } from '@/lib/temperature';
 import type { Outfit, OutfitItem } from '@/lib/types';
-import { formatDateKey, parseDateString } from '@/lib/utils';
+import { cn, formatDateKey, parseDateString } from '@/lib/utils';
 import { type DayLinkOptions, studioHrefForDay, suggestHrefForDay } from '@/lib/day-links';
 
 /** Link to a suggestion for a day that can still be planned (null when there is none). */
@@ -134,6 +138,112 @@ function OutfitLine({ outfit, href }: { outfit: Outfit; href: string }) {
         {outfit.name || occasionLabel(outfit.occasion)}
       </span>
     </Link>
+  );
+}
+
+/** Columns for the photos: two pieces side by side, four as two by two, otherwise three per row. */
+function galleryColumns(count: number) {
+  if (count <= 2) return Math.max(count, 1);
+  return count === 4 ? 2 : 3;
+}
+
+/** Every piece of an outfit as a big square photo, for today's dashboard card. Its columns
+ * (--cols) and width come from LargeDay. */
+function PieceGallery({ outfit, href }: { outfit: Outfit; href: string }) {
+  const typeLabel = useTypeLabel();
+  const occasionLabel = useOccasionLabel();
+  return (
+    <Link
+      href={href}
+      aria-label={outfit.name || occasionLabel(outfit.occasion)}
+      className="grid w-full grid-cols-[repeat(var(--cols),minmax(0,1fr))] gap-2 rounded-lg hover:opacity-90 sm:gap-3"
+      data-testid="piece-gallery"
+    >
+      {outfit.items.map((item) => (
+        <div key={item.id} className="aspect-square overflow-hidden rounded-lg border bg-muted">
+          {item.thumbnail_url || item.image_url ? (
+            // eslint-disable-next-line @next/next/no-img-element -- signed private URL
+            <img
+              src={item.thumbnail_url || item.image_url || ''}
+              alt={item.name || typeLabel(item.type)}
+              title={item.name || typeLabel(item.type)}
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center">
+              <Shirt className="h-8 w-8 text-muted-foreground" aria-hidden="true" />
+            </div>
+          )}
+        </div>
+      ))}
+    </Link>
+  );
+}
+
+/** Name of the day's outfit with its Worn / Planned tag. */
+function OutfitTitle({
+  outfit,
+  href,
+  tag,
+}: {
+  outfit: Outfit;
+  href: string;
+  tag: 'worn' | 'planned';
+}) {
+  const occasionLabel = useOccasionLabel();
+  return (
+    <div className="flex items-start justify-between gap-2">
+      <Link
+        href={href}
+        className="min-w-0 line-clamp-2 break-words text-lg font-semibold hover:opacity-80"
+      >
+        {outfit.name || occasionLabel(outfit.occasion)}
+      </Link>
+      <span className="shrink-0">
+        <OutfitTagBadge tag={tag} />
+      </span>
+    </div>
+  );
+}
+
+/** Today's card: big photos, and from tablet width the name and buttons beside them. The photo
+ * block is only as wide as its tiles (which grow with the screen, up to about 60% of the card),
+ * so the buttons sit right next to the photos and neither half of the card stays empty. */
+function LargeDay({
+  outfits,
+  tag,
+  children,
+}: {
+  outfits: Outfit[];
+  tag: 'worn' | 'planned';
+  children: ReactNode;
+}) {
+  // All galleries share one width, so the photos line up when a day holds two outfits.
+  const columns = Math.max(...outfits.map((outfit) => galleryColumns(outfit.items.length)), 1);
+  return (
+    <div className="flex flex-col gap-4 md:flex-row md:items-start md:gap-6">
+      {outfits.length > 0 && (
+        <div
+          style={{ '--cols': columns } as CSSProperties}
+          className="w-[min(100%,calc(var(--cols)*10rem))] space-y-3 sm:w-[min(100%,calc(var(--cols)*11rem))] md:w-[min(58%,calc(var(--cols)*11rem))] md:flex-none lg:w-[min(58%,calc(var(--cols)*12rem))] xl:w-[min(60%,calc(var(--cols)*13rem))]"
+        >
+          {outfits.map((outfit) => (
+            <PieceGallery key={outfit.id} outfit={outfit} href={`/dashboard/outfits/${outfit.id}`} />
+          ))}
+        </div>
+      )}
+      <div className="min-w-0 flex-1 space-y-3" data-testid="day-side">
+        {outfits.map((outfit) => (
+          <OutfitTitle
+            key={outfit.id}
+            outfit={outfit}
+            href={`/dashboard/outfits/${outfit.id}`}
+            tag={tag}
+          />
+        ))}
+        {children}
+      </div>
+    </div>
   );
 }
 
@@ -559,6 +669,7 @@ export function DayPlanPanel({
   showWorn = true,
   back,
   complimentable = false,
+  large = false,
 }: {
   day: string;
   title?: string;
@@ -570,6 +681,8 @@ export function DayPlanPanel({
   back?: string;
   /** Today's card on the dashboard: the only place an outfit can be complimented. */
   complimentable?: boolean;
+  /** Today's dashboard card: big photos of every piece instead of the small stack. */
+  large?: boolean;
 }) {
   const t = useTranslations('plans');
   const { data, isLoading } = useDayOutfits(day);
@@ -592,7 +705,19 @@ export function DayPlanPanel({
         </div>
       )}
       {isLoading ? (
-        <Skeleton className="h-12 w-full" />
+        <Skeleton className={cn('w-full', large ? 'h-36' : 'h-12')} />
+      ) : large && (worn.length > 0 || plan) ? (
+        <LargeDay outfits={showWorn ? dayOutfits : []} tag={worn.length > 0 ? 'worn' : 'planned'}>
+          {worn.length === 0 && plan && plan.outfit.items.length === 0 && (
+            <p className="text-sm text-destructive">{t('emptyLook')}</p>
+          )}
+          {day <= today && <ReactionBar day={day} reaction={data?.reaction} compliment={compliment} />}
+          {worn.length > 0 ? (
+            <WornActions day={day} worn={worn} fill={fill} />
+          ) : (
+            plan && <PlanActions plan={plan} fill={fill} />
+          )}
+        </LargeDay>
       ) : worn.length > 0 ? (
         <div className="space-y-3">
           {showWorn &&

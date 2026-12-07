@@ -54,7 +54,7 @@ function DayCard({ offset }: { offset: 0 | 1 | 2 }) {
             </Link>
           )
         )}
-        <DayPlanPanel day={day} complimentable={offset === 0} />
+        <DayPlanPanel day={day} complimentable={offset === 0} large={offset === 0} />
       </CardContent>
     </Card>
   );
