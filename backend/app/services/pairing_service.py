@@ -19,6 +19,7 @@ from app.services.ai_service import (
 from app.utils.clothing import covered_regions, deduplicate_by_body_slot
 from app.utils.errors import Coded, CodedValueError
 from app.utils.garment_vocabulary import render_outfit_prompt
+from app.utils.personal_context import personal_prompt_block
 from app.utils.prompts import load_prompt, picked_item_ids
 from app.utils.timezone import get_user_today
 
@@ -226,7 +227,7 @@ class PairingService:
             source_description=source_desc,
             items_text=items_text,
             num_pairings=num_pairings,
-        )
+        ) + personal_prompt_block(preferences)
 
         logger.info(
             f"Generating {num_pairings} pairings for user {user.id}, "

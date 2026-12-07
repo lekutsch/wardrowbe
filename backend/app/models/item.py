@@ -142,6 +142,9 @@ class ClothingItem(Base):
     purchase_price: Mapped[Decimal | None] = mapped_column(Numeric(10, 2))
     notes: Mapped[str | None] = mapped_column(Text)
     favorite: Mapped[bool] = mapped_column(Boolean, default=False)
+    # When the piece last became a favourite (null when it is none, or was one before this
+    # was recorded); the dashboard's "This week" counts favourites marked this week.
+    favorited_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     # Lifecycle
     is_archived: Mapped[bool] = mapped_column(Boolean, default=False)

@@ -113,3 +113,19 @@ def picked_item_ids(numbers: object, number_map: dict[int, UUID]) -> list[UUID]:
         elif number_map[num_int] not in picked:
             picked.append(number_map[num_int])
     return picked
+
+
+def json_object_from(content: str | None) -> dict | None:
+    """The JSON object in an AI answer, also when it is fenced or has text around it."""
+    text = (content or "").strip()
+    fenced = re.match(r"^```(?:json)?\s*(.*?)\s*```$", text, re.DOTALL)
+    if fenced:
+        text = fenced.group(1)
+    start, end = text.find("{"), text.rfind("}")
+    if start == -1 or end <= start:
+        return None
+    try:
+        data = json.loads(text[start : end + 1])
+    except (ValueError, RecursionError):
+        return None
+    return data if isinstance(data, dict) else None

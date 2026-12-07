@@ -308,6 +308,7 @@ class ItemService:
             purchase_date=item_data.purchase_date,
             purchase_price=item_data.purchase_price,
             favorite=item_data.favorite,
+            favorited_at=datetime.now(UTC) if item_data.favorite else None,
         )
 
         self.db.add(item)
@@ -399,6 +400,10 @@ class ItemService:
                 merged.pop("user_edited_keys", None)
             if incoming or edited or unlocked:
                 update_data["tags"] = merged
+
+        # Becoming a favourite is timed, for the dashboard's "This week" count.
+        if "favorite" in update_data and bool(update_data["favorite"]) != bool(item.favorite):
+            item.favorited_at = datetime.now(UTC) if update_data["favorite"] else None
 
         for field, value in update_data.items():
             setattr(item, field, value)

@@ -1,18 +1,22 @@
 from datetime import date, datetime, timedelta
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel, computed_field
+from pydantic import BaseModel, Field, computed_field
 from sqlalchemy import and_, case, func, select
 
-from app.database import DbSession
+from app.config import get_settings
+from app.database import DbSession, async_session_maker
 from app.models.item import ClothingItem, ItemStatus
 from app.models.outfit import Outfit, OutfitStatus, UserFeedback
 from app.models.user import User
+from app.services import daily_insights, week_insights
 from app.utils.auth import get_current_user
 from app.utils.clothing import WardrobeComposition, count_composition
+from app.utils.rate_limit import rate_limit_by_user
 from app.utils.signed_urls import sign_optional
+from app.utils.timezone import get_user_today
 
 router = APIRouter(prefix="/analytics", tags=["Analytics"])
 
@@ -439,3 +443,161 @@ async def get_analytics(
         insights=[insight_text_en(insight) for insight in insights],
         insight_items=insights,
     )
+
+
+# --------------------------------------------------------------------------- the dashboard's week
+
+
+class WeekStatsResponse(BaseModel):
+    week_start: date
+    week_end: date
+    workdays_planned: int
+    workdays_total: int
+    suggestions: int
+    liked_percent: int | None
+    compliments: int
+    favorites: int
+    new_outfits: int
+    lookbook_added: int
+
+
+@router.get("/week", response_model=WeekStatsResponse)
+async def get_week_stats(
+    db: DbSession, current_user: Annotated[User, Depends(get_current_user)]
+) -> WeekStatsResponse:
+    """The dashboard's "This week" numbers, counted fresh on every call."""
+    return WeekStatsResponse(**await week_insights.week_stats(db, current_user))
+
+
+class Share(BaseModel):
+    key: str
+    count: int
+    percent: float
+
+
+class WeekCharts(BaseModel):
+    days: int
+    worn_days: int
+    pieces: int
+    types: list[Share]
+    colors: list[Share]
+
+
+class InsightPiece(BaseModel):
+    id: UUID
+    name: str | None
+    type: str
+    primary_color: str | None
+    thumbnail_path: str | None = Field(default=None, exclude=True)
+
+    @computed_field
+    @property
+    def thumbnail_url(self) -> str | None:
+        return sign_optional(self.thumbnail_path)
+
+
+class DailyInsightItem(BaseModel):
+    icon: str
+    title: str
+    text: str
+    pieces: list[InsightPiece]
+
+
+class DailyInsightsResponse(BaseModel):
+    # ready: today's text is there. generating: it is being written (the app polls);
+    # failed: today's try failed (error_code). disabled: the AI is switched off.
+    status: Literal["ready", "generating", "failed", "disabled"]
+    day: date | None = None
+    # True when the text shown is from an earlier day (today's is not ready yet).
+    stale: bool = False
+    style_summary: str | None = None
+    consider: str | None = None
+    insights: list[DailyInsightItem] = []
+    error_code: str | None = None
+    charts: WeekCharts
+
+
+async def _daily_response(db, user: User, *, start_if_missing: bool) -> DailyInsightsResponse:
+    today = get_user_today(user)
+    charts = WeekCharts(**week_insights.week_charts(await week_insights.week_days(db, user)))
+    stored = await daily_insights.latest(db, user.id, today)
+    is_today = stored is not None and stored.day == today
+    error_code = None
+    if not get_settings().effective_ai_text_enabled:
+        state = "disabled"
+    elif is_today:
+        state = "ready"
+    else:
+        job, error_code = daily_insights.status_of(user.id, today)
+        if job == "idle" and start_if_missing:
+            daily_insights.start(user.id, today, async_session_maker)
+        state = "failed" if job == "failed" else "generating"
+    response = DailyInsightsResponse(status=state, charts=charts, error_code=error_code)
+    if stored is None:
+        return response
+    content = stored.content or {}
+    wanted = {
+        UUID(i)
+        for insight in content.get("insights", [])
+        for i in insight.get("item_ids", [])
+        if isinstance(i, str)
+    }
+    items: dict[UUID, ClothingItem] = {}
+    if wanted:
+        rows = await db.scalars(
+            select(ClothingItem).where(
+                ClothingItem.user_id == user.id,
+                ClothingItem.id.in_(wanted),
+                ClothingItem.is_archived.is_(False),
+            )
+        )
+        items = {i.id: i for i in rows.all()}
+    response.day = stored.day
+    response.stale = not is_today
+    response.style_summary = content.get("style_summary") or None
+    response.consider = content.get("consider") or None
+    response.insights = [
+        DailyInsightItem(
+            icon=insight.get("icon") or "sparkles",
+            title=insight.get("title") or "",
+            text=insight.get("text") or "",
+            pieces=[
+                InsightPiece(
+                    id=items[UUID(i)].id,
+                    name=items[UUID(i)].name,
+                    type=items[UUID(i)].type,
+                    primary_color=items[UUID(i)].primary_color,
+                    thumbnail_path=items[UUID(i)].thumbnail_path,
+                )
+                for i in insight.get("item_ids", [])
+                if isinstance(i, str) and UUID(i) in items
+            ],
+        )
+        for insight in content.get("insights", [])
+        if isinstance(insight, dict)
+    ]
+    return response
+
+
+@router.get("/insights/daily", response_model=DailyInsightsResponse)
+async def get_daily_insights(
+    db: DbSession, current_user: Annotated[User, Depends(get_current_user)]
+) -> DailyInsightsResponse:
+    """Today's AI insights with this week's charts. The first call of the day starts writing
+    them (about a minute); until then the last ones come back with stale=true."""
+    return await _daily_response(db, current_user, start_if_missing=True)
+
+
+@router.post("/insights/daily/retry", response_model=DailyInsightsResponse)
+async def retry_daily_insights(
+    db: DbSession, current_user: Annotated[User, Depends(get_current_user)]
+) -> DailyInsightsResponse:
+    """Try today's insights again after a failure."""
+    await rate_limit_by_user(current_user.id, "daily_insights", max_requests=5, window_seconds=3600)
+    today = get_user_today(current_user)
+    if (
+        get_settings().effective_ai_text_enabled
+        and daily_insights.status_of(current_user.id, today)[0] != "running"
+    ):
+        daily_insights.start(current_user.id, today, async_session_maker)
+    return await _daily_response(db, current_user, start_if_missing=False)

@@ -47,7 +47,10 @@ from app.services.image_service import ImageService
 from app.services.tryon_service import _encode_jpeg
 from app.utils.errors import Coded
 from app.utils.garment_vocabulary import FORMALITY, ITEM_ROLE, canonical_color, canonical_type
+from app.utils.locale import language_name
+from app.utils.personal_context import ColorSeason, about_me_of, color_season_of, colour_match
 from app.utils.preference_defaults import DEFAULT_OCCASION
+from app.utils.prompts import json_object_from
 
 logger = logging.getLogger(__name__)
 
@@ -529,8 +532,14 @@ def compare(
     favorites,
     avoid=(),
     style_profile: dict | None = None,
+    season: ColorSeason | None = None,
+    about_me: dict | None = None,
 ) -> dict:
-    """The full comparison shown on a completed scan."""
+    """The full comparison shown on a completed scan.
+
+    season: the colour type from Settings. It is only reported (a neutral "info" reason) and
+    never moves the verdict (Michael, 2026-12-07). about_me: the AI's reading of the piece
+    against "What you should know about me" (about_me_check)."""
     # A scan tagged before "t-shirt" became "shirt" compares as the shirt it now is.
     if isinstance(scan.get("type"), str):
         scan = {**scan, "type": canonical_type(scan["type"])}
@@ -591,6 +600,7 @@ def compare(
             gaps.append({"kind": "color", "color": thin["color"], "owned": thin["count"]})
 
     reasons = _reasons(scan, matches, outfit_count, gaps, plan, favorites, avoid, style_profile)
+    reasons.extend(_personal_reasons(scan, season, about_me))
     return {
         "verdict": _verdict(matches, outfit_count, reasons),
         "matches": matches,
@@ -616,7 +626,9 @@ LIKED_STYLE = 60  # the outfit prompt calls a slider above 60 a preferred style
 DISLIKED_STYLE = 30  # and below 30 a less preferred one
 MANY_OUTFITS = 6
 FEW_OUTFITS = 3
-HARD_CONS = frozenset({"avoid_color", "no_outfits", "no_occasion", "style_disliked"})
+HARD_CONS = frozenset(
+    {"avoid_color", "no_outfits", "no_occasion", "style_disliked", "about_me_conflict"}
+)
 
 
 def _style_axes(scan: dict) -> set[str]:
@@ -676,6 +688,31 @@ def _reasons(scan, matches, outfit_count, gaps, plan, favorites, avoid, style_pr
     return reasons
 
 
+def _personal_reasons(scan: dict, season: ColorSeason | None, about_me: dict | None) -> list:
+    """Reasons from the person's own settings. The colour type is tone "info": shown, but never
+    counted for or against. A clash with their own notes counts as a hard point against."""
+    reasons: list[dict] = []
+    if about_me and about_me.get("note"):
+        verdict = about_me.get("verdict")
+        if verdict == "conflict":
+            reasons.append({"kind": "about_me_conflict", "tone": "con", "note": about_me["note"]})
+        elif verdict == "fits":
+            reasons.append({"kind": "about_me_fits", "tone": "pro", "note": about_me["note"]})
+    if season is not None:
+        match, color = colour_match(
+            season, [scan.get("primary_color"), *(scan.get("colors") or [])]
+        )
+        reasons.append(
+            {
+                "kind": f"color_type_{match}",
+                "tone": "info",
+                "color": color,
+                "season": season.value,
+            }
+        )
+    return reasons
+
+
 def _verdict(matches, outfit_count, reasons) -> str:
     """Honest on purpose: one hard point against means no, and "good fit" needs it to go with
     enough of your things AND bring something your wardrobe lacks or you love, with no point
@@ -726,6 +763,42 @@ async def ready_items(db, user_id: uuid.UUID) -> list[ClothingItem]:
 async def analyze(image_path: Path, locale: str, endpoints) -> ClothingTags:
     """Tags the photo with the vision model. Patched in tests."""
     return await AIService(endpoints=endpoints).analyze_image(image_path, locale=locale)
+
+
+ABOUT_ME_TIMEOUT = 120
+ABOUT_ME_PROMPT = """You help someone decide whether to buy a piece of clothing.
+
+The piece, as tagged from its photo:
+{piece}
+
+In their own words, this is what they want their stylist to know about them:
+"{about}"
+
+Does the piece go against what they wrote, fit it well, or does their text not concern this
+piece? Judge only from what the tags show; if the material is unknown, do not assume one.
+
+Reply with ONLY this JSON:
+{{"verdict": "conflict" or "fits" or "unrelated", "note": "one short sentence in {language}, \
+speaking to them with du/you, naming what in their text it is about"}}"""
+
+
+async def about_me_check(tags: dict, about: str, locale: str | None, endpoints) -> dict | None:
+    """The piece read against "What you should know about me". None when it could not be
+    judged; the scan then goes on without it. Patched in tests."""
+    piece = "\n".join(f"- {k}: {v}" for k, v in tags.items() if v not in (None, "", []))
+    prompt = ABOUT_ME_PROMPT.format(piece=piece, about=about, language=language_name(locale))
+    try:
+        result = await asyncio.wait_for(
+            AIService(endpoints=endpoints).generate_text(prompt), timeout=ABOUT_ME_TIMEOUT
+        )
+    except Exception as e:  # noqa: BLE001 - the verdict works without it
+        logger.warning("About-me check failed: %s", e)
+        return None
+    data = json_object_from(result if isinstance(result, str) else result.content)
+    if not data or data.get("verdict") not in ("conflict", "fits", "unrelated"):
+        return None
+    note = data.get("note")
+    return {"verdict": data["verdict"], "note": note.strip()[:300] if isinstance(note, str) else ""}
 
 
 async def _colour_taste(db, user_id: uuid.UUID, prefs) -> tuple[list[str], list[str]]:
@@ -784,6 +857,17 @@ async def run(scan_id: uuid.UUID, session_maker) -> None:
                 (prefs.default_occasion if prefs else None) or DEFAULT_OCCASION,
             )
             favorites, avoid = await _colour_taste(db, scan.user_id, prefs)
+            about = about_me_of(prefs)
+            about_reading = (
+                await about_me_check(
+                    tag_dict,
+                    about,
+                    user.locale if user else None,
+                    prefs.ai_endpoints if prefs and prefs.ai_endpoints else None,
+                )
+                if about
+                else None
+            )
             result = compare(
                 tag_dict,
                 items,
@@ -791,6 +875,8 @@ async def run(scan_id: uuid.UUID, session_maker) -> None:
                 favorites,
                 avoid,
                 prefs.style_profile if prefs else None,
+                season=color_season_of(prefs),
+                about_me=about_reading,
             )
             current = await db.scalar(
                 select(PurchaseScan.status)
