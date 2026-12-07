@@ -26,13 +26,13 @@
     "missing": "Aggiungi prima una tua foto."
   },
   "garment": {
-    "title": "Capo",
+    "title": "Capi",
     "fromWardrobe": "Dal guardaroba",
     "upload": "Carica foto",
     "uploadButton": "Scegli la foto del capo",
     "labelPlaceholder": "Che cos'è? (facoltativo, es. giacca di jeans grigia)",
     "tips": "Funziona meglio con top, abiti e giacche. I risultati per pantaloni e scarpe sono meno affidabili.",
-    "missing": "Scegli un capo dal tuo guardaroba o carica una sua foto."
+    "missing": "Scegli capi dal tuo guardaroba o carica la foto di un capo."
   },
   "outfit": {
     "title": "Outfit completo",
@@ -40,7 +40,7 @@
     "skippedNote": "Scarpe, borse e accessori non fanno parte dell'anteprima.",
     "includeExtras": "Includi scarpe e accessori",
     "includeExtrasHint": "Meno affidabile: i pezzi piccoli come orologi o cinture possono risultare diversi, e le scarpe compaiono solo se i piedi sono nella foto.",
-    "singleInstead": "Prova invece un singolo capo",
+    "singleInstead": "Scegli invece i tuoi capi",
     "notFound": "Outfit non trovato"
   },
   "generate": "Crea la prova",
@@ -79,5 +79,12 @@
     "deleteError": "Non è stato possibile eliminare la prova",
     "seconds": "{seconds} s",
     "tryAgain": "Riprova"
+  },
+  "pieces": {
+    "pickHint": "Scegli uno o più capi. Più capi vengono indossati insieme, come un outfit.",
+    "skippedTag": "Escluso",
+    "remove": "Rimuovi {name}",
+    "onlyExtras": "Hai scelto solo scarpe o accessori. Attiva «Includi scarpe e accessori» per provarli.",
+    "max": "Scegli al massimo {max} capi."
   }
 }

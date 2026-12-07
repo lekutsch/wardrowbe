@@ -10,13 +10,13 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ItemPicker } from '@/components/shared/item-picker';
 import { TryOnDetailsDialog, TryOnStatusBadge } from '@/components/tryon/tryon-details-dialog';
+import { TryOnPieces } from '@/components/tryon/try-on-pieces';
 import { useDescribeError } from '@/lib/errors';
 import { useOutfit } from '@/lib/hooks/use-outfits';
 import {
@@ -28,6 +28,7 @@ import {
   type TryOn,
   type TryOnCategory,
 } from '@/lib/hooks/use-tryon';
+import { MAX_PICKED_ITEMS, splitTryable, type TryOnPiece } from '@/lib/tryon-pieces';
 import type { Item } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
@@ -66,7 +67,8 @@ function TryOnPageContent() {
   const [saveAsProfile, setSaveAsProfile] = useState(true);
   const [category, setCategory] = useState<TryOnCategory>('upper_body');
   const [garmentSource, setGarmentSource] = useState<'wardrobe' | 'upload'>('wardrobe');
-  const [garmentItem, setGarmentItem] = useState<Item | null>(null);
+  // Pieces picked from the wardrobe: one is a single garment, several are dressed together.
+  const [pickedPieces, setPickedPieces] = useState<TryOnPiece[]>([]);
   const [garmentFile, setGarmentFile] = useState<File | null>(null);
   const [garmentLabel, setGarmentLabel] = useState('');
   const [includeExtras, setIncludeExtras] = useState(false);
@@ -79,10 +81,30 @@ function TryOnPageContent() {
 
   const savedPhoto = config?.profile_photo_url ?? null;
   const personSrc = personPreview ?? savedPhoto;
-  const selectedIds = useMemo(
-    () => new Set(garmentItem ? [garmentItem.id] : []),
-    [garmentItem]
-  );
+  const selectedIds = useMemo(() => new Set(pickedPieces.map((p) => p.id)), [pickedPieces]);
+  const outfitPieces: TryOnPiece[] = useMemo(() => outfit?.items ?? [], [outfit?.items]);
+  // Same switch, same rule for an outfit and for picked pieces (see TryOnPieces).
+  const activePieces = outfitId ? outfitPieces : garmentSource === 'wardrobe' ? pickedPieces : [];
+  const nothingToWear =
+    activePieces.length > 0 && splitTryable(activePieces, includeExtras).wearable.length === 0;
+
+  const togglePiece = (item: Item) =>
+    setPickedPieces((current) => {
+      if (current.some((p) => p.id === item.id)) return current.filter((p) => p.id !== item.id);
+      if (current.length >= MAX_PICKED_ITEMS) {
+        toast.error(t('pieces.max', { max: MAX_PICKED_ITEMS }));
+        return current;
+      }
+      return [
+        ...current,
+        {
+          id: item.id,
+          type: item.type,
+          name: item.name,
+          thumbnail_url: item.thumbnail_url,
+        },
+      ];
+    });
   const openTryOn = tryOns?.items.find((item) => item.id === openId) ?? null;
   const atLimit = !!config && config.used_today >= config.daily_limit;
 
@@ -96,8 +118,12 @@ function TryOnPageContent() {
       toast.error(t('person.missing'));
       return;
     }
-    if (!outfitId && (garmentSource === 'wardrobe' ? !garmentItem : !garmentFile)) {
+    if (!outfitId && (garmentSource === 'wardrobe' ? !pickedPieces.length : !garmentFile)) {
       toast.error(t('garment.missing'));
+      return;
+    }
+    if (nothingToWear) {
+      toast.error(t('pieces.onlyExtras'));
       return;
     }
     try {
@@ -107,7 +133,7 @@ function TryOnPageContent() {
         ...(outfitId
           ? { outfitId, includeExtras }
           : garmentSource === 'wardrobe'
-            ? { itemId: garmentItem!.id, category }
+            ? { itemIds: pickedPieces.map((p) => p.id), includeExtras }
             : {
                 garmentPhoto: garmentFile,
                 garmentLabel: garmentLabel.trim() || undefined,
@@ -123,10 +149,30 @@ function TryOnPageContent() {
     }
   };
 
+  // A retry starts from the same choice: the same outfit or pieces and the same switch setting.
   const handleRetry = (failed: TryOn) => {
     setOpenId(null);
+    setIncludeExtras(failed.include_extras);
     if (failed.outfit_id) {
       router.push(`/dashboard/try-on?outfit=${failed.outfit_id}`);
+    } else {
+      const pieces = [...failed.garments, ...failed.skipped].flatMap((g) =>
+        g.item_id
+          ? [
+              {
+                id: g.item_id,
+                type: g.type ?? '',
+                name: g.name,
+                thumbnail_url: g.image_url,
+              },
+            ]
+          : []
+      );
+      if (pieces.length) {
+        if (outfitId) router.push('/dashboard/try-on');
+        setGarmentSource('wardrobe');
+        setPickedPieces(pieces);
+      }
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -155,7 +201,10 @@ function TryOnPageContent() {
       {!config?.enabled ? (
         <Card>
           <CardContent className="flex items-start gap-3 py-6">
-            <ScanFace className="mt-0.5 h-6 w-6 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <ScanFace
+              className="mt-0.5 h-6 w-6 shrink-0 text-muted-foreground"
+              aria-hidden="true"
+            />
             <div>
               <p className="font-medium">{t('disabled.title')}</p>
               <p className="text-sm text-muted-foreground">{t('disabled.body')}</p>
@@ -178,7 +227,11 @@ function TryOnPageContent() {
                 >
                   {personSrc ? (
                     // eslint-disable-next-line @next/next/no-img-element -- local preview or signed URL
-                    <img src={personSrc} alt={t('person.title')} className="h-full w-full object-cover" />
+                    <img
+                      src={personSrc}
+                      alt={t('person.title')}
+                      className="h-full w-full object-cover"
+                    />
                   ) : (
                     <Camera className="h-8 w-8 text-muted-foreground" aria-hidden="true" />
                   )}
@@ -257,34 +310,11 @@ function TryOnPageContent() {
                 ) : (
                   <>
                     <p className="text-sm text-muted-foreground">{t('outfit.explain')}</p>
-                    <div className="flex flex-wrap gap-2">
-                      {outfit?.items.map((item) => (
-                        <div
-                          key={item.id}
-                          className="h-16 w-16 overflow-hidden rounded-md border bg-muted"
-                          title={item.name ?? item.type}
-                        >
-                          {item.thumbnail_url && (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img src={item.thumbnail_url} alt={item.name ?? item.type} className="h-full w-full object-cover" />
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                    <label className="flex items-start gap-3 text-sm">
-                      <Switch
-                        checked={includeExtras}
-                        onCheckedChange={setIncludeExtras}
-                        className="mt-0.5"
-                        data-testid="include-extras"
-                      />
-                      <span className="space-y-1">
-                        <span className="block">{t('outfit.includeExtras')}</span>
-                        <span className="block text-xs text-muted-foreground">
-                          {includeExtras ? t('outfit.includeExtrasHint') : t('outfit.skippedNote')}
-                        </span>
-                      </span>
-                    </label>
+                    <TryOnPieces
+                      pieces={outfitPieces}
+                      includeExtras={includeExtras}
+                      onIncludeExtrasChange={setIncludeExtras}
+                    />
                     <Button variant="link" size="sm" className="px-0" asChild>
                       <Link href="/dashboard/try-on">{t('outfit.singleInstead')}</Link>
                     </Button>
@@ -292,15 +322,6 @@ function TryOnPageContent() {
                 )
               ) : (
                 <>
-                  <Tabs value={category} onValueChange={(v) => setCategory(v as TryOnCategory)}>
-                    <TabsList className="grid w-full grid-cols-3">
-                      {CATEGORIES.map((c) => (
-                        <TabsTrigger key={c} value={c} className="text-xs sm:text-sm">
-                          {t(`categories.${c}`)}
-                        </TabsTrigger>
-                      ))}
-                    </TabsList>
-                  </Tabs>
                   <Tabs
                     value={garmentSource}
                     onValueChange={(v) => setGarmentSource(v as 'wardrobe' | 'upload')}
@@ -317,16 +338,34 @@ function TryOnPageContent() {
                     </TabsList>
                   </Tabs>
                   {garmentSource === 'wardrobe' ? (
-                    <ItemPicker
-                      selectedIds={selectedIds}
-                      onToggle={(item) =>
-                        setGarmentItem((current) => (current?.id === item.id ? null : item))
-                      }
-                      hideNeedsWash={false}
-                      heightClass="h-[260px]"
-                    />
+                    <div className="space-y-3">
+                      <p className="text-xs text-muted-foreground">{t('pieces.pickHint')}</p>
+                      <ItemPicker
+                        selectedIds={selectedIds}
+                        onToggle={togglePiece}
+                        hideNeedsWash={false}
+                        heightClass="h-[260px]"
+                      />
+                      <TryOnPieces
+                        pieces={pickedPieces}
+                        includeExtras={includeExtras}
+                        onIncludeExtrasChange={setIncludeExtras}
+                        onRemove={(piece) =>
+                          setPickedPieces((current) => current.filter((p) => p.id !== piece.id))
+                        }
+                      />
+                    </div>
                   ) : (
                     <div className="space-y-3">
+                      <Tabs value={category} onValueChange={(v) => setCategory(v as TryOnCategory)}>
+                        <TabsList className="grid w-full grid-cols-3">
+                          {CATEGORIES.map((c) => (
+                            <TabsTrigger key={c} value={c} className="text-xs sm:text-sm">
+                              {t(`categories.${c}`)}
+                            </TabsTrigger>
+                          ))}
+                        </TabsList>
+                      </Tabs>
                       <button
                         type="button"
                         onClick={() => garmentInput.current?.click()}
@@ -375,14 +414,23 @@ function TryOnPageContent() {
             <Button
               size="lg"
               onClick={handleStart}
-              disabled={startTryOn.isPending || atLimit || (outfitId !== undefined && outfitMissing)}
+              disabled={
+                startTryOn.isPending ||
+                atLimit ||
+                nothingToWear ||
+                (outfitId !== undefined && outfitMissing)
+              }
             >
               {startTryOn.isPending ? (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
               ) : (
                 <Sparkles className="mr-2 h-4 w-4" aria-hidden="true" />
               )}
-              {startTryOn.isPending ? t('starting') : outfitId ? t('seeItOnMe') : t('generate')}
+              {startTryOn.isPending
+                ? t('starting')
+                : outfitId || pickedPieces.length > 1
+                  ? t('seeItOnMe')
+                  : t('generate')}
             </Button>
             <p className="text-xs text-muted-foreground">{t('takesAWhile')}</p>
           </div>
@@ -422,11 +470,17 @@ function TryOnPageContent() {
                       <img
                         src={thumb}
                         alt={label}
-                        className={cn('h-full w-full object-cover', isRunning(item) && 'opacity-50')}
+                        className={cn(
+                          'h-full w-full object-cover',
+                          isRunning(item) && 'opacity-50'
+                        )}
                       />
                     )}
                     {isRunning(item) && (
-                      <Loader2 className="absolute left-1/2 top-1/2 h-6 w-6 -translate-x-1/2 -translate-y-1/2 animate-spin text-foreground" aria-hidden="true" />
+                      <Loader2
+                        className="absolute left-1/2 top-1/2 h-6 w-6 -translate-x-1/2 -translate-y-1/2 animate-spin text-foreground"
+                        aria-hidden="true"
+                      />
                     )}
                     <div className="absolute left-2 top-2">
                       <TryOnStatusBadge status={item.status} />
@@ -435,7 +489,9 @@ function TryOnPageContent() {
                   <div className="space-y-0.5 p-2">
                     <p className="truncate text-sm font-medium capitalize">{label}</p>
                     <p className="text-xs text-muted-foreground">
-                      {format.dateTime(new Date(item.created_at), { dateStyle: 'medium' })}
+                      {format.dateTime(new Date(item.created_at), {
+                        dateStyle: 'medium',
+                      })}
                     </p>
                   </div>
                 </button>

@@ -26,13 +26,13 @@
     "missing": "Füge zuerst ein Foto von dir hinzu."
   },
   "garment": {
-    "title": "Kleidungsstück",
+    "title": "Kleidung",
     "fromWardrobe": "Aus dem Kleiderschrank",
     "upload": "Foto hochladen",
     "uploadButton": "Foto des Kleidungsstücks wählen",
     "labelPlaceholder": "Was ist es? (optional, z. B. graue Jeansjacke)",
     "tips": "Funktioniert am besten mit Oberteilen, Kleidern und Jacken. Bei Hosen und Schuhen sind die Ergebnisse weniger zuverlässig.",
-    "missing": "Wähle ein Kleidungsstück aus deinem Kleiderschrank oder lade ein Foto hoch."
+    "missing": "Wähle Teile aus deinem Kleiderschrank oder lade ein Foto eines Kleidungsstücks hoch."
   },
   "outfit": {
     "title": "Ganzes Outfit",
@@ -40,7 +40,7 @@
     "skippedNote": "Schuhe, Taschen und Accessoires sind nicht Teil der Vorschau.",
     "includeExtras": "Schuhe und Accessoires einbeziehen",
     "includeExtrasHint": "Weniger zuverlässig: Kleine Teile wie Uhren oder Gürtel können abweichen, und Schuhe erscheinen nur, wenn deine Füße auf dem Foto sind.",
-    "singleInstead": "Stattdessen ein einzelnes Kleidungsstück anprobieren",
+    "singleInstead": "Stattdessen eigene Teile auswählen",
     "notFound": "Outfit nicht gefunden"
   },
   "generate": "Anprobe erstellen",
@@ -79,5 +79,12 @@
     "deleteError": "Die Anprobe konnte nicht gelöscht werden",
     "seconds": "{seconds} s",
     "tryAgain": "Erneut versuchen"
+  },
+  "pieces": {
+    "pickHint": "Wähle ein Teil oder mehrere. Mehrere Teile werden dir zusammen wie ein Outfit angezogen.",
+    "skippedTag": "Übersprungen",
+    "remove": "{name} entfernen",
+    "onlyExtras": "Du hast nur Schuhe oder Accessoires gewählt. Schalte „Schuhe und Accessoires einbeziehen“ ein, um sie anzuprobieren.",
+    "max": "Wähle höchstens {max} Teile."
   }
 }
