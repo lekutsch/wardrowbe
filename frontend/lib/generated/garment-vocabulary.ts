@@ -1,6 +1,6 @@
 // Generated from backend/app/data/garment_vocabulary.json by scripts/gen-shared-data.mjs.
 // Do not edit by hand; run `npm run vocab:gen`.
-export const CLOTHING_TYPE_VALUES = ['shirt', 't-shirt', 'top', 'pants', 'jeans', 'shorts', 'dress', 'jumpsuit', 'skirt', 'jacket', 'coat', 'sweater', 'hoodie', 'blazer', 'suit', 'vest', 'cardigan', 'polo', 'blouse', 'tank-top', 'shoes', 'sneakers', 'boots', 'sandals', 'socks', 'tights', 'tie', 'hat', 'scarf', 'belt', 'bag', 'accessories', 'leggings', 'camisole', 'bodysuit', 'sweatshirt', 'heels', 'flats', 'overalls', 'poncho', 'watch'] as const;
+export const CLOTHING_TYPE_VALUES = ['shirt', 'top', 'pants', 'jeans', 'shorts', 'dress', 'jumpsuit', 'skirt', 'jacket', 'coat', 'sweater', 'hoodie', 'blazer', 'suit', 'vest', 'cardigan', 'polo', 'blouse', 'tank-top', 'shoes', 'sneakers', 'boots', 'sandals', 'socks', 'tights', 'tie', 'hat', 'scarf', 'belt', 'bag', 'accessories', 'leggings', 'camisole', 'bodysuit', 'sweatshirt', 'heels', 'flats', 'overalls', 'poncho', 'watch'] as const;
 export const MATERIAL_VALUES = ['cotton', 'denim', 'leather', 'wool', 'polyester', 'silk', 'linen', 'knit', 'fleece', 'suede', 'velvet', 'nylon', 'canvas', 'down', 'shearling'] as const;
 export const FORMALITY_VALUES = ['very-casual', 'casual', 'smart-casual', 'business-casual', 'formal', 'very-formal'] as const;
 export const PATTERN_VALUES = ['solid', 'striped', 'plaid', 'checkered', 'floral', 'graphic', 'geometric', 'polka-dot', 'camouflage', 'animal-print'] as const;
@@ -13,7 +13,6 @@ export const WORN_ALONE_TYPES: readonly string[] = ['hoodie'] as const;
 
 export const ITEM_ROLE: Record<string, string> = {
   shirt: 'base_top',
-  't-shirt': 'base_top',
   top: 'base_top',
   pants: 'bottom',
   jeans: 'bottom',
@@ -57,7 +56,7 @@ export const ITEM_ROLE: Record<string, string> = {
 
 // Suggestions rather than a closed set: subtype is free text, and the model may answer outside it.
 export const CLOTHING_SUBTYPES: Record<string, readonly string[]> = {
-  shirt: ['henley', 'button-down', 'oxford', 'flannel', 'hawaiian', 'camp-collar'],
+  shirt: ['t-shirt', 'henley', 'button-down', 'oxford', 'flannel', 'hawaiian', 'camp-collar'],
   pants: ['chinos', 'joggers', 'cargo', 'trousers', 'sweatpants'],
   dress: ['sundress', 'slip-dress', 'maxi', 'midi', 'wrap', 'shirt-dress', 'a-line'],
   skirt: ['mini', 'midi', 'maxi', 'pleated', 'wrap', 'pencil'],

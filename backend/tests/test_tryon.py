@@ -862,7 +862,7 @@ class TestScannedPiece:
     """ "Should I buy this?" can show the scanned piece on you, with your own pieces."""
 
     @staticmethod
-    async def _scan(db: AsyncSession, user: User, type_="t-shirt", status="completed"):
+    async def _scan(db: AsyncSession, user: User, type_="top", status="completed"):
         from app.models.scan import PurchaseScan
         from app.services import scan_service
 
@@ -902,14 +902,14 @@ class TestScannedPiece:
         body = response.json()
         assert body["scan_id"] == str(scan.id)
         assert body["category"] == "full_body"
-        assert [g["type"] for g in body["garments"]] == ["jeans", "t-shirt"]
+        assert [g["type"] for g in body["garments"]] == ["jeans", "top"]
         assert body["garments"][1]["item_id"] is None
         assert body["garments"][1]["image_url"].startswith("/api/v1/try-on/files/")
         assert [g["type"] for g in body["skipped"]] == ["sneakers"]
 
         await svc.run(started[0], session_maker)
         labels = [g.label for g in fake_generate[0]["garments"]]
-        assert labels == ["jeans", "black t shirt (Carhartt long-sleeve)"]
+        assert labels == ["jeans", "black top (Carhartt long-sleeve)"]
 
         listed = await client.get(
             "/api/v1/try-on", headers=auth_headers, params={"scan_id": str(scan.id)}

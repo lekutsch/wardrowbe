@@ -240,7 +240,7 @@ class TestItemPairScores:
     async def test_wore_instead_scores_the_replacement_pairs_once(
         self, client, db_session, test_user, auth_headers, endpoint, body
     ):
-        item_ids = await _ready_items(db_session, test_user.id, ("t-shirt", "jeans", "sneakers"))
+        item_ids = await _ready_items(db_session, test_user.id, ("top", "jeans", "sneakers"))
         items_field = "items" if endpoint == "wore-instead" else "wore_instead_items"
         original = Outfit(
             user_id=test_user.id,
@@ -269,7 +269,7 @@ class TestItemPairScores:
         self, client, db_session, test_user, auth_headers
     ):
         shirt, jeans, chinos = await _ready_items(
-            db_session, test_user.id, ("t-shirt", "jeans", "chinos")
+            db_session, test_user.id, ("top", "jeans", "chinos")
         )
         created = await client.post(
             "/api/v1/outfits/studio",

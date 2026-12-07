@@ -1,8 +1,7 @@
 {
   "roles": ["full_body", "base_top", "mid_layer", "suit", "outer_layer", "bottom", "legwear", "footwear", "socks", "neckwear", "accessory"],
   "types": [
-    {"value": "shirt", "role": "base_top", "wash_interval": 2, "subtypes": ["henley", "button-down", "oxford", "flannel", "hawaiian", "camp-collar"]},
-    {"value": "t-shirt", "role": "base_top", "wash_interval": 1},
+    {"value": "shirt", "role": "base_top", "wash_interval": 2, "subtypes": ["t-shirt", "henley", "button-down", "oxford", "flannel", "hawaiian", "camp-collar"]},
     {"value": "top", "role": "base_top", "wash_interval": 2},
     {"value": "pants", "role": "bottom", "wash_interval": 4, "subtypes": ["chinos", "joggers", "cargo", "trousers", "sweatpants"]},
     {"value": "jeans", "role": "bottom", "wash_interval": 6},
@@ -95,6 +94,12 @@
     {"value": "gold", "hex": "#B08D3C"},
     {"value": "silver", "hex": "#BFC1C2"}
   ],
+  "type_aliases": {
+    "t-shirt": "shirt",
+    "tshirt": "shirt",
+    "tee": "shirt",
+    "tee-shirt": "shirt"
+  },
   "color_aliases": {
     "grey": "gray",
     "light grey": "gray",

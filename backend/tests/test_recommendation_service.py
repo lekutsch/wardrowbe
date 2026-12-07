@@ -891,7 +891,7 @@ class TestHotDayLegwear:
     )
     def test_drops_only_unrequested_tights_on_a_hot_day(self, drop_legwear, mandatory, tights_kept):
         ids, kept = self._resolve(
-            ("t-shirt", "skirt", "tights", "sneakers"), [1, 2, 3, 4], drop_legwear, mandatory
+            ("top", "skirt", "tights", "sneakers"), [1, 2, 3, 4], drop_legwear, mandatory
         )
         assert (ids[2] in kept) is tights_kept
         assert {ids[0], ids[1], ids[3]} <= kept
@@ -915,7 +915,7 @@ class TestHotDayLegwear:
         include=(),
         extras=(),
         single_outfit=False,
-        kinds=("tights", "skirt", "t-shirt", "sneakers"),
+        kinds=("tights", "skirt", "top", "sneakers"),
         ai_error=None,
     ):
         # Extras come first among the candidates and are numbered last, so that neither

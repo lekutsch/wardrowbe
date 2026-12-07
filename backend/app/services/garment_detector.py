@@ -10,7 +10,7 @@ import logging
 import re
 from dataclasses import dataclass, field
 
-from app.utils.garment_vocabulary import TYPES, normalize_color
+from app.utils.garment_vocabulary import normalize_color, normalize_type
 
 logger = logging.getLogger(__name__)
 
@@ -25,7 +25,6 @@ FRACTION_LIMIT = 2.0
 PERCENT_LIMIT = 150.0
 BOX_2D_SCALE = 1000.0
 
-_VALID_TYPES = frozenset(TYPES)
 _JSON_OPENER = re.compile(r"[\[{]")
 
 DETECTION_EXAMPLE = {
@@ -163,11 +162,7 @@ def parse_detection(response_text: str) -> list[DetectedGarment]:
         if edges is None:
             continue
         raw_type = entry.get("type")
-        garment_type = (
-            raw_type.lower().strip()
-            if isinstance(raw_type, str) and raw_type.lower().strip() in _VALID_TYPES
-            else "unknown"
-        )
+        garment_type = normalize_type(raw_type) or "unknown"
         raw_colors = entry.get("colors")
         colors = (
             list(

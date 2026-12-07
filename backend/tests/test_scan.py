@@ -45,13 +45,13 @@ PLAN = [("casual", 5)]
 
 class TestCompare:
     def test_add_more_clothes_first(self):
-        result = svc.compare(SCAN_JEANS, [_piece("t-shirt")], PLAN, [])
+        result = svc.compare(SCAN_JEANS, [_piece("top")], PLAN, [])
         assert result["verdict"] == "add_more"
 
     def test_same_piece_means_you_may_already_own_it(self):
         items = [
             _piece("jeans", pattern="solid", material="denim"),
-            _piece("t-shirt", "white"),
+            _piece("top", "white"),
             _piece("sneakers", "white"),
         ]
         scan = {**SCAN_JEANS, "pattern": "solid", "material": "denim"}
@@ -62,7 +62,7 @@ class TestCompare:
 
     def test_good_fit_makes_outfits_and_fills_a_gap(self):
         items = [
-            _piece("t-shirt", "white"),
+            _piece("top", "white"),
             _piece("shirt", "black"),
             _piece("sweater", "grey"),
             _piece("sneakers", "white"),
@@ -78,7 +78,7 @@ class TestCompare:
         assert all(r["tone"] == "pro" for r in result["reasons"])
 
     def test_only_two_outfits_is_not_a_good_fit(self):
-        items = [_piece("t-shirt", "white"), _piece("shirt", "black"), _piece("sneakers", "white")]
+        items = [_piece("top", "white"), _piece("shirt", "black"), _piece("sneakers", "white")]
         result = svc.compare(SCAN_JEANS, items, PLAN, [])
         assert result["outfit_count"] == 2
         assert result["verdict"] == "second_look"
@@ -86,7 +86,7 @@ class TestCompare:
 
     def test_new_but_nothing_it_adds_is_not_a_good_fit(self):
         jeans = [_piece("jeans", "black", pattern="solid"), _piece("jeans", "grey")]
-        items = [*jeans, *(_piece(t, "white") for t in ("t-shirt", "shirt", "sweater"))]
+        items = [*jeans, *(_piece(t, "white") for t in ("top", "shirt", "sweater"))]
         items.append(_piece("sneakers", "white"))
         scan = {**SCAN_JEANS, "primary_color": "green", "colors": ["green"], "pattern": "striped"}
         result = svc.compare(scan, items, PLAN, [])
@@ -103,7 +103,7 @@ class TestCompare:
 
     def test_no_shoes_in_the_wardrobe_yet(self):
         # Clothes get photographed long before shoes: count outfits without them, and say so.
-        tee = {"type": "t-shirt", "primary_color": "black", "colors": ["black"]}
+        tee = {"type": "top", "primary_color": "black", "colors": ["black"]}
         items = [_piece("jeans", "blue"), _piece("pants", "black"), _piece("shirt", "white")]
         result = svc.compare(tee, items, PLAN, [])
         assert result["outfit_count"] == 2
@@ -125,7 +125,7 @@ class TestCompare:
         assert not any(g["kind"] == "type" for g in result["gaps"])
 
     def test_skip_a_colour_you_avoid(self):
-        items = [_piece(t, "white") for t in ("t-shirt", "shirt", "sweater", "sneakers")]
+        items = [_piece(t, "white") for t in ("top", "shirt", "sweater", "sneakers")]
         scan = {**SCAN_JEANS, "primary_color": "orange", "colors": ["orange"]}
         result = svc.compare(scan, items, PLAN, ["orange"], ["Orange"])
         assert result["verdict"] == "skip"
@@ -133,7 +133,7 @@ class TestCompare:
         assert not any(r["kind"] == "favorite_color" for r in result["reasons"])
 
     def test_style_sliders_count(self):
-        items = [_piece(t, "white") for t in ("t-shirt", "shirt", "sweater", "sneakers")]
+        items = [_piece(t, "white") for t in ("top", "shirt", "sweater", "sneakers")]
         sporty = {**SCAN_JEANS, "style": ["sporty"]}
         result = svc.compare(sporty, items, PLAN, [], [], {"sporty": 10, "casual": 50})
         assert result["verdict"] == "skip"
@@ -143,7 +143,7 @@ class TestCompare:
         assert liked["verdict"] == "good_fit"
 
     def test_skip_when_it_fits_none_of_your_occasions(self):
-        items = [_piece(t, "white") for t in ("t-shirt", "shirt", "sweater", "sneakers")]
+        items = [_piece(t, "white") for t in ("top", "shirt", "sweater", "sneakers")]
         gown = {"type": "dress", "primary_color": "black", "formality": "very-formal"}
         result = svc.compare(gown, items, PLAN, [])
         assert result["verdict"] == "skip"
@@ -152,7 +152,7 @@ class TestCompare:
     def test_similar_piece_owned_means_think_again(self):
         items = [
             _piece("pants", "blue"),
-            *(_piece(t, "white") for t in ("t-shirt", "shirt", "sweater", "sneakers")),
+            *(_piece(t, "white") for t in ("top", "shirt", "sweater", "sneakers")),
         ]
         result = svc.compare(SCAN_JEANS, items, PLAN, ["blue"])
         assert result["matches"] and result["matches"][0]["label"] == "similar"
@@ -160,24 +160,24 @@ class TestCompare:
 
     def test_dress_code_matters(self):
         formal = {**SCAN_JEANS, "formality": "formal"}
-        items = [_piece("t-shirt", "white"), _piece("shirt", "black"), _piece("sneakers")]
+        items = [_piece("top", "white"), _piece("shirt", "black"), _piece("sneakers")]
         assert svc.compare(formal, items, PLAN, [])["outfit_count"] == 0
 
     def test_layer_goes_over_existing_outfits(self):
         jacket = {"type": "jacket", "primary_color": "green", "colors": ["green"]}
-        items = [_piece("t-shirt"), _piece("jeans", "black"), _piece("sneakers", "white")]
+        items = [_piece("top"), _piece("jeans", "black"), _piece("sneakers", "white")]
         result = svc.compare(jacket, items, PLAN, [])
         assert result["outfit_count"] == 1
         assert len(result["outfits"][0]["items"]) == 3
 
     def test_favourite_colour_gap(self):
-        items = [_piece("t-shirt", "white"), _piece("shirt", "white"), _piece("sneakers")]
+        items = [_piece("top", "white"), _piece("shirt", "white"), _piece("sneakers")]
         scan = {**SCAN_JEANS, "primary_color": "red", "colors": ["red"]}
         result = svc.compare(scan, items, PLAN, ["red"])
         assert {"kind": "color", "color": "red", "owned": 0} in result["gaps"]
 
     def test_similarity_needs_the_same_role(self):
-        assert svc.similarity(SCAN_JEANS, _piece("t-shirt")) == 0
+        assert svc.similarity(SCAN_JEANS, _piece("top")) == 0
         assert svc.similarity(SCAN_JEANS, _piece("pants")) > 0
         assert svc.match_label(0.9) == "same"
         assert svc.match_label(0.72) == "very_close"
@@ -297,7 +297,7 @@ class TestApi:
     async def test_scan_a_photo_then_buy_it(
         self, client: AsyncClient, db_session, test_user, auth_headers, vision, inline
     ):
-        for type_ in ("t-shirt", "shirt", "sweater", "sneakers"):
+        for type_ in ("top", "shirt", "sweater", "sneakers"):
             await _ready(db_session, test_user, type_)
         response = await client.post(
             "/api/v1/scans",

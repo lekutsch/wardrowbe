@@ -284,7 +284,7 @@ describe('editing an item with the tag editor', () => {
   })
 
   it('drops a subtype that belongs to the old type when the type changes', async () => {
-    renderDialog({ type: 't-shirt', subtype: 'button-down' })
+    renderDialog({ type: 'top', subtype: 'button-down' })
     startEditing()
     const typeSelect = screen.getAllByRole('combobox')[0]
     fireEvent.keyDown(typeSelect, { key: 'Enter' })
@@ -297,7 +297,7 @@ describe('editing an item with the tag editor', () => {
   })
 
   it('keeps a subtype that fits the new type', async () => {
-    renderDialog({ type: 't-shirt', subtype: 'button-down' })
+    renderDialog({ type: 'top', subtype: 'button-down' })
     startEditing()
     fireEvent.keyDown(screen.getAllByRole('combobox')[0], { key: 'Enter' })
     fireEvent.click(screen.getByRole('option', { name: 'Shirt' }))

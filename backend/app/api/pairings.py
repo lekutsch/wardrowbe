@@ -25,6 +25,7 @@ from app.services.plan_service import PlanService
 from app.services.studio_service import ItemOwnershipError
 from app.utils.auth import get_current_user
 from app.utils.errors import CodedHTTPException, http_error
+from app.utils.garment_vocabulary import canonical_type
 from app.utils.rate_limit import rate_limit_by_user
 from app.utils.signed_urls import sign_image_url, sign_optional
 
@@ -272,7 +273,7 @@ async def list_pairings(
         user_id=current_user.id,
         page=pagination.page,
         page_size=pagination.page_size,
-        source_type=source_type,
+        source_type=canonical_type(source_type) if source_type else None,
     )
 
     return PairingListResponse(

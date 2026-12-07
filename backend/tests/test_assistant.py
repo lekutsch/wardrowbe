@@ -119,7 +119,7 @@ async def _outfit(db, user, items, **extra) -> Outfit:
 @pytest.fixture
 async def wardrobe(db_session, test_user):
     jeans = await _item(db_session, test_user, "jeans", "blue", name="Lieblingsjeans")
-    tee = await _item(db_session, test_user, "t-shirt", "white")
+    tee = await _item(db_session, test_user, "top", "white")
     jacket = await _item(db_session, test_user, "jacket", "black")
     shoes = await _item(db_session, test_user, "sneakers", "white")
     look = await _outfit(db_session, test_user, [jeans, tee, jacket, shoes], name="Stadtbummel")

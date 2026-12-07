@@ -21,7 +21,7 @@ URL = "/api/v1/outfits"
 @pytest_asyncio.fixture
 async def items(db_session: AsyncSession, test_user: User) -> list[ClothingItem]:
     result = []
-    for item_type in ["t-shirt", "jeans", "sneakers", "jacket"]:
+    for item_type in ["top", "jeans", "sneakers", "jacket"]:
         item = ClothingItem(
             id=uuid4(),
             user_id=test_user.id,
@@ -493,7 +493,7 @@ async def test_family_feed_groups_by_day_and_never_shows_the_lookbook(
     db_session.add(member)
     await db_session.flush()
     clothes = []
-    for item_type in ["t-shirt", "jeans"]:
+    for item_type in ["top", "jeans"]:
         clothes.append(
             ClothingItem(
                 id=uuid4(),

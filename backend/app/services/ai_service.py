@@ -25,6 +25,7 @@ from app.utils.garment_vocabulary import (
     STYLES,
     TYPES,
     normalize_color,
+    normalize_type,
     render_tagging_prompt,
 )
 from app.utils.locale import language_name
@@ -427,7 +428,8 @@ class AIService:
         tags.raw_response = response_text
 
         raw_type = data.get("type")
-        item_type = validate_value(raw_type, VALID_TYPES)
+        # A retired or colloquial name ("t-shirt", "tee") is read as the type it now is.
+        item_type = normalize_type(raw_type)
         if item_type:
             tags.type = item_type
         else:

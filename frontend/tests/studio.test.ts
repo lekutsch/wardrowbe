@@ -21,10 +21,10 @@ describe('canonicalItemOrder', () => {
     const items = [
       makeItem('1', 'sneakers'),
       makeItem('2', 'jeans'),
-      makeItem('3', 't-shirt'),
+      makeItem('3', 'shirt'),
     ];
     const sorted = canonicalItemOrder(items);
-    expect(sorted.map((i) => i.type)).toEqual(['t-shirt', 'jeans', 'sneakers']);
+    expect(sorted.map((i) => i.type)).toEqual(['shirt', 'jeans', 'sneakers']);
   });
 
   it('puts full_body before base_top', () => {
@@ -51,7 +51,7 @@ describe('canonicalItemOrder', () => {
   });
 
   it('ITEM_ROLE covers core wardrobe types', () => {
-    const coreTypes = ['shirt', 't-shirt', 'pants', 'jeans', 'dress', 'shoes', 'sneakers', 'jacket'];
+    const coreTypes = ['shirt', 'pants', 'jeans', 'dress', 'shoes', 'sneakers', 'jacket'];
     for (const t of coreTypes) {
       expect(ITEM_ROLE[t]).toBeDefined();
     }
@@ -175,7 +175,7 @@ describe('mergeAiAssist', () => {
 
   it('skips AI items that conflict with existing roles', () => {
     const canvas = [makeItem('1', 'shirt')];
-    const aiItems = [makeItem('2', 't-shirt'), makeItem('3', 'jeans')];
+    const aiItems = [makeItem('2', 'top'), makeItem('3', 'jeans')];
     const { merged, skipped } = mergeAiAssist(canvas, aiItems);
     expect(merged).toHaveLength(2);
     expect(skipped).toHaveLength(1);

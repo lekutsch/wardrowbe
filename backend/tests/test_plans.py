@@ -60,7 +60,7 @@ async def _look(
     name: str | None = "Office",
 ) -> tuple[Outfit, list[ClothingItem]]:
     """A lookbook look (no day) or, with a day, a suggestion for that day."""
-    items = items or [await _item(db, user, "t-shirt"), await _item(db, user, "jeans")]
+    items = items or [await _item(db, user, "top"), await _item(db, user, "jeans")]
     outfit = Outfit(
         user_id=user.id,
         occasion="casual",

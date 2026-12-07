@@ -378,7 +378,7 @@ class TestTagsMergeOnAnalysis:
     @pytest.mark.asyncio
     @pytest.mark.parametrize(
         ("ai_type", "subtype"),
-        [("t-shirt", None), ("blouse", "crew-neck")],
+        [("top", None), ("blouse", "crew-neck")],
         ids=["other-type", "same-type"],
     )
     async def test_a_subtype_is_only_taken_from_an_analysis_that_saw_the_items_type(

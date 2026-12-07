@@ -269,7 +269,14 @@ def category_for_roles(item_roles) -> TryOnCategory:
 
 
 def garment_label(item: ClothingItem) -> str:
-    parts = [item.primary_color, item.type.replace("-", " ")]
+    # The subtype tells the image model what kind of piece it is ("oxford shirt", and "t shirt"
+    # since T-shirts are shirts); one that already names the type ("t shirt", "sundress") stands
+    # alone rather than being followed by it.
+    kind = item.type.replace("-", " ")
+    subtype = (item.subtype or "").strip().lower().replace("-", " ")
+    if subtype:
+        kind = subtype if kind.split()[-1] in subtype.split()[-1] else f"{subtype} {kind}"
+    parts = [item.primary_color, kind]
     label = " ".join(p for p in parts if p)
     return f"{label} ({item.name})" if item.name else label
 

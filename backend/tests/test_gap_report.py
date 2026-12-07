@@ -22,7 +22,7 @@ class TestRules:
         assert gap.outfit_count(_counts(one_piece=1, shoes=1)) == 1
 
     def test_slots(self):
-        assert gap.slot_for("t-shirt") == "top"
+        assert gap.slot_for("shirt") == "top"
         assert gap.slot_for("hoodie") == "top"  # worn alone
         assert gap.slot_for("cardigan") is None  # a layer
         assert gap.slot_for("jacket") is None
@@ -75,7 +75,7 @@ class TestReport:
         self, client: AsyncClient, db_session: AsyncSession, test_user: User, auth_headers
     ):
         for _ in range(3):
-            await _add(db_session, test_user, "t-shirt")
+            await _add(db_session, test_user, "top")
         await _add(db_session, test_user, "jeans")
         await _add(db_session, test_user, "sneakers")
         await _add(db_session, test_user, "scarf")  # accessories don't count
@@ -103,7 +103,7 @@ class TestReport:
     async def test_covered_occasion_has_no_next_piece(
         self, client: AsyncClient, db_session: AsyncSession, test_user: User, auth_headers
     ):
-        for type_ in ("t-shirt", "t-shirt", "shirt", "jeans", "pants", "sneakers"):
+        for type_ in ("top", "top", "shirt", "jeans", "pants", "sneakers"):
             await _add(db_session, test_user, type_)
         body = (await client.get("/api/v1/gap-report", headers=auth_headers)).json()
         [casual] = body["occasions"]
@@ -165,7 +165,7 @@ class TestReport:
     ):
         await _add(db_session, test_user, "jeans", primary_color="blue", colors=["blue"])
         await _add(db_session, test_user, "jeans", primary_color="blue", colors=["blue"])
-        await _add(db_session, test_user, "t-shirt", primary_color="white", colors=["white", "red"])
+        await _add(db_session, test_user, "shirt", primary_color="white", colors=["white", "red"])
         prefs = await PreferenceService(db_session).get_or_create_preferences(test_user.id)
         prefs.color_favorites = ["blue", "red", "green"]
         await db_session.commit()
@@ -173,7 +173,8 @@ class TestReport:
         body = (await client.get("/api/v1/gap-report", headers=auth_headers)).json()
         missing = {t["type"]: t["count"] for t in body["missing_types"]}
         assert "jeans" not in missing
-        assert missing["t-shirt"] == 1
+        assert missing["shirt"] == 1
+        assert "t-shirt" not in missing  # merged into shirt (2026-12)
         assert missing["sneakers"] == 0
         assert body["favorite_colors"] == [
             {"color": "red", "count": 1},

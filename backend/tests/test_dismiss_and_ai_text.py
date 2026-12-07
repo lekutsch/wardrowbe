@@ -27,7 +27,7 @@ pytestmark = pytest.mark.asyncio
 
 async def _items(db, user, n=3):
     items = []
-    for item_type in ["t-shirt", "jeans", "sneakers", "jacket"][:n]:
+    for item_type in ["top", "jeans", "sneakers", "jacket"][:n]:
         item = ClothingItem(
             id=uuid4(),
             user_id=user.id,

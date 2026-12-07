@@ -23,11 +23,11 @@ def test_cardigan_heavy_wardrobe_asks_for_basics_not_shirts():
 
 
 def test_hoodies_are_worn_alone_so_they_are_not_layers_needing_basics():
-    assert _insights([("hoodie", 6), ("t-shirt", 1), ("jeans", 1)]) == []
+    assert _insights([("hoodie", 6), ("top", 1), ("jeans", 1)]) == []
 
 
 def test_layers_with_enough_basics_are_fine():
-    assert _insights([("cardigan", 4), ("t-shirt", 3), ("sweater", 1), ("jeans", 3)]) == []
+    assert _insights([("cardigan", 4), ("top", 3), ("sweater", 1), ("jeans", 3)]) == []
 
 
 def test_sweaters_and_polos_count_as_tops():

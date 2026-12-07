@@ -141,7 +141,7 @@ describe('AnalysisQueuePanel', () => {
           {
             item_id: 'r1',
             name: 'Grey tee',
-            type: 't-shirt',
+            type: 'shirt',
             duration_seconds: 42,
             completed_at: '2026-09-04T09:59:00.000Z',
           },
@@ -204,7 +204,7 @@ describe('AnalysisQueuePanel', () => {
           {
             item_id: 'r1',
             name: 'Grey tee',
-            type: 't-shirt',
+            type: 'shirt',
             duration_seconds: 12,
             completed_at: '2026-09-04T09:59:00.000Z',
           },
@@ -275,7 +275,7 @@ describe('AnalysisQueuePanel', () => {
           {
             item_id: 'b',
             name: 'Grey tee',
-            type: 't-shirt',
+            type: 'shirt',
             duration_seconds: null,
             completed_at: '2026-09-04T09:59:00.000Z',
           },
@@ -310,7 +310,6 @@ describe('AnalysisQueuePanel', () => {
       '30s',
       '1m 0s',
       'shirt',
-      't-shirt',
       'scarf',
       // The shared dialog primitive hardcodes its own close label; that gap
       // predates this panel and lives in components/ui/dialog.tsx.
