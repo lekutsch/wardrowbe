@@ -156,6 +156,8 @@ class ItemResponse(ItemBase):
     ai_started_at: datetime | None = None
     processing_kind: ProcessingKind | None = None
     tagging_status: TaggingStatus = TaggingStatus.pending
+    # How often the piece was complimented (app/services/compliments.py).
+    complimented_count: int = 0
     tagged_by: str | None = None
     tagged_at: datetime | None = None
     wear_count: int = 0
@@ -248,6 +250,8 @@ class ItemFilterFields(BaseModel):
     status: ItemStatus | None = None
     tagging_status: TaggingStatus | None = None
     favorite: bool | None = None
+    # Only pieces complimented at least once (wardrobe "Complimented" filter).
+    complimented: bool | None = None
     is_archived: bool = False
     search: str | None = None
 

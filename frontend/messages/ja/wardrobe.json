@@ -216,6 +216,7 @@
     "withColors": "{primary}（{others}を含む）"
   },
   "favorites": "お気に入り",
+  "complimented": "褒められた",
   "itemCount": "{count, plural, one {ワードローブに# 件のアイテム} other {ワードローブに# 件のアイテム}}",
   "itemDetail": {
     "actions": {

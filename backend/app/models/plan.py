@@ -91,3 +91,28 @@ class ItemCompliment(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     item: Mapped["ClothingItem"] = relationship("ClothingItem")
+
+
+def _attach_complimented_count() -> None:
+    """ClothingItem.complimented_count: how often the piece was complimented, read with the
+    item itself, so every item response (wardrobe grid, detail, after an edit) carries it.
+
+    The count is loaded as complimented_total; complimented_count never triggers a load (an
+    async session cannot lazy-load) and reads 0 when the row was only partly refreshed."""
+    from sqlalchemy import select
+    from sqlalchemy.orm import column_property
+
+    from app.models.item import ClothingItem
+
+    ClothingItem.complimented_total = column_property(
+        select(func.count(ItemCompliment.id))
+        .where(ItemCompliment.item_id == ClothingItem.id)
+        .correlate_except(ItemCompliment)
+        .scalar_subquery()
+    )
+    ClothingItem.complimented_count = property(
+        lambda self: self.__dict__.get("complimented_total") or 0
+    )
+
+
+_attach_complimented_count()

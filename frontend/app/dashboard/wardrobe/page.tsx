@@ -87,6 +87,7 @@ function ItemCard({
   const typeLabel = useTypeLabel();
   const t = useTranslations('wardrobe');
   const tc = useTranslations('common');
+  const tPlans = useTranslations('plans');
   const clothingColors = useClothingColors();
   const subtypeLabel = useSubtypeLabel();
   const primaryColor = item.primary_color ? normalizeColor(item.primary_color) : null;
@@ -103,14 +104,21 @@ function ItemCard({
     e.stopPropagation();
   };
 
+  // A complimented piece is a "legendary card": a gold foil frame around its photo.
+  const complimented = (item.complimented_count ?? 0) > 0;
+
   return (
     <Card
       className={`group overflow-hidden cursor-pointer transition-all ${
         selected ? 'ring-2 ring-primary shadow-md' : 'hover:shadow-md'
-      }`}
+      } ${complimented ? 'gold-card' : ''}`}
       onClick={onClick}
+      data-testid={complimented ? 'item-card-complimented' : undefined}
     >
-      <div className="relative aspect-square bg-muted">
+      <div className={complimented ? 'gold-foil p-1.5' : undefined}>
+      <div
+        className={`relative aspect-square bg-muted ${complimented ? 'overflow-hidden rounded-sm' : ''}`}
+      >
         {item.thumbnail_url ? (
           <Image
             src={item.thumbnail_url}
@@ -124,9 +132,9 @@ function ItemCard({
             {typeLabel(item.type)}
           </div>
         )}
-        {/* Checkbox in top-left */}
+        {/* Checkbox in top-right (the favourite heart owns the top-left corner) */}
         <div
-          className={`absolute top-2 left-2 z-10 transition-opacity ${
+          className={`absolute top-2 right-2 z-10 transition-opacity ${
             selected ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
           }`}
           onClick={handleCheckboxClick}
@@ -138,8 +146,21 @@ function ItemCard({
           />
         </div>
         {item.favorite && (
-          <div className="absolute top-2 right-2 z-10">
-            <Heart className="h-4 w-4 fill-red-500 text-red-500" />
+          <div className="absolute top-2 left-2 z-10" data-testid="item-favorite-heart">
+            <Heart
+              className="h-5 w-5 fill-red-500 text-red-500 drop-shadow-[0_1px_1px_rgba(0,0,0,0.5)]"
+              aria-label={t('favorites')}
+            />
+          </div>
+        )}
+        {complimented && (
+          <div className="absolute bottom-2 right-2 z-10">
+            <span
+              className="gold-badge rounded-full px-1.5 py-0.5 text-[11px] font-bold leading-none"
+              title={tPlans('reaction.count', { count: item.complimented_count ?? 0 })}
+            >
+              <span aria-hidden="true">❤️‍🔥</span> {item.complimented_count}
+            </span>
           </div>
         )}
         {neverSuggested && (
@@ -249,6 +270,7 @@ function ItemCard({
           </div>
         )}
       </div>
+      </div>
       <CardContent className="p-3">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0 flex-1">
@@ -355,6 +377,9 @@ export default function WardrobePage() {
   const [favoriteFilter, setFavoriteFilter] = useState<boolean | undefined>(() =>
     searchParams.get('favorite') === 'true' ? true : undefined
   );
+  const [complimentedFilter, setComplimentedFilter] = useState<boolean | undefined>(() =>
+    searchParams.get('complimented') === 'true' ? true : undefined
+  );
   const [showFilters, setShowFilters] = useState(false);
   const [dismissedErrors, setDismissedErrors] = useState<Set<string>>(() => {
     if (typeof window === 'undefined') return new Set();
@@ -395,6 +420,7 @@ export default function WardrobePage() {
     // Wash tracking is gone; an old link's filter is dropped.
     params.delete('needsWash');
     if (favoriteFilter) params.set('favorite', 'true'); else params.delete('favorite');
+    if (complimentedFilter) params.set('complimented', 'true'); else params.delete('complimented');
     // Left over from the old page buttons; infinite scroll has no page to keep.
     params.delete('page');
     params.delete('pageSize');
@@ -403,7 +429,7 @@ export default function WardrobePage() {
     if (next !== searchParams.toString()) {
       router.replace(next ? `/dashboard/wardrobe?${next}` : '/dashboard/wardrobe', { scroll: false });
     }
-  }, [search, typeFilter, sortIndex, favoriteFilter, searchParams, router]);
+  }, [search, typeFilter, sortIndex, favoriteFilter, complimentedFilter, searchParams, router]);
 
   const sortOption = SORT_OPTIONS[sortIndex];
 
@@ -411,6 +437,7 @@ export default function WardrobePage() {
     search: search || undefined,
     type: typeFilter !== 'all' ? typeFilter : undefined,
     favorite: favoriteFilter,
+    complimented: complimentedFilter,
     is_archived: false,
   };
   const filters = { ...listFilters, sort_by: sortOption.value, sort_order: sortOption.order };
@@ -424,6 +451,7 @@ export default function WardrobePage() {
 
   const activeFilterCount = [
     favoriteFilter !== undefined,
+    complimentedFilter !== undefined,
     typeFilter !== 'all',
   ].filter(Boolean).length;
 
@@ -473,7 +501,7 @@ export default function WardrobePage() {
   // Clear selection when filters change (loading more items keeps it)
   useEffect(() => {
     setSelection({ mode: 'none', selectedIds: new Set(), excludedIds: new Set() });
-  }, [search, typeFilter, favoriteFilter, sortIndex]);
+  }, [search, typeFilter, favoriteFilter, complimentedFilter, sortIndex]);
 
   const loadMore = useCallback(() => {
     if (hasMore && !isFetching) {
@@ -874,6 +902,20 @@ export default function WardrobePage() {
               {t('favorites')}
             </Button>
 
+            <Button
+              variant={complimentedFilter === true ? 'default' : 'outline'}
+              size="sm"
+              className="h-8 text-xs gap-1.5"
+              aria-pressed={complimentedFilter === true}
+              data-testid="filter-complimented"
+              onClick={() => {
+                setComplimentedFilter(complimentedFilter === true ? undefined : true);
+              }}
+            >
+              <span aria-hidden="true">❤️‍🔥</span>
+              {t('complimented')}
+            </Button>
+
             {activeFilterCount > 0 && (
               <Button
                 variant="ghost"
@@ -882,6 +924,7 @@ export default function WardrobePage() {
                 onClick={() => {
                   setTypeFilter('all');
                   setFavoriteFilter(undefined);
+                  setComplimentedFilter(undefined);
                   }}
               >
                 <X className="h-3 w-3" />
@@ -912,7 +955,10 @@ export default function WardrobePage() {
           ))}
         </div>
       ) : items.length === 0 ? (
-        search || typeFilter !== 'all' || favoriteFilter !== undefined ? (
+        search ||
+        typeFilter !== 'all' ||
+        favoriteFilter !== undefined ||
+        complimentedFilter !== undefined ? (
           <div className="text-center py-8">
             <p className="text-muted-foreground">
               {t('errors.noItemsFound')}
@@ -924,6 +970,7 @@ export default function WardrobePage() {
                 setSearch('');
                 setTypeFilter('all');
                 setFavoriteFilter(undefined);
+                setComplimentedFilter(undefined);
               }}
             >
               {t('errors.clearFilters')}

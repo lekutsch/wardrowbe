@@ -15,6 +15,7 @@ from app.models.item import (
     ProcessingKind,
     TaggingStatus,
 )
+from app.models.plan import ItemCompliment
 from app.schemas.item import (
     USER_TAG_KEYS,
     ItemCreate,
@@ -150,6 +151,11 @@ class ItemService:
             clauses.append(ClothingItem.tagging_status == filters.tagging_status)
         if filters.favorite is not None:
             clauses.append(ClothingItem.favorite == filters.favorite)
+        if filters.complimented is not None:
+            complimented = ClothingItem.id.in_(
+                select(ItemCompliment.item_id).where(ItemCompliment.user_id == user_id)
+            )
+            clauses.append(complimented if filters.complimented else ~complimented)
         if filters.colors:
             clauses.append(ClothingItem.colors.overlap(filters.colors))
         if filters.search:
