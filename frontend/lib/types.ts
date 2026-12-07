@@ -32,6 +32,8 @@ export interface Item {
   purchase_date?: string;
   purchase_price?: number;
   favorite: boolean;
+  /** How often the piece was complimented (dashboard, today's outfit). */
+  complimented_count?: number;
   image_path: string;
   thumbnail_path?: string;
   medium_path?: string;
@@ -131,6 +133,8 @@ export interface ItemFilter {
   colors?: string[];
   status?: string;
   favorite?: boolean;
+  /** Only pieces complimented at least once. */
+  complimented?: boolean;
   is_archived?: boolean;
   search?: string;
   sort_by?: string;

@@ -216,6 +216,7 @@
     "withColors": "{primary} ({others} 포함)"
   },
   "favorites": "즐겨찾기",
+  "complimented": "칭찬받음",
   "itemCount": "{count, plural, other {옷장에 아이템 #개}}",
   "itemDetail": {
     "actions": {

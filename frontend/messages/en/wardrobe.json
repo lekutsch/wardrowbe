@@ -216,6 +216,7 @@
     "withColors": "{primary} (with {others})"
   },
   "favorites": "Favorites",
+  "complimented": "Complimented",
   "itemCount": "{count, plural, one {# item in your wardrobe} other {# items in your wardrobe}}",
   "itemDetail": {
     "actions": {

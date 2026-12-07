@@ -216,6 +216,7 @@
     "withColors": "{primary}（含{others}）"
   },
   "favorites": "收藏",
+  "complimented": "被稱讚過",
   "itemCount": "{count, plural, one {衣櫥中有 # 件單品} other {衣櫥中有 # 件單品}}",
   "itemDetail": {
     "actions": {

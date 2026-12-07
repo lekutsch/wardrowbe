@@ -272,3 +272,30 @@ class TestCompliments:
         assert await _complimented(client, auth_headers, items[0].id) == 1
         clock(TODAY + timedelta(days=1))
         assert await _complimented(client, auth_headers, items[0].id) == 1
+
+
+class TestWardrobeComplimented:
+    async def test_items_carry_their_count_and_can_be_filtered(
+        self, client, db_session, test_user, auth_headers, clock
+    ):
+        look, items = await _look(db_session, test_user)
+        await _plan(client, auth_headers, look.id, TODAY)
+        await _compliment(client, auth_headers, TODAY, items[0].id)
+        await _compliment(client, auth_headers, TODAY, items[0].id)
+
+        r = await client.get(f"{API}/items", headers=auth_headers, params={"complimented": True})
+        assert r.status_code == 200, r.text
+        listed = r.json()["items"]
+        assert [i["id"] for i in listed] == [str(items[0].id)]
+        assert listed[0]["complimented_count"] == 2
+
+        r = await client.get(f"{API}/items", headers=auth_headers)
+        counts = {i["id"]: i["complimented_count"] for i in r.json()["items"]}
+        assert counts[str(items[1].id)] == 0
+
+        # An edit (e.g. favourite) answers with the count too, so the card keeps its look.
+        r = await client.patch(
+            f"{API}/items/{items[0].id}", headers=auth_headers, json={"favorite": True}
+        )
+        assert r.status_code == 200, r.text
+        assert r.json()["complimented_count"] == 2
