@@ -33,7 +33,7 @@ from app.schemas.outfit import (
 from app.services.ai_service import AIDisabledError
 from app.services.external_outfit_service import ExternalOutfitService
 from app.services.item_service import ItemService
-from app.services.learning_service import LearningService
+from app.services.learning_service import LearningService, dismissal_from, record_reaction
 from app.services.outfit_groups import (
     SCOPE_DAY,
     LastTagError,
@@ -960,7 +960,11 @@ async def accept_outfit(
     outfit_id: UUID,
     db: DbSession,
     current_user: Annotated[User, Depends(get_current_user)],
+    plan: bool = True,
 ) -> OutfitResponse:
+    """A like ("Love it"). With plan (the default), a suggestion for a day still to come is
+    also planned for that day; "Love it" on the suggestion page sends plan=false and lets the
+    person pick the day next."""
     query = (
         select(Outfit)
         .where(and_(Outfit.id == outfit_id, Outfit.user_id == current_user.id))
@@ -979,14 +983,18 @@ async def accept_outfit(
 
     # Accepting a suggestion for a day that is still to come plans it for that day, with the
     # same rules as choosing it in the day picker (one outfit per day).
-    if outfit.scheduled_for is not None and outfit.scheduled_for >= get_user_today(current_user):
+    if (
+        plan
+        and outfit.scheduled_for is not None
+        and outfit.scheduled_for >= get_user_today(current_user)
+    ):
         try:
             await PlanService(db).plan(current_user, outfit.id, outfit.scheduled_for)
         except PLAN_ERRORS as e:
             raise plan_error(e) from None
-    outfit.status = OutfitStatus.accepted
-    outfit.responded_at = datetime.utcnow()
+    record_reaction(outfit, True)
     await db.commit()
+    await _run_learning_safely(db, outfit.id, current_user.id)
     await db.refresh(outfit)
 
     return outfit_to_response(
@@ -1016,11 +1024,11 @@ async def reject_outfit(
     if not outfit:
         raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "OUTFIT_NOT_FOUND", "Outfit not found")
 
-    outfit.status = OutfitStatus.rejected
-    outfit.responded_at = datetime.utcnow()
-    # A look turned down is not planned any more.
+    # Thumbs down: a dislike the learning counts. A look turned down is not planned any more.
+    record_reaction(outfit, False)
     await PlanService(db).drop_plans_of(current_user.id, outfit.id)
     await db.commit()
+    await _run_learning_safely(db, outfit.id, current_user.id)
     await db.refresh(outfit)
 
     await clear_suggestions(current_user.id, outfit.occasion)
@@ -1035,9 +1043,22 @@ async def skip_outfit(
     outfit_id: UUID,
     db: DbSession,
     current_user: Annotated[User, Depends(get_current_user)],
+    dislike: bool = False,
 ) -> OutfitResponse:
+    """Let a suggestion go. dislike=true is "Try another": a dislike the learning keeps as a
+    SuggestionDismissal, apart from the suggestion. Without it (starting a new request) the
+    suggestion is only let go and teaches nothing."""
     service = OutfitService(db)
     outfit = await service.set_status(outfit_id, current_user.id, OutfitStatus.skipped)
+    if dislike and outfit.source in (OutfitSource.on_demand, OutfitSource.scheduled):
+        dismissal = dismissal_from(outfit)
+        if dismissal is not None:
+            db.add(dismissal)
+            await db.commit()
+            try:
+                await LearningService(db).learn_from_dismissal(dismissal)
+            except Exception:
+                logger.exception("learning from a dismissed suggestion failed")
     await clear_suggestions(current_user.id, outfit.occasion)
     return outfit_to_response(
         outfit, await fetch_wore_instead_items_map(db, [outfit], user_id=current_user.id)

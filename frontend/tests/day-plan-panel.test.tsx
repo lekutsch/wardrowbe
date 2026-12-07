@@ -35,7 +35,7 @@ beforeEach(() => {
   vi.mocked(api.get).mockImplementation(async (path: string) => {
     if (path.startsWith('/plans/day/')) return days[path.slice('/plans/day/'.length)] ?? day(path.slice(11))
     if (path === '/outfits') return { outfits: [LOOK], total: 1, page: 1, page_size: 100, has_more: false }
-    if (path === '/items') return { items: [{ id: 'i1', type: 'shirt', name: 'Shirt', image_path: 'x' }], total: 1, page: 1, page_size: 40, has_more: false }
+    if (path === '/items') return { items: [{ id: 'i1', type: 'shirt', name: 'Shirt', image_path: 'x' }, { id: 'i2', type: 'pants', name: 'Pants', image_path: 'x' }], total: 2, page: 1, page_size: 40, has_more: false }
     return {}
   })
   vi.mocked(api.post).mockResolvedValue({})
@@ -222,6 +222,24 @@ describe('swapping a worn day replaces it at once, whichever way', () => {
         worn_on: '2026-12-01',
         items: ['i1'],
         replace: true,
+      }),
+    )
+  })
+})
+
+describe('the pieces of a worn day can be changed one by one', () => {
+  it('starts from what the day holds and replaces it with the new pieces', async () => {
+    days['2026-12-01'] = day('2026-12-01', { worn: [{ ...LOOK, id: 'w1' }] })
+    renderPanel('2026-12-01')
+    fireEvent.click(await screen.findByRole('button', { name: /actions.editPieces/ }))
+    fireEvent.click(await screen.findByText('Pants'))
+    fireEvent.click(screen.getByRole('button', { name: 'pieces.save' }))
+    await waitFor(() =>
+      expect(api.post).toHaveBeenCalledWith('/wear-check/log', {
+        worn_on: '2026-12-01',
+        items: ['i1', 'i2'],
+        replace: true,
+        occasion: 'work',
       }),
     )
   })

@@ -6,35 +6,6 @@
   "layout": {
     "loading": "Chargement de votre garde-robe..."
   },
-  "nextScheduled": {
-    "comingUp": "À venir",
-    "dayAtTime": "{day} à {time}",
-    "noSchedules": "Aucune programmation configurée",
-    "occasionOutfit": "Tenue {occasion}",
-    "setUpSchedule": "Configurer un programme",
-    "title": "Prochaine programmation",
-    "today": "Aujourd'hui",
-    "tomorrow": "Demain"
-  },
-  "notifications": {
-    "activeCount": "{active} sur {total} actifs",
-    "addChannel": "Ajouter un canal",
-    "configure": "Configurer",
-    "noChannels": "Aucun canal configuré",
-    "title": "Notifications"
-  },
-  "pendingOutfits": {
-    "acceptFailed": "Échec de l'acceptation de la tenue",
-    "acceptLabel": "Accepter la tenue",
-    "accepted": "Tenue acceptée",
-    "allCaughtUp": "Tout est à jour",
-    "dismissFailed": "Impossible d’ignorer la tenue",
-    "dismissLabel": "Ignorer la tenue",
-    "dismissed": "Tenue ignorée",
-    "lookbook": "Lookbook",
-    "noPending": "Aucune tenue en attente de votre réponse",
-    "title": "Tenues en attente"
-  },
   "quickActions": {
     "addNewItem": "Ajouter un vêtement",
     "description": "Actions courantes pour bien démarrer",

@@ -34,7 +34,8 @@
     "remove": "삭제",
     "suggest": "추천 받기",
     "fromLookbook": "룩북에서 고르기",
-    "ownSelection": "직접 선택"
+    "ownSelection": "직접 선택",
+    "editPieces": "아이템 변경"
   },
   "picker": {
     "title": "코디 고르기",
@@ -68,7 +69,9 @@
   "pieces": {
     "title": "무엇을 입었나요?",
     "body": "{day}에 입은 아이템을 고르세요.",
-    "save": "이 날에 저장"
+    "save": "이 날에 저장",
+    "editTitle": "{day}의 아이템 변경",
+    "editBody": "{day}에 입은 아이템을 추가하거나 제거하세요. 제거한 아이템은 이 착용이 빠지고, 추가한 아이템은 더해집니다."
   },
   "swap": {
     "title": "코디 바꾸기",
@@ -78,5 +81,6 @@
     "title": "{day}을(를) 비울까요?",
     "body": "이 코디는 이 날 입은 것으로 치지 않고, 아이템의 착용일도 하나 줄어듭니다. 룩북의 룩과 추천은 그대로 남아요.",
     "confirm": "비우기"
-  }
+  },
+  "piecesChanged": "아이템이 변경되었습니다"
 }

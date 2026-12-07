@@ -23,7 +23,7 @@ The rules, in one place:
 """
 
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 from uuid import UUID
 
 from sqlalchemy import and_, delete, select
@@ -40,6 +40,7 @@ from app.models.outfit import (
 from app.models.plan import OutfitPlan
 from app.models.user import User
 from app.services.item_service import ItemService
+from app.services.learning_service import record_reaction
 from app.utils.errors import Coded
 from app.utils.timezone import get_user_today
 
@@ -268,12 +269,8 @@ class PlanService:
         return len(worn)
 
     def _accept_suggestion(self, look: Outfit) -> None:
-        # Choosing a suggestion is accepting it, as "Wear this" always was.
-        if look.status in _OPEN_STATUSES:
-            look.status = OutfitStatus.accepted
-            look.responded_at = datetime.utcnow()
-            if look.feedback is not None and look.feedback.accepted is None:
-                look.feedback.accepted = True
+        # Choosing a look for a day is a like, as "Wear this" always was (the learning reads it).
+        record_reaction(look, True, answer_open_only=True)
 
     async def plan(
         self, user: User, outfit_id: UUID, day: date, *, replace: bool = False

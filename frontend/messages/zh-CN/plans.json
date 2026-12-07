@@ -34,7 +34,8 @@
     "remove": "移除",
     "suggest": "获取建议",
     "fromLookbook": "从造型册选择",
-    "ownSelection": "自己挑选"
+    "ownSelection": "自己挑选",
+    "editPieces": "更改单品"
   },
   "picker": {
     "title": "选择穿搭",
@@ -68,7 +69,9 @@
   "pieces": {
     "title": "你穿了什么？",
     "body": "选择你在 {day} 穿的单品。",
-    "save": "保存到这一天"
+    "save": "保存到这一天",
+    "editTitle": "更改{day}的单品",
+    "editBody": "添加或移除{day}穿过的单品。移除的单品减少这次穿着，添加的单品增加一次。"
   },
   "swap": {
     "title": "更换搭配",
@@ -78,5 +81,6 @@
     "title": "清空 {day}？",
     "body": "这套搭配不再算作这一天穿过，单品也会少一次穿着。Lookbook 造型和推荐会保留。",
     "confirm": "清空这一天"
-  }
+  },
+  "piecesChanged": "单品已更改"
 }

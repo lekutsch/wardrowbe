@@ -34,7 +34,8 @@
     "remove": "Remove",
     "suggest": "Get a suggestion",
     "fromLookbook": "Choose from Lookbook",
-    "ownSelection": "Own selection"
+    "ownSelection": "Own selection",
+    "editPieces": "Change pieces"
   },
   "picker": {
     "title": "Choose an outfit",
@@ -68,7 +69,9 @@
   "pieces": {
     "title": "What did you wear?",
     "body": "Pick the pieces you wore on {day}.",
-    "save": "Save for this day"
+    "save": "Save for this day",
+    "editTitle": "Change the pieces of {day}",
+    "editBody": "Add or remove pieces you wore on {day}. A removed piece loses this wear, an added one gains it."
   },
   "swap": {
     "title": "Swap the outfit",
@@ -78,5 +81,6 @@
     "title": "Empty {day}?",
     "body": "The outfit is no longer worn on this day, and its pieces lose this wear. Lookbook looks and suggestions stay.",
     "confirm": "Empty day"
-  }
+  },
+  "piecesChanged": "Pieces changed"
 }

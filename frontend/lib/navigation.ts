@@ -27,13 +27,29 @@ export const FAMILY_ENABLED = false;
 
 const FAMILY_ROUTES = ['/dashboard/family', '/invite'];
 
-export function isFamilyRoute(pathname: string): boolean {
-  return FAMILY_ROUTES.some((route) => pathname === route || pathname.startsWith(route + '/'));
+/**
+ * No scheduled suggestions (Michael, 2026-12-07): people make their outfits themselves. The
+ * notifications page only set up schedules and the channels that delivered their outfits, so it
+ * is switched off with them (the server no longer makes scheduled outfits). Data stays; true
+ * brings the page back.
+ */
+export const SCHEDULED_SUGGESTIONS_ENABLED = false;
+
+const SCHEDULE_ROUTES = ['/dashboard/notifications'];
+
+function isUnder(pathname: string, routes: string[]): boolean {
+  return routes.some((route) => pathname === route || pathname.startsWith(route + '/'));
 }
 
-/** A page the app does not offer right now: AI pages with the AI UI off, family pages. */
+export function isFamilyRoute(pathname: string): boolean {
+  return isUnder(pathname, FAMILY_ROUTES);
+}
+
+/** A page the app does not offer right now: AI pages with the AI UI off, family pages,
+ * the schedules and notifications page. */
 export function isHiddenRoute(pathname: string, aiUiEnabled: boolean | undefined): boolean {
   if (!FAMILY_ENABLED && isFamilyRoute(pathname)) return true;
+  if (!SCHEDULED_SUGGESTIONS_ENABLED && isUnder(pathname, SCHEDULE_ROUTES)) return true;
   return !aiUiEnabled && isAiRoute(pathname);
 }
 

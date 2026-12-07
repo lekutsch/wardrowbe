@@ -576,11 +576,13 @@ function OutfitResultsView({
 
 // suggest-options materialises all three looks up front, so any the user walks away from
 // would otherwise sit in history as pending forever.
-async function discardAlternatives(outfits: Outfit[], keepId?: string) {
+// With dislike ("Try another") the learning counts it as a dislike; starting a new request
+// or keeping another option only lets it go.
+async function discardAlternatives(outfits: Outfit[], keepId?: string, dislike = false) {
   await Promise.allSettled(
     outfits
       .filter((o) => o.id !== keepId)
-      .map((o) => api.post(`/outfits/${o.id}/skip`))
+      .map((o) => api.post(`/outfits/${o.id}/skip${dislike ? '?dislike=true' : ''}`))
   );
 }
 
@@ -681,9 +683,17 @@ function SuggestContent() {
 
   // Choosing a look opens the day picker, set to the day the suggestion was made for. Once it
   // is planned, the other options are let go, as before.
-  const handleAccept = (targetOutfit?: Outfit) => {
+  // "Love it" is a like the learning counts right away; the day is picked next (closing the
+  // day picker keeps the like).
+  const handleAccept = async (targetOutfit?: Outfit) => {
     const outfitToAccept = targetOutfit || outfits[activeOptionIndex];
     if (!outfitToAccept) return;
+    applySessionToken(session);
+    try {
+      await api.post(`/outfits/${outfitToAccept.id}/accept?plan=false`);
+    } catch (err) {
+      console.error('Accept error:', err);
+    }
     setPlanFor(outfitToAccept);
   };
 
@@ -699,7 +709,7 @@ function SuggestContent() {
   };
 
   const handleTryAnother = async () => {
-    await discardAlternatives(outfits);
+    await discardAlternatives(outfits, undefined, true);
     setOutfits([]);
     handleGenerate();
   };

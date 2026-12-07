@@ -34,7 +34,8 @@
     "remove": "Retirer",
     "suggest": "Obtenir une suggestion",
     "fromLookbook": "Choisir dans le Lookbook",
-    "ownSelection": "Sélection perso"
+    "ownSelection": "Sélection perso",
+    "editPieces": "Modifier les pièces"
   },
   "picker": {
     "title": "Choisir une tenue",
@@ -68,7 +69,9 @@
   "pieces": {
     "title": "Qu’as-tu porté ?",
     "body": "Choisis les pièces que tu as portées le {day}.",
-    "save": "Enregistrer pour ce jour"
+    "save": "Enregistrer pour ce jour",
+    "editTitle": "Modifier les pièces du {day}",
+    "editBody": "Ajoute ou retire les pièces portées le {day}. Une pièce retirée perd ce port, une pièce ajoutée le gagne."
   },
   "swap": {
     "title": "Changer de tenue",
@@ -78,5 +81,6 @@
     "title": "Vider {day} ?",
     "body": "La tenue n’est plus portée ce jour-là et ses pièces perdent ce jour porté. Les looks du Lookbook et les suggestions restent.",
     "confirm": "Vider le jour"
-  }
+  },
+  "piecesChanged": "Pièces modifiées"
 }

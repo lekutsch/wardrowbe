@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   FAMILY_ENABLED,
+  SCHEDULED_SUGGESTIONS_ENABLED,
   bottomNavigation,
   isHiddenRoute,
   mainNavigation,
@@ -35,5 +36,13 @@ describe('menus', () => {
     expect(hrefs(bottomNavigation(false))).not.toContain('/dashboard/suggest')
     expect(isHiddenRoute('/dashboard/suggest', false)).toBe(true)
     expect(isHiddenRoute('/dashboard/suggest', true)).toBe(false)
+  })
+
+  it('schedules and notifications are switched off with the scheduled suggestions', () => {
+    expect(SCHEDULED_SUGGESTIONS_ENABLED).toBe(false)
+    for (const list of [mainNavigation(true), secondaryNavigation(true), bottomNavigation(true)]) {
+      expect(hrefs(list)).not.toContain('/dashboard/notifications')
+    }
+    expect(isHiddenRoute('/dashboard/notifications', true)).toBe(true)
   })
 })

@@ -6,35 +6,6 @@
   "layout": {
     "loading": "Dein Kleiderschrank wird geladen..."
   },
-  "nextScheduled": {
-    "comingUp": "Demnächst",
-    "dayAtTime": "{day} um {time}",
-    "noSchedules": "Keine Zeitpläne eingerichtet",
-    "occasionOutfit": "{occasion}-Outfit",
-    "setUpSchedule": "Zeitplan einrichten",
-    "title": "Nächster Zeitplan",
-    "today": "Heute",
-    "tomorrow": "Morgen"
-  },
-  "notifications": {
-    "activeCount": "{active} von {total} aktiv",
-    "addChannel": "Kanal hinzufügen",
-    "configure": "Konfigurieren",
-    "noChannels": "Keine Kanäle konfiguriert",
-    "title": "Benachrichtigungen"
-  },
-  "pendingOutfits": {
-    "acceptFailed": "Outfit konnte nicht angenommen werden",
-    "acceptLabel": "Outfit annehmen",
-    "accepted": "Outfit angenommen",
-    "allCaughtUp": "Alles erledigt",
-    "dismissFailed": "Outfit konnte nicht verworfen werden",
-    "dismissLabel": "Outfit verwerfen",
-    "dismissed": "Outfit verworfen",
-    "lookbook": "Lookbook",
-    "noPending": "Keine Outfits warten auf deine Antwort",
-    "title": "Ausstehende Outfits"
-  },
   "quickActions": {
     "addNewItem": "Neues Stück hinzufügen",
     "description": "Häufige Aktionen für den Einstieg",

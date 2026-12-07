@@ -6,35 +6,6 @@
   "layout": {
     "loading": "正在載入你的衣櫥..."
   },
-  "nextScheduled": {
-    "comingUp": "即將到來",
-    "dayAtTime": "{day} {time}",
-    "noSchedules": "尚未設定排程",
-    "occasionOutfit": "{occasion} 穿搭",
-    "setUpSchedule": "設定排程",
-    "title": "下次排程",
-    "today": "今天",
-    "tomorrow": "明天"
-  },
-  "notifications": {
-    "activeCount": "{total} 個中 {active} 個啟用中",
-    "addChannel": "新增頻道",
-    "configure": "設定",
-    "noChannels": "尚未設定頻道",
-    "title": "通知"
-  },
-  "pendingOutfits": {
-    "acceptFailed": "接受穿搭失敗",
-    "acceptLabel": "接受穿搭",
-    "accepted": "穿搭已接受",
-    "allCaughtUp": "全部看完了",
-    "dismissFailed": "關閉穿搭失敗",
-    "dismissLabel": "關閉穿搭",
-    "dismissed": "穿搭已關閉",
-    "lookbook": "造型冊",
-    "noPending": "沒有待回應的穿搭",
-    "title": "待處理穿搭"
-  },
   "quickActions": {
     "addNewItem": "新增單品",
     "description": "常用功能",

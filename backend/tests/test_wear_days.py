@@ -92,6 +92,24 @@ class TestLifetimeCounter:
         assert await _count(client, auth_headers, jeans.id) == (0, None)
         assert await _count(client, auth_headers, shirt.id) == (1, YESTERDAY.isoformat())
 
+    async def test_changing_the_pieces_of_a_past_day_moves_the_wear(
+        self, client, db_session, test_user, auth_headers, clock
+    ):
+        # Michael 2026-12-07: changing a past day's pieces adjusts the counts afterwards: the
+        # removed piece -1, the added piece +1, the kept piece unchanged.
+        shirt = await _item(db_session, test_user, "shirt")
+        jeans = await _item(db_session, test_user, "jeans")
+        skirt = await _item(db_session, test_user, "skirt")
+        await add_worn_day(db_session, test_user, [shirt, jeans], YESTERDAY)
+        await db_session.commit()
+        assert await _count(client, auth_headers, jeans.id) == (1, YESTERDAY.isoformat())
+
+        r = await _log(client, auth_headers, YESTERDAY, [shirt.id, skirt.id], replace=True)
+        assert r.status_code == 201, r.text
+        assert await _count(client, auth_headers, shirt.id) == (1, YESTERDAY.isoformat())
+        assert await _count(client, auth_headers, jeans.id) == (0, None)
+        assert await _count(client, auth_headers, skirt.id) == (1, YESTERDAY.isoformat())
+
     async def test_a_stored_count_from_before_is_corrected(
         self, client, db_session, test_user, auth_headers, clock
     ):

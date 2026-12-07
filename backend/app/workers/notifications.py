@@ -25,6 +25,11 @@ from app.workers.queues import WORKER_MAX_TRIES
 
 logger = logging.getLogger(__name__)
 
+# Michael 2026-12-07: no scheduled suggestions. People make their outfits themselves (suggest,
+# Lookbook, studio, calendar), so the hourly job that generated outfits for schedules does not
+# run. Schedules and their outfits stay in the database; True brings the job back.
+SCHEDULED_SUGGESTIONS_ENABLED = False
+
 
 async def _retry_notification(
     db: AsyncSession, dispatcher: NotificationDispatcher, notification: Notification

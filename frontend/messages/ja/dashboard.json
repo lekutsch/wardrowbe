@@ -6,35 +6,6 @@
   "layout": {
     "loading": "ワードローブを読み込み中..."
   },
-  "nextScheduled": {
-    "comingUp": "今後の予定",
-    "dayAtTime": "{day} {time}",
-    "noSchedules": "スケジュール未設定",
-    "occasionOutfit": "{occasion}コーデ",
-    "setUpSchedule": "スケジュールを設定",
-    "title": "次のスケジュール",
-    "today": "今日",
-    "tomorrow": "明日"
-  },
-  "notifications": {
-    "activeCount": "{total}件中{active}件が有効",
-    "addChannel": "チャンネル追加",
-    "configure": "設定",
-    "noChannels": "チャンネル未設定",
-    "title": "通知"
-  },
-  "pendingOutfits": {
-    "acceptFailed": "コーディネートの承認に失敗しました",
-    "acceptLabel": "このコーデを採用",
-    "accepted": "コーディネートを承認しました",
-    "allCaughtUp": "すべて確認済み",
-    "dismissFailed": "コーデの見送りに失敗しました",
-    "dismissLabel": "このコーデを見送る",
-    "dismissed": "コーデを見送りました",
-    "lookbook": "ルックブック",
-    "noPending": "待機中のコーディネートはありません",
-    "title": "保留中のコーデ"
-  },
   "quickActions": {
     "addNewItem": "新しいアイテムを追加",
     "description": "よく使う機能",

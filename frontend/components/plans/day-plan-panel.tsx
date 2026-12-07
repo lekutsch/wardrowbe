@@ -392,12 +392,35 @@ function PlanActions({ plan, fill }: { plan: Plan; fill: ReturnType<typeof useDa
   );
 }
 
-function WornActions({ day, fill }: { day: string; fill: ReturnType<typeof useDayFill> }) {
+function WornActions({
+  day,
+  worn,
+  fill,
+}: {
+  day: string;
+  worn: Outfit[];
+  fill: ReturnType<typeof useDayFill>;
+}) {
   const t = useTranslations('plans');
   const describeError = useDescribeError();
   const dayLabel = usePlanDayLabel();
   const unwear = useUnwearDay();
+  const wearPieces = useWearPiecesOnDay();
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
+  // What the day holds, piece by piece. Changing it replaces the day's outfit with the new
+  // pieces: a removed piece loses this wear, an added one gains it (counted once the day is over).
+  const pieces = Array.from(new Set(worn.flatMap((o) => o.items.map((i) => i.id))));
+
+  const savePieces = async (items: string[]) => {
+    try {
+      await wearPieces.mutateAsync({ day, items, replace: true, occasion: worn[0]?.occasion });
+      toast.success(t('piecesChanged'));
+      setEditOpen(false);
+    } catch (err) {
+      toast.error(describeError(err, t('error')));
+    }
+  };
 
   const empty = async () => {
     try {
@@ -411,7 +434,25 @@ function WornActions({ day, fill }: { day: string; fill: ReturnType<typeof useDa
 
   return (
     <div className="flex flex-wrap gap-2">
+      {fill.fillable && (
+        <Button size="sm" variant="outline" onClick={() => setEditOpen(true)}>
+          <Shapes className="mr-1.5 h-4 w-4" aria-hidden="true" />
+          {t('actions.editPieces')}
+        </Button>
+      )}
       {fill.fillable && <SwapButton fill={fill} />}
+      {editOpen && (
+        <PiecesDialog
+          open
+          onOpenChange={setEditOpen}
+          title={t('pieces.editTitle')}
+          description={t('pieces.editBody', { day: dayLabel(day) })}
+          confirmLabel={t('pieces.save')}
+          busy={wearPieces.isPending}
+          initial={pieces}
+          onConfirm={savePieces}
+        />
+      )}
       <Button
         size="sm"
         variant="ghost"
@@ -495,7 +536,7 @@ export function DayPlanPanel({
                 </span>
               </div>
             ))}
-          <WornActions day={day} fill={fill} />
+          <WornActions day={day} worn={worn} fill={fill} />
         </div>
       ) : plan ? (
         <div className="space-y-3">

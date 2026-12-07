@@ -11,6 +11,7 @@ from app.models.item import ClothingItem, ItemStatus
 from app.services.ai_service import AIService
 from app.workers.db import close_db, get_db_session, init_db
 from app.workers.notifications import (
+    SCHEDULED_SUGGESTIONS_ENABLED,
     check_scheduled_notifications,
     process_scheduled_notification,
     retry_failed_notifications,
@@ -139,7 +140,11 @@ class WorkerSettings:
 
     cron_jobs = [
         cron(retry_failed_notifications, minute={0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55}),
-        cron(check_scheduled_notifications, minute=None),
+        *(
+            [cron(check_scheduled_notifications, minute=None)]
+            if SCHEDULED_SUGGESTIONS_ENABLED
+            else []
+        ),
         cron(update_learning_profiles, minute=30, hour=None),
         cron(recover_stale_processing_items, minute={0, 15, 30, 45}),
         cron(wear_past_plans, minute=5),

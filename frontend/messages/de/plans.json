@@ -34,7 +34,8 @@
     "remove": "Entfernen",
     "suggest": "Vorschlag holen",
     "fromLookbook": "Aus Lookbook wählen",
-    "ownSelection": "Eigene Auswahl"
+    "ownSelection": "Eigene Auswahl",
+    "editPieces": "Teile ändern"
   },
   "picker": {
     "title": "Outfit wählen",
@@ -68,7 +69,9 @@
   "pieces": {
     "title": "Was hast du getragen?",
     "body": "Wähle die Teile, die du am {day} getragen hast.",
-    "save": "Für diesen Tag speichern"
+    "save": "Für diesen Tag speichern",
+    "editTitle": "Teile vom {day} ändern",
+    "editBody": "Füge Teile hinzu, die du am {day} getragen hast, oder entferne sie. Ein entferntes Teil verliert diesen Tragetag, ein hinzugefügtes bekommt ihn."
   },
   "swap": {
     "title": "Outfit tauschen",
@@ -78,5 +81,6 @@
     "title": "{day} leeren?",
     "body": "Das Outfit gilt für diesen Tag nicht mehr als getragen, und seine Teile verlieren diesen Tragetag. Lookbook-Looks und Vorschläge bleiben.",
     "confirm": "Tag leeren"
-  }
+  },
+  "piecesChanged": "Teile geändert"
 }

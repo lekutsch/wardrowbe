@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from itertools import combinations
+from types import SimpleNamespace
 from uuid import UUID
 
 from sqlalchemy import and_, delete, func, or_, select, tuple_
@@ -27,6 +28,7 @@ from app.models.learning import (
     ItemPairScore,
     OutfitPerformance,
     StyleInsight,
+    SuggestionDismissal,
     UserLearningProfile,
 )
 from app.models.outfit import Outfit, OutfitItem, OutfitStatus, UserFeedback
@@ -80,6 +82,78 @@ _HAS_PAIR_SIGNAL = or_(
     UserFeedback.worn_at.is_not(None),
     UserFeedback.rating.is_not(None),
 )
+
+
+# Suggestions nobody answered yet.
+_OPEN_STATUSES = (
+    OutfitStatus.pending,
+    OutfitStatus.sent,
+    OutfitStatus.viewed,
+    OutfitStatus.skipped,
+    OutfitStatus.expired,
+)
+
+
+def record_reaction(outfit: Outfit, liked: bool, *, answer_open_only: bool = False) -> None:
+    """The one place a like or a dislike of an outfit is written down for the learning.
+
+    Likes: "Love it", choosing it for a day (plan or wear), saving it to the Lookbook (the copy
+    carries its own like). Dislikes: thumbs down; "Try another" is kept as a SuggestionDismissal
+    because that suggestion is deleted. The outfit's status answers the suggestion and its
+    feedback row carries the like, so both the profile and the item pairs learn from it. The
+    outfit must come with its feedback loaded. With answer_open_only, an outfit that was already
+    answered (e.g. turned down, or worn) keeps its answer.
+    """
+    if answer_open_only and outfit.status not in _OPEN_STATUSES:
+        return
+    outfit.status = OutfitStatus.accepted if liked else OutfitStatus.rejected
+    outfit.responded_at = datetime.utcnow()
+    if outfit.feedback is None:
+        outfit.feedback = UserFeedback(outfit_id=outfit.id, accepted=liked)
+    else:
+        outfit.feedback.accepted = liked
+
+
+def dismissal_from(outfit: Outfit) -> SuggestionDismissal | None:
+    """A "Try another" dislike, kept apart from the suggestion that is deleted."""
+    item_ids = sorted({oi.item_id for oi in outfit.items})
+    if not item_ids:
+        return None
+    return SuggestionDismissal(
+        user_id=outfit.user_id,
+        occasion=outfit.occasion,
+        item_ids=item_ids,
+        weather_data=outfit.weather_data,
+    )
+
+
+_DISLIKE = SimpleNamespace(
+    accepted=False,
+    rating=None,
+    comfort_rating=None,
+    style_rating=None,
+    worn_at=None,
+    worn_with_modifications=False,
+    actually_worn=None,
+    wore_instead_items=None,
+)
+
+
+def _dismissal_as_outfit(
+    row: SuggestionDismissal, items: dict[UUID, ClothingItem]
+) -> SimpleNamespace:
+    """A dismissal read like a turned-down outfit, so every learning step counts it the same."""
+    return SimpleNamespace(
+        status=OutfitStatus.rejected,
+        feedback=_DISLIKE,
+        occasion=row.occasion,
+        weather_data=row.weather_data,
+        items=[
+            SimpleNamespace(item_id=item_id, item=items[item_id])
+            for item_id in row.item_ids
+            if item_id in items
+        ],
+    )
 
 
 # Postgres binds at most 32767 parameters per statement; a pair row binds 12, and a pair key 2.
@@ -339,7 +413,7 @@ class LearningService:
             )
             .options(selectinload(Outfit.feedback), selectinload(Outfit.items))
         )
-        for outfit in result.scalars().all():
+        for outfit in [*result.scalars().all(), *await self._dismissals(user_id, item_ids)]:
             outfit_item_ids = {oi.item_id for oi in outfit.items}
             temp = (outfit.weather_data or {}).get("temperature")
             bucket = self._get_temp_bucket(temp) if temp is not None else None
@@ -406,10 +480,41 @@ class LearningService:
             .where(Outfit.user_id == user_id, _HAS_PAIR_SIGNAL)
             .options(selectinload(Outfit.items))
         )
-        for outfit in result.scalars().all():
+        for outfit in [*result.scalars().all(), *await self._dismissals(user_id)]:
             pairs.update(_item_pairs(oi.item_id for oi in outfit.items))
 
         await self.rebuild_pair_scores(user_id, pairs)
+
+    async def _dismissals(
+        self, user_id: UUID, item_ids: set[UUID] | None = None
+    ) -> list[SimpleNamespace]:
+        """ "Try another" dislikes, read like turned-down outfits (pieces still owned only)."""
+        query = select(SuggestionDismissal).where(SuggestionDismissal.user_id == user_id)
+        if item_ids is not None:
+            query = query.where(SuggestionDismissal.item_ids.overlap(list(item_ids)))
+        rows = list((await self.db.execute(query)).scalars().all())
+        if not rows:
+            return []
+        wanted = {item_id for row in rows for item_id in row.item_ids}
+        items = {
+            item.id: item
+            for item in (
+                await self.db.execute(
+                    select(ClothingItem).where(
+                        ClothingItem.id.in_(wanted), ClothingItem.user_id == user_id
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        }
+        return [_dismissal_as_outfit(row, items) for row in rows]
+
+    async def learn_from_dismissal(self, dismissal: SuggestionDismissal) -> None:
+        """Count a "Try another" at once: its item pairs and the profile."""
+        await self.rebuild_pair_scores(dismissal.user_id, _item_pairs(dismissal.item_ids))
+        await self.db.commit()
+        await self._recompute_profile(dismissal.user_id)
 
     async def process_item_diff(
         self, outfit: Outfit, removed_pairs: set[tuple[UUID, UUID]]
@@ -482,7 +587,7 @@ class LearningService:
                 selectinload(Outfit.items).selectinload(OutfitItem.item),
             )
         )
-        outfits = list(result.scalars().all())
+        outfits = [*result.scalars().all(), *await self._dismissals(user_id)]
 
         if len(outfits) < self.MIN_FEEDBACK_FOR_LEARNING:
             logger.info(f"Not enough feedback for user {user_id} ({len(outfits)} outfits)")

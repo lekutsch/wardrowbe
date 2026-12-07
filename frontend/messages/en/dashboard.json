@@ -6,35 +6,6 @@
   "layout": {
     "loading": "Loading your wardrobe..."
   },
-  "nextScheduled": {
-    "comingUp": "Coming up",
-    "dayAtTime": "{day} at {time}",
-    "noSchedules": "No schedules set up",
-    "occasionOutfit": "{occasion} outfit",
-    "setUpSchedule": "Set Up Schedule",
-    "title": "Next Scheduled",
-    "today": "Today",
-    "tomorrow": "Tomorrow"
-  },
-  "notifications": {
-    "activeCount": "{active} of {total} active",
-    "addChannel": "Add Channel",
-    "configure": "Configure",
-    "noChannels": "No channels configured",
-    "title": "Notifications"
-  },
-  "pendingOutfits": {
-    "acceptFailed": "Failed to accept outfit",
-    "acceptLabel": "Accept outfit",
-    "accepted": "Outfit accepted",
-    "allCaughtUp": "All Caught Up",
-    "dismissFailed": "Failed to dismiss outfit",
-    "dismissLabel": "Dismiss outfit",
-    "dismissed": "Outfit dismissed",
-    "lookbook": "Lookbook",
-    "noPending": "No outfits waiting for your response",
-    "title": "Pending Outfits"
-  },
   "quickActions": {
     "addNewItem": "Add New Item",
     "description": "Common tasks to get you started",

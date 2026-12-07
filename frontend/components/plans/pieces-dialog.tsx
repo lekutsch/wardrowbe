@@ -15,7 +15,7 @@ import {
 import { ItemPicker } from '@/components/shared/item-picker';
 import type { Item } from '@/lib/types';
 
-/** Pick pieces from the wardrobe, then confirm. Used to fill in what was worn on a day. */
+/** Pick pieces from the wardrobe, then confirm. Used to fill in or change what was worn on a day. */
 export function PiecesDialog({
   open,
   onOpenChange,
@@ -24,6 +24,7 @@ export function PiecesDialog({
   confirmLabel,
   busy,
   onConfirm,
+  initial,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -32,9 +33,11 @@ export function PiecesDialog({
   confirmLabel: string;
   busy: boolean;
   onConfirm: (itemIds: string[]) => void;
+  /** Pieces already picked, e.g. what the day holds when its pieces are changed. */
+  initial?: string[];
 }) {
   const t = useTranslations('wearCheck');
-  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [selected, setSelected] = useState<Set<string>>(() => new Set(initial ?? []));
   const toggle = (item: Item) =>
     setSelected((prev) => {
       const next = new Set(prev);

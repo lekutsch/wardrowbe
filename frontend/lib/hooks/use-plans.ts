@@ -127,11 +127,12 @@ export function useWearPiecesOnDay() {
   useSetTokenIfAvailable();
   return useMutation({
     meta: { toastsOwnErrors: true },
-    mutationFn: (input: { day: string; items: string[]; replace?: boolean }) =>
+    mutationFn: (input: { day: string; items: string[]; replace?: boolean; occasion?: string }) =>
       api.post<Outfit>('/wear-check/log', {
         worn_on: input.day,
         items: input.items,
         replace: input.replace,
+        ...(input.occasion ? { occasion: input.occasion } : {}),
       }),
     onSuccess: after,
   });

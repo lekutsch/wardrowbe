@@ -34,7 +34,8 @@
     "remove": "Rimuovi",
     "suggest": "Chiedi un suggerimento",
     "fromLookbook": "Scegli dal Lookbook",
-    "ownSelection": "Scelta personale"
+    "ownSelection": "Scelta personale",
+    "editPieces": "Modifica capi"
   },
   "picker": {
     "title": "Scegli un outfit",
@@ -68,7 +69,9 @@
   "pieces": {
     "title": "Cosa hai indossato?",
     "body": "Scegli i capi che hai indossato il {day}.",
-    "save": "Salva per questo giorno"
+    "save": "Salva per questo giorno",
+    "editTitle": "Modifica i capi di {day}",
+    "editBody": "Aggiungi o togli i capi indossati il {day}. Un capo tolto perde questo utilizzo, uno aggiunto lo guadagna."
   },
   "swap": {
     "title": "Cambia outfit",
@@ -78,5 +81,6 @@
     "title": "Svuotare {day}?",
     "body": "L’outfit non risulta più indossato in questo giorno e i suoi capi perdono questo giorno. I look del Lookbook e i suggerimenti restano.",
     "confirm": "Svuota giorno"
-  }
+  },
+  "piecesChanged": "Capi modificati"
 }
