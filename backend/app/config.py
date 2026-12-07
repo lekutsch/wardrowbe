@@ -172,8 +172,6 @@ class Settings(BaseSettings):
     # Virtual try-on. Image models on AI_BASE_URL's /images endpoint (OpenRouter's image
     # generation API); comma-separated ids are tried in order. Empty turns try-on off.
     ai_tryon_model: str = Field(default="")
-    # Generations per person per rolling 24 hours, so nobody runs up the AI bill by accident.
-    tryon_daily_limit: int = Field(default=20, ge=0)
     tryon_timeout: int = Field(default=180, ge=10)
 
     # Background removal

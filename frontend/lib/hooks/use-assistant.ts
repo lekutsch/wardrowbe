@@ -59,8 +59,6 @@ export interface ChatTurn {
 export interface InspoConfig {
   enabled: boolean;
   has_photo: boolean;
-  daily_limit: number;
-  used_today: number;
 }
 
 const POLL_MS = 2000;

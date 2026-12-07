@@ -26,7 +26,6 @@ from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.config import get_settings
 from app.models.item import ClothingItem, ItemStatus
 from app.models.outfit import Outfit, OutfitItem, UserFeedback
 from app.models.plan import OutfitPlan
@@ -565,8 +564,6 @@ class Job:
 
 
 _jobs: dict[str, Job] = {}
-# When each user made an inspo picture, for the shared try-on daily limit. Memory only.
-_inspo_times: dict[UUID, list[float]] = {}
 
 
 class AssistantBusyError(Coded, RuntimeError):
@@ -580,17 +577,6 @@ def _purge() -> None:
             if job.task and not job.task.done():
                 job.task.cancel()
             _jobs.pop(job_id, None)
-    for user_id, times in list(_inspo_times.items()):
-        kept = [t for t in times if now - t < 24 * 3600]
-        if kept:
-            _inspo_times[user_id] = kept
-        else:
-            _inspo_times.pop(user_id, None)
-
-
-def inspo_used_today(user_id: UUID) -> int:
-    _purge()
-    return len(_inspo_times.get(user_id, []))
 
 
 def start_job(user_id: UUID, kind: str, work) -> Job:
@@ -641,20 +627,12 @@ async def make_inspo(person_path, garments, category) -> dict:
     }
 
 
-def record_inspo(user_id: UUID) -> None:
-    _inspo_times.setdefault(user_id, []).append(time.monotonic())
-
-
 async def profile_photo(db: AsyncSession, user_id: UUID):
     profile = await db.get(TryOnProfile, user_id)
     if profile is None:
         return None
     path = tryon.absolute(profile.photo_path)
     return path if path.exists() else None
-
-
-def daily_limit() -> int:
-    return get_settings().tryon_daily_limit
 
 
 # --------------------------------------------------------------------------- outfit choices

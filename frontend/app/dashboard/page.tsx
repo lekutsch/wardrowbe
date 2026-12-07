@@ -17,27 +17,30 @@ import Link from 'next/link';
 import { useAnalytics } from '@/lib/hooks/use-analytics';
 import { useAnalyticsInsightLines } from '@/lib/hooks/use-insight-text';
 import { useDayWeather } from '@/lib/hooks/use-weather';
-import { DayPlanPanel, ForecastLine } from '@/components/plans/day-plan-panel';
+import { DayPlanPanel, ForecastLine, TodayReactionRow } from '@/components/plans/day-plan-panel';
 import { addDays } from 'date-fns';
 import { formatDateKey, parseDateString } from '@/lib/utils';
 import { useUserToday } from '@/lib/hooks/use-user';
+import { useDashboardDayShift } from '@/lib/hooks/use-dashboard-days';
 import { useAiUiEnabled } from '@/lib/hooks/use-features';
 import { ASK_EXAMPLES } from '@/lib/hooks/use-assistant';
 
-/** "Outfit of the day" and "Outfit for tomorrow": what is planned or worn, with that day's
- * forecast and an umbrella hint when rain is likely. */
-function DayCard({ which }: { which: 'today' | 'tomorrow' }) {
+const DAY_TITLES = ['dashboard.today', 'dashboard.tomorrow', 'dashboard.dayAfter'] as const;
+
+/** One dashboard day: what is planned or worn, with that day's forecast and an umbrella hint
+ * when rain is likely. offset: 0 today, 1 tomorrow, 2 the day after. */
+function DayCard({ offset }: { offset: 0 | 1 | 2 }) {
   const t = useTranslations('plans');
   const today = useUserToday()();
-  const day = which === 'today' ? today : formatDateKey(addDays(parseDateString(today), 1));
+  const day = offset === 0 ? today : formatDateKey(addDays(parseDateString(today), offset));
   const { data: forecastDay, isError } = useDayWeather(day);
 
   return (
-    <Card data-testid={`day-card-${which}`}>
+    <Card data-testid={`day-card-${offset}`}>
       <CardHeader className="pb-2">
         <CardTitle className="text-sm font-medium flex items-center gap-2">
-          {which === 'today' ? <Shirt className="h-4 w-4" /> : <Calendar className="h-4 w-4" />}
-          {t(which === 'today' ? 'dashboard.today' : 'dashboard.tomorrow')}
+          {offset === 0 ? <Shirt className="h-4 w-4" /> : <Calendar className="h-4 w-4" />}
+          {t(DAY_TITLES[offset])}
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-2">
@@ -213,6 +216,7 @@ function AskAiCard() {
 }
 
 export default function DashboardPage() {
+  const shift = useDashboardDayShift();
   const { data: session } = useSession();
   const t = useTranslations('dashboard');
 
@@ -227,10 +231,12 @@ export default function DashboardPage() {
         </p>
       </div>
 
-      {/* Top row - Outfit of the day + for tomorrow, each with its forecast */}
+      {/* Top row - today + tomorrow, from 11:00 tomorrow + the day after, each with its forecast */}
+      {shift === 1 && <TodayReactionRow />}
+
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <DayCard which="today" />
-        <DayCard which="tomorrow" />
+        <DayCard offset={shift === 0 ? 0 : 1} />
+        <DayCard offset={shift === 0 ? 1 : 2} />
       </div>
 
       {/* No scheduled suggestions (Michael, 2026-12-07): outfits are made on the Suggest page,

@@ -48,7 +48,9 @@
   "dashboard": {
     "today": "Outfit of the day",
     "tomorrow": "Outfit for tomorrow",
-    "setLocation": "Set your location to see the forecast"
+    "setLocation": "Set your location to see the forecast",
+    "dayAfter": "Outfit for the day after tomorrow",
+    "todayShort": "Today"
   },
   "suggestFor": {
     "label": "For which day?",
@@ -82,5 +84,10 @@
     "body": "The outfit is no longer worn on this day, and its pieces lose this wear. Lookbook looks and suggestions stay.",
     "confirm": "Empty day"
   },
-  "piecesChanged": "Pieces changed"
+  "piecesChanged": "Pieces changed",
+  "reaction": {
+    "like": "Like",
+    "complimented": "Complimented",
+    "count": "{count}× complimented"
+  }
 }

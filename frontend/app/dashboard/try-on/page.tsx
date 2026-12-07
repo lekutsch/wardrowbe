@@ -106,7 +106,6 @@ function TryOnPageContent() {
       ];
     });
   const openTryOn = tryOns?.items.find((item) => item.id === openId) ?? null;
-  const atLimit = !!config && config.used_today >= config.daily_limit;
 
   // The saved photo's category is the best first guess for the next try-on.
   useEffect(() => {
@@ -195,11 +194,6 @@ function TryOnPageContent() {
       <div>
         <h1 className="text-2xl font-bold tracking-tight">{t('title')}</h1>
         <p className="text-muted-foreground">{t('subtitle')}</p>
-        {config?.enabled && (
-          <p className="mt-1 text-xs text-muted-foreground">
-            {t('usage', { used: config.used_today, limit: config.daily_limit })}
-          </p>
-        )}
       </div>
 
       {!config?.enabled ? (
@@ -419,7 +413,6 @@ function TryOnPageContent() {
               onClick={handleStart}
               disabled={
                 startTryOn.isPending ||
-                atLimit ||
                 nothingToWear ||
                 (outfitId !== undefined && outfitMissing)
               }

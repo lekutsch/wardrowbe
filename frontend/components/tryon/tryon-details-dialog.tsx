@@ -78,7 +78,7 @@ export function TryOnDetailsDialog({ tryOn, onOpenChange, onRetry }: TryOnDetail
   return (
     <>
       <Dialog open onOpenChange={onOpenChange}>
-        <DialogContent className="max-h-dialog overflow-y-auto sm:max-w-lg">
+        <DialogContent className="max-h-dialog grid-cols-1 overflow-y-auto sm:max-w-lg">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               {t('details.title')}
@@ -108,6 +108,8 @@ export function TryOnDetailsDialog({ tryOn, onOpenChange, onRetry }: TryOnDetail
               beforeLabel={t('details.original')}
               afterLabel={t('details.result')}
               sliderLabel={t('details.slider')}
+              // Leaves room for the header, the pieces and Download/Delete on any screen.
+              maxHeight="max(14rem, min(60dvh, 100dvh - 22rem))"
             />
           ) : (
             <div className="relative overflow-hidden rounded-xl bg-muted">
@@ -116,7 +118,10 @@ export function TryOnDetailsDialog({ tryOn, onOpenChange, onRetry }: TryOnDetail
                 <img
                   src={tryOn.person_image_url}
                   alt={t('details.original')}
-                  className={cn('mx-auto max-h-[80dvh] w-auto max-w-full object-contain', isRunning(tryOn) && 'opacity-60')}
+                  className={cn(
+                    'mx-auto max-h-[max(14rem,min(60dvh,100dvh-22rem))] w-auto max-w-full object-contain',
+                    isRunning(tryOn) && 'opacity-60'
+                  )}
                 />
               )}
               <div className="absolute inset-x-0 bottom-0 flex items-center gap-2 bg-black/60 p-3 text-sm text-white">

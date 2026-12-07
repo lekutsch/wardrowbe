@@ -166,7 +166,6 @@
   "SUMMARY_ITEMS_CHANGED": "Les pièces ont encore changé pendant que l'IA écrivait. Le texte est réécrit pour les nouvelles pièces.",
   "SUMMARY_REFRESH_FAILED": "L'IA n'a pas pu réécrire le texte de la tenue. Veuillez réessayer.",
   "TRYON_BUSY": "Attendez la fin de vos essayages en cours.",
-  "TRYON_DAILY_LIMIT": "Vous avez atteint la limite de {limit} essayages pour aujourd'hui. Réessayez demain.",
   "TRYON_DISABLED": "L'essayage virtuel n'est pas encore configuré sur ce serveur.",
   "TRYON_GENERATION_FAILED": "L'image d'essayage n'a pas pu être créée. Veuillez réessayer.",
   "TRYON_NOTHING_TO_WEAR": "Aucune de ces pièces ne peut être essayée (hauts, bas, robes ou vestes). Activez « Inclure chaussures et accessoires » pour essayer chaussures et accessoires.",
@@ -190,5 +189,7 @@
   "pageLoad": {
     "description": "Une erreur est survenue lors du chargement de ce contenu. Il s’agit peut-être d’un problème temporaire.",
     "title": "Échec du chargement de cette page"
-  }
+  },
+  "DAY_NOT_RATEABLE": "Seul un jour déjà arrivé peut recevoir un j'aime ou un compliment.",
+  "DAY_HAS_NO_OUTFIT": "Ce jour n'a pas encore de tenue."
 }

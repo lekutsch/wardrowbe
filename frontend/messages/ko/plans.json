@@ -48,7 +48,9 @@
   "dashboard": {
     "today": "오늘의 코디",
     "tomorrow": "내일의 코디",
-    "setLocation": "날씨를 보려면 위치를 설정하세요"
+    "setLocation": "날씨를 보려면 위치를 설정하세요",
+    "dayAfter": "모레의 코디",
+    "todayShort": "오늘"
   },
   "suggestFor": {
     "label": "어느 날을 위한 코디인가요?",
@@ -82,5 +84,10 @@
     "body": "이 코디는 이 날 입은 것으로 치지 않고, 아이템의 착용일도 하나 줄어듭니다. 룩북의 룩과 추천은 그대로 남아요.",
     "confirm": "비우기"
   },
-  "piecesChanged": "아이템이 변경되었습니다"
+  "piecesChanged": "아이템이 변경되었습니다",
+  "reaction": {
+    "like": "좋아요",
+    "complimented": "칭찬받음",
+    "count": "{count}번 칭찬받음"
+  }
 }

@@ -1,7 +1,6 @@
 {
   "title": "Virtual Try-On",
   "subtitle": "See how clothes look on you before you wear them.",
-  "usage": "{used} of {limit} try-ons used in the last 24 hours",
   "disabled": {
     "title": "Try-on isn't set up yet",
     "body": "An image model has to be set on the server first (AI_TRYON_MODEL)."

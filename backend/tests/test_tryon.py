@@ -40,7 +40,6 @@ def enabled(monkeypatch):
     monkeypatch.setattr(settings, "ai_tryon_model", "image/model-a,image/model-b")
     monkeypatch.setattr(settings, "ai_base_url", "https://ai.example/api/v1")
     monkeypatch.setattr(settings, "ai_internal_enabled", True)
-    monkeypatch.setattr(settings, "tryon_daily_limit", 20)
     return settings
 
 
@@ -565,7 +564,7 @@ class TestProfilePhoto:
         assert response.status_code == 202
         config = (await client.get("/api/v1/try-on/config", headers=auth_headers)).json()
         assert config["profile_photo_url"]
-        assert config["used_today"] == 1
+        assert "daily_limit" not in config and "used_today" not in config
 
 
 class TestPrivacy:
@@ -625,48 +624,28 @@ class TestPrivacy:
 
 
 class TestLimits:
-    async def test_daily_limit(
-        self, client: AsyncClient, auth_headers, db_session, test_user, enabled, started
+    async def test_no_daily_limit(
+        self,
+        client: AsyncClient,
+        auth_headers,
+        db_session,
+        session_maker,
+        test_user,
+        enabled,
+        started,
+        fake_generate,
     ):
-        enabled.tryon_daily_limit = 1
+        """Michael removed the daily try-on limit (2026-12-07): only two may run at once."""
         item = await _item(db_session, test_user)
-        first = await client.post(
-            "/api/v1/try-on",
-            headers=auth_headers,
-            data={"item_id": str(item.id)},
-            files=_files(person_photo=_jpeg()),
-        )
-        assert first.status_code == 202
-        second = await client.post(
-            "/api/v1/try-on",
-            headers=auth_headers,
-            data={"item_id": str(item.id)},
-            files=_files(person_photo=_jpeg()),
-        )
-        assert second.status_code == 429
-        assert second.json()["error_code"] == "TRYON_DAILY_LIMIT"
-
-    async def test_failed_try_ons_do_not_count(
-        self, client: AsyncClient, auth_headers, db_session, test_user, enabled, started
-    ):
-        enabled.tryon_daily_limit = 1
-        db_session.add(
-            TryOn(
-                user_id=test_user.id,
-                status=TryOnStatus.failed,
-                category="upper_body",
-                person_image_path="tryon/x/y.jpg",
+        for _ in range(25):
+            response = await client.post(
+                "/api/v1/try-on",
+                headers=auth_headers,
+                data={"item_id": str(item.id)},
+                files=_files(person_photo=_jpeg()),
             )
-        )
-        await db_session.commit()
-        item = await _item(db_session, test_user)
-        response = await client.post(
-            "/api/v1/try-on",
-            headers=auth_headers,
-            data={"item_id": str(item.id)},
-            files=_files(person_photo=_jpeg()),
-        )
-        assert response.status_code == 202
+            assert response.status_code == 202, response.text
+            await svc.run(started[-1], session_maker)
 
     async def test_at_most_two_running(
         self, client: AsyncClient, auth_headers, db_session, test_user, enabled, started
@@ -680,8 +659,8 @@ class TestLimits:
                 data={"item_id": str(item.id)},
                 files=_files(person_photo=_jpeg()),
             )
-            codes.append(r.status_code)
-        assert codes == [202, 202, 429]
+            codes.append((r.status_code, r.json().get("error_code")))
+        assert codes == [(202, None), (202, None), (429, "TRYON_BUSY")]
 
     async def test_interrupted_try_ons_expire(
         self, client: AsyncClient, auth_headers, db_session, test_user, enabled

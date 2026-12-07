@@ -30,6 +30,8 @@ class LogWornRequest(BaseModel):
     items: list[UUID] = Field(min_length=1, max_length=30)
     occasion: str = Field("casual", max_length=50)
     replace: bool = False
+    # "Change pieces" of a day: the day keeps its thumbs up / complimented answer.
+    keep_reaction: bool = False
 
 
 @router.post("/log", response_model=OutfitResponse, status_code=status.HTTP_201_CREATED)
@@ -47,6 +49,7 @@ async def log_worn(
             request.worn_on,
             request.occasion,
             replace=request.replace,
+            keep_reaction=request.keep_reaction,
         )
     except WearInFutureError as e:
         raise http_error(status.HTTP_400_BAD_REQUEST, e, "WEAR_DATE_IN_FUTURE") from None

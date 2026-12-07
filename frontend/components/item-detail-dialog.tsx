@@ -145,6 +145,7 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
   const t = useTranslations('wardrobe.itemDetail');
   const tc = useTranslations('common');
   const tw = useTranslations('wardrobe');
+  const tPlans = useTranslations('plans');
   const locale = useLocale();
   const describeError = useDescribeError();
   const router = useRouter();
@@ -979,6 +980,15 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                           <p className="text-muted-foreground">{t('view.avgPerMonth')}</p>
                           <p className="font-medium text-sm">{wearStats.average_wears_per_month}</p>
                         </div>
+                        {!!wearStats.complimented_count && (
+                          <div className="bg-muted/50 rounded-md p-2" data-testid="item-complimented">
+                            <p className="text-muted-foreground">
+                              <span aria-hidden="true">❤️‍🔥 </span>
+                              {tPlans('reaction.complimented')}
+                            </p>
+                            <p className="font-medium text-sm">{wearStats.complimented_count}</p>
+                          </div>
+                        )}
                         {wearStats.most_common_occasion && (
                           <div className="bg-muted/50 rounded-md p-2">
                             <p className="text-muted-foreground">{t('view.usualOccasion')}</p>

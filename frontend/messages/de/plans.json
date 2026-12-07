@@ -48,7 +48,9 @@
   "dashboard": {
     "today": "Outfit des Tages",
     "tomorrow": "Outfit für morgen",
-    "setLocation": "Ort festlegen, um die Wetterprognose zu sehen"
+    "setLocation": "Ort festlegen, um die Wetterprognose zu sehen",
+    "dayAfter": "Outfit für übermorgen",
+    "todayShort": "Heute"
   },
   "suggestFor": {
     "label": "Für welchen Tag?",
@@ -82,5 +84,10 @@
     "body": "Das Outfit gilt für diesen Tag nicht mehr als getragen, und seine Teile verlieren diesen Tragetag. Lookbook-Looks und Vorschläge bleiben.",
     "confirm": "Tag leeren"
   },
-  "piecesChanged": "Teile geändert"
+  "piecesChanged": "Teile geändert",
+  "reaction": {
+    "like": "Gefällt mir",
+    "complimented": "Komplimentiert",
+    "count": "{count}× komplimentiert"
+  }
 }

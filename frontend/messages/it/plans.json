@@ -48,7 +48,9 @@
   "dashboard": {
     "today": "Outfit del giorno",
     "tomorrow": "Outfit per domani",
-    "setLocation": "Imposta la tua posizione per vedere il meteo"
+    "setLocation": "Imposta la tua posizione per vedere il meteo",
+    "dayAfter": "Outfit per dopodomani",
+    "todayShort": "Oggi"
   },
   "suggestFor": {
     "label": "Per quale giorno?",
@@ -82,5 +84,10 @@
     "body": "L’outfit non risulta più indossato in questo giorno e i suoi capi perdono questo giorno. I look del Lookbook e i suggerimenti restano.",
     "confirm": "Svuota giorno"
   },
-  "piecesChanged": "Capi modificati"
+  "piecesChanged": "Capi modificati",
+  "reaction": {
+    "like": "Mi piace",
+    "complimented": "Ricevuto complimenti",
+    "count": "{count}× complimenti"
+  }
 }

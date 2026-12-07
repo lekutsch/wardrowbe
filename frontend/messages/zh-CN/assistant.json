@@ -22,7 +22,6 @@
     "again": "重新生成",
     "needsPhoto": "在试穿页面添加一张你自己的照片，即可获得灵感图。",
     "addPhoto": "添加我的照片",
-    "used": "今天已使用 {used}/{limit} 次试穿",
     "alt": "灵感图：{title}",
     "baseOutfit": "基于：{name}",
     "baseOutfitUnnamed": "基于你的一套搭配",

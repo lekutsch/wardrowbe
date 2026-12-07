@@ -1,7 +1,6 @@
 {
   "title": "Virtuelle Anprobe",
   "subtitle": "Sieh, wie Kleidung an dir aussieht, bevor du sie trägst.",
-  "usage": "{used} von {limit} Anproben in den letzten 24 Stunden genutzt",
   "disabled": {
     "title": "Die Anprobe ist noch nicht eingerichtet",
     "body": "Auf dem Server muss zuerst ein Bildmodell eingestellt werden (AI_TRYON_MODEL)."

@@ -48,7 +48,9 @@
   "dashboard": {
     "today": "今日穿搭",
     "tomorrow": "明日穿搭",
-    "setLocation": "设置位置以查看天气预报"
+    "setLocation": "设置位置以查看天气预报",
+    "dayAfter": "后天的穿搭",
+    "todayShort": "今天"
   },
   "suggestFor": {
     "label": "哪一天穿?",
@@ -82,5 +84,10 @@
     "body": "这套搭配不再算作这一天穿过，单品也会少一次穿着。Lookbook 造型和推荐会保留。",
     "confirm": "清空这一天"
   },
-  "piecesChanged": "单品已更改"
+  "piecesChanged": "单品已更改",
+  "reaction": {
+    "like": "喜欢",
+    "complimented": "被夸了",
+    "count": "被夸 {count} 次"
+  }
 }
