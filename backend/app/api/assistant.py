@@ -128,6 +128,18 @@ async def inspo_config(
     )
 
 
+class OutfitChoices(BaseModel):
+    outfits: list[dict]
+
+
+@router.get("/inspo/outfits", response_model=OutfitChoices)
+async def inspo_outfits(
+    db: DbSession, current_user: Annotated[User, Depends(get_current_user)]
+) -> OutfitChoices:
+    """Owned outfits to show a new piece on, for "choose another outfit"."""
+    return OutfitChoices(outfits=await svc.outfit_choices(db, current_user))
+
+
 @router.post("/inspo", response_model=JobResponse, status_code=status.HTTP_202_ACCEPTED)
 async def create_inspo(
     body: InspoRequest, db: DbSession, current_user: Annotated[User, Depends(get_current_user)]

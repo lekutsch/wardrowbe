@@ -23,6 +23,23 @@
     "needsPhoto": "Ajoute une photo de toi sur la page Essayage pour obtenir des images d'inspiration.",
     "addPhoto": "Ajouter ma photo",
     "used": "{used} essayages sur {limit} utilisés aujourd'hui",
-    "alt": "Image d'inspiration : {title}"
+    "alt": "Image d'inspiration : {title}",
+    "baseOutfit": "Base : {name}",
+    "baseOutfitUnnamed": "Base : une de tes tenues",
+    "baseOwnPieces": "Base : des pièces de ta garde-robe",
+    "chooseOutfit": "Choisir une autre tenue",
+    "backToSuggestion": "Suggestion de l'IA"
+  },
+  "widget": {
+    "description": "Pose à ton styliste toutes tes questions sur ta garde-robe.",
+    "ownQuestion": "Poser ma propre question"
+  },
+  "picker": {
+    "title": "Choisir une tenue",
+    "description": "La nouvelle pièce remplace la pièce correspondante de cette tenue.",
+    "empty": "Pas encore de tenues. Enregistre des looks dans le Lookbook ou ajoute des tenues dans le calendrier.",
+    "lookbook": "Lookbook",
+    "worn": "Portée le {day}",
+    "planned": "Prévue pour le {day}"
   }
 }

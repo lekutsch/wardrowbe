@@ -251,6 +251,7 @@ async def test_chat_answers_with_a_picture_plan(
     inspo = result["inspo"]
     assert inspo["title"] == "Orange Akzent"
     assert inspo["base_outfit_id"] == str(wardrobe["look"].id)
+    assert inspo["base_outfit_name"] == "Stadtbummel"
     assert inspo["new_pieces"] == [
         {"type": "jacket", "description": "burnt orange leather biker jacket"}
     ]
@@ -437,3 +438,54 @@ def test_inspo_prompt_numbers_only_photographed_pieces():
     assert "blue jeans: exactly the garment in image 2" in prompt
     assert "white t-shirt: exactly the garment in image 3" in prompt
     assert "orange leather jacket (jacket): a NEW piece" in prompt
+
+
+async def test_outfit_choices_list_each_outfit_once(
+    client, auth_headers, db_session, test_user, wardrobe
+):
+    today = get_user_today(test_user)
+    # Same pieces as the saved look: shown once.
+    await _outfit(
+        db_session,
+        test_user,
+        [wardrobe["jeans"], wardrobe["tee"], wardrobe["jacket"], wardrobe["shoes"]],
+    )
+    planned = await _outfit(
+        db_session, test_user, [wardrobe["jeans"], wardrobe["tee"]], scheduled_for=today
+    )
+    db_session.add(OutfitPlan(user_id=test_user.id, day=today, outfit_id=planned.id))
+    await _outfit(db_session, test_user, [wardrobe["tee"]], status=OutfitStatus.rejected)
+    await db_session.commit()
+
+    response = await client.get("/api/v1/assistant/inspo/outfits", headers=auth_headers)
+    assert response.status_code == 200
+    outfits = response.json()["outfits"]
+    assert [o["kind"] for o in outfits] == ["lookbook", "planned"]
+    assert outfits[1]["day"] == today.isoformat()
+    assert {i["id"] for i in outfits[0]["items"]} == {
+        str(wardrobe[k].id) for k in ("jeans", "tee", "jacket", "shoes")
+    }
+    assert all(i["thumbnail_url"] for i in outfits[0]["items"])
+
+
+async def test_a_new_dress_replaces_top_and_bottom(
+    client, auth_headers, db_session, test_user, wardrobe, enabled, fake_image
+):
+    await _profile_photo(db_session, test_user)
+    response = await client.post(
+        "/api/v1/assistant/inspo",
+        json={
+            "keep_item_ids": [str(wardrobe[k].id) for k in ("jeans", "tee", "jacket")],
+            "new_pieces": [{"type": "dress", "description": "orange silk midi dress"}],
+        },
+        headers=auth_headers,
+    )
+    await _finish(client, auth_headers, response.json()["id"])
+    labels = [g.label for g in fake_image[0]["garments"]]
+    assert labels == ["orange silk midi dress (dress)", "black jacket"]
+
+
+def test_replaced_roles():
+    assert svc.replaced_roles(["outer_layer"]) == {"outer_layer"}
+    assert svc.replaced_roles(["accessory"]) == set()
+    assert {"bottom", "base_top"} <= svc.replaced_roles(["full_body"])

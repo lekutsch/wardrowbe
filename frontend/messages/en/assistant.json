@@ -23,6 +23,23 @@
     "needsPhoto": "Add a photo of yourself on the Try-On page to get inspo pictures.",
     "addPhoto": "Add my photo",
     "used": "{used} of {limit} try-ons used today",
-    "alt": "Inspo picture: {title}"
+    "alt": "Inspo picture: {title}",
+    "baseOutfit": "Based on: {name}",
+    "baseOutfitUnnamed": "Based on one of your outfits",
+    "baseOwnPieces": "Based on pieces from your wardrobe",
+    "chooseOutfit": "Choose another outfit",
+    "backToSuggestion": "AI's suggestion"
+  },
+  "widget": {
+    "description": "Ask your stylist anything about your wardrobe.",
+    "ownQuestion": "Ask my own question"
+  },
+  "picker": {
+    "title": "Choose an outfit",
+    "description": "The new piece replaces the matching piece of this outfit.",
+    "empty": "No outfits yet. Save looks to the Lookbook or log outfits in the calendar.",
+    "lookbook": "Lookbook",
+    "worn": "Worn on {day}",
+    "planned": "Planned for {day}"
   }
 }

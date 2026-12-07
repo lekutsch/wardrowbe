@@ -6,13 +6,6 @@
   "layout": {
     "loading": "正在加载您的衣橱..."
   },
-  "quickActions": {
-    "addNewItem": "添加新衣物",
-    "description": "常用功能帮你快速开始",
-    "getOutfitSuggestion": "获取搭配推荐",
-    "title": "快捷操作",
-    "askAi": "问 AI"
-  },
   "subtitle": "你的衣橱近况如下",
   "userFallback": "用户",
   "weather": {

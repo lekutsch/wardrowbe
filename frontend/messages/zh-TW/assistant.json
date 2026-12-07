@@ -23,6 +23,23 @@
     "needsPhoto": "在試穿頁面新增一張你自己的照片，即可取得靈感圖。",
     "addPhoto": "新增我的照片",
     "used": "今天已使用 {used}/{limit} 次試穿",
-    "alt": "靈感圖：{title}"
+    "alt": "靈感圖：{title}",
+    "baseOutfit": "基於：{name}",
+    "baseOutfitUnnamed": "基於你的一套搭配",
+    "baseOwnPieces": "基於你衣櫥裡的單品",
+    "chooseOutfit": "選擇其他搭配",
+    "backToSuggestion": "AI 的建議"
+  },
+  "widget": {
+    "description": "關於你的衣櫥，儘管問你的造型師。",
+    "ownQuestion": "提我自己的問題"
+  },
+  "picker": {
+    "title": "選擇搭配",
+    "description": "新單品會取代這套搭配中對應的單品。",
+    "empty": "還沒有搭配。把造型儲存到造型冊，或在日曆中記錄搭配。",
+    "lookbook": "造型冊",
+    "worn": "{day} 穿過",
+    "planned": "計畫於 {day}"
   }
 }

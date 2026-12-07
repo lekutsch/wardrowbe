@@ -23,6 +23,23 @@
     "needsPhoto": "Füg auf der Anprobe-Seite ein Foto von dir hinzu, um Inspo-Bilder zu bekommen.",
     "addPhoto": "Mein Foto hinzufügen",
     "used": "{used} von {limit} Anproben heute genutzt",
-    "alt": "Inspo-Bild: {title}"
+    "alt": "Inspo-Bild: {title}",
+    "baseOutfit": "Basis: {name}",
+    "baseOutfitUnnamed": "Basis: eines deiner Outfits",
+    "baseOwnPieces": "Basis: Teile aus deinem Kleiderschrank",
+    "chooseOutfit": "Anderes Outfit wählen",
+    "backToSuggestion": "KI-Vorschlag"
+  },
+  "widget": {
+    "description": "Frag deinen Stylisten alles zu deinem Kleiderschrank.",
+    "ownQuestion": "Eigene Frage stellen"
+  },
+  "picker": {
+    "title": "Outfit wählen",
+    "description": "Das neue Teil ersetzt das passende Teil in diesem Outfit.",
+    "empty": "Noch keine Outfits. Speichere Looks im Lookbook oder trag Outfits im Kalender ein.",
+    "lookbook": "Lookbook",
+    "worn": "Getragen am {day}",
+    "planned": "Geplant für {day}"
   }
 }

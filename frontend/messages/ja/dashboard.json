@@ -6,13 +6,6 @@
   "layout": {
     "loading": "ワードローブを読み込み中..."
   },
-  "quickActions": {
-    "addNewItem": "新しいアイテムを追加",
-    "description": "よく使う機能",
-    "getOutfitSuggestion": "コーディネート提案を取得",
-    "title": "クイックアクション",
-    "askAi": "AIに聞く"
-  },
   "subtitle": "ワードローブの最新情報",
   "userFallback": "ユーザー",
   "weather": {

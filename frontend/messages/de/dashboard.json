@@ -6,13 +6,6 @@
   "layout": {
     "loading": "Dein Kleiderschrank wird geladen..."
   },
-  "quickActions": {
-    "addNewItem": "Neues Stück hinzufügen",
-    "description": "Häufige Aktionen für den Einstieg",
-    "getOutfitSuggestion": "Outfit-Vorschlag erhalten",
-    "title": "Schnellzugriff",
-    "askAi": "KI fragen"
-  },
   "subtitle": "Hier siehst du, was in deinem Kleiderschrank passiert",
   "userFallback": "Benutzer",
   "weather": {
