@@ -58,6 +58,7 @@ from app.schemas.item import (
     TaggingProgressResponse,
     failure_reason,
 )
+from app.services.compliments import set_compliment_count
 from app.services.export_service import ExportService, ExportTooLargeError
 from app.services.image_service import ImageService
 from app.services.item_service import ImageJobClaim, ItemService, TagVocabularyError
@@ -1320,6 +1321,10 @@ async def update_item(
         item = await item_service.update(item, item_data)
     except TagVocabularyError as e:
         raise http_error(status.HTTP_422_UNPROCESSABLE_ENTITY, e, "INVALID_TAG_VALUE") from e
+    if item_data.complimented_count is not None:
+        # Typed in edit mode; the count, gold card and Complimented filter all read these rows.
+        await set_compliment_count(db, current_user, item_id, item_data.complimented_count)
+        item = await item_service.get_by_id(item_id, current_user.id, fresh=True)
     return ItemResponse.model_validate(item)
 
 

@@ -320,7 +320,11 @@
       "wearHistory": "Cronologia utilizzi",
       "wears": "utilizzi",
       "wornCount": "{count, plural, one {Indossato # volta} other {Indossato # volte}}"
-    }
+    },
+    "compliments": "Complimenti",
+    "complimentsLess": "Un complimento in meno",
+    "complimentsMore": "Un complimento in più",
+    "complimentsHint": "Conteggiati nella dashboard. Correggili qui o aggiungi complimenti precedenti."
   },
   "lightbox": {
     "openInWardrobe": "Apri nel guardaroba"

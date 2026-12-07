@@ -320,7 +320,11 @@
       "wearHistory": "穿着记录",
       "wears": "次穿着",
       "wornCount": "{count, plural, one {已穿着 # 次} other {已穿着 # 次}}"
-    }
+    },
+    "compliments": "称赞次数",
+    "complimentsLess": "减少一次",
+    "complimentsMore": "增加一次",
+    "complimentsHint": "在仪表板上计数。可在此补记以前的称赞或修正次数。"
   },
   "lightbox": {
     "openInWardrobe": "在衣橱中打开"

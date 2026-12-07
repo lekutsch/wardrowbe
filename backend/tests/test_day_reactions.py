@@ -299,3 +299,69 @@ class TestWardrobeComplimented:
         )
         assert r.status_code == 200, r.text
         assert r.json()["complimented_count"] == 2
+
+
+class TestSetComplimentCount:
+    """The counter typed in the item's edit mode (Michael, 2026-12-07)."""
+
+    async def _set(self, client, headers, item_id, count):
+        return await client.patch(
+            f"{API}/items/{item_id}", headers=headers, json={"complimented_count": count}
+        )
+
+    async def test_raising_counts_for_the_piece_filter_and_learning_not_the_day(
+        self, client, db_session, test_user, auth_headers, clock
+    ):
+        look, items = await _look(db_session, test_user)
+        await _plan(client, auth_headers, look.id, TODAY)
+        await _compliment(client, auth_headers, TODAY)
+
+        r = await self._set(client, auth_headers, items[1].id, 4)
+        assert r.status_code == 200, r.text
+        assert r.json()["complimented_count"] == 4
+        assert await _complimented(client, auth_headers, items[1].id) == 4
+        assert await _complimented(client, auth_headers, items[0].id) == 1
+
+        listed = await client.get(
+            f"{API}/items", headers=auth_headers, params={"complimented": True}
+        )
+        counts = {i["id"]: i["complimented_count"] for i in listed.json()["items"]}
+        assert counts[str(items[1].id)] == 4
+
+        # The dashboard's day counter and its undo only know the taps.
+        day = await client.get(f"{API}/plans/day/{TODAY.isoformat()}", headers=auth_headers)
+        assert day.json()["compliments"] == 1
+        r = await client.delete(
+            f"{API}/plans/day/{TODAY.isoformat()}/compliments/last", headers=auth_headers
+        )
+        assert r.json() == {"compliments": 0}
+        assert await _complimented(client, auth_headers, items[1].id) == 3
+
+    async def test_lowering_takes_hand_set_ones_first_and_zero_leaves_the_filter(
+        self, client, db_session, test_user, auth_headers, clock
+    ):
+        look, items = await _look(db_session, test_user)
+        await _plan(client, auth_headers, look.id, TODAY)
+        await _compliment(client, auth_headers, TODAY)
+        await self._set(client, auth_headers, items[0].id, 3)
+
+        r = await self._set(client, auth_headers, items[0].id, 1)
+        assert r.json()["complimented_count"] == 1
+        # The tapped one is left, so the day still has its compliment.
+        day = await client.get(f"{API}/plans/day/{TODAY.isoformat()}", headers=auth_headers)
+        assert day.json()["compliments"] == 1
+
+        r = await self._set(client, auth_headers, items[0].id, 0)
+        assert r.json()["complimented_count"] == 0
+        assert await _complimented(client, auth_headers, items[1].id) == 1
+        listed = await client.get(
+            f"{API}/items", headers=auth_headers, params={"complimented": True}
+        )
+        assert [i["id"] for i in listed.json()["items"]] == [str(items[1].id)]
+
+    async def test_a_negative_count_is_refused(
+        self, client, db_session, test_user, auth_headers, clock
+    ):
+        _, items = await _look(db_session, test_user)
+        r = await self._set(client, auth_headers, items[0].id, -1)
+        assert r.status_code == 422

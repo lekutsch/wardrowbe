@@ -320,7 +320,11 @@
       "wearHistory": "Historique des portés",
       "wears": "ports",
       "wornCount": "{count, plural, one {Porté # fois} other {Porté # fois}}"
-    }
+    },
+    "compliments": "Compliments",
+    "complimentsLess": "Un compliment de moins",
+    "complimentsMore": "Un compliment de plus",
+    "complimentsHint": "Compté sur le tableau de bord. Ajustez-le ici pour des compliments antérieurs ou une erreur."
   },
   "lightbox": {
     "openInWardrobe": "Ouvrir dans la garde-robe"

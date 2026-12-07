@@ -113,12 +113,19 @@ class ItemService:
     def __init__(self, db: AsyncSession):
         self.db = db
 
-    async def get_by_id(self, item_id: UUID, user_id: UUID) -> ClothingItem | None:
-        result = await self.db.execute(
+    async def get_by_id(
+        self, item_id: UUID, user_id: UUID, *, fresh: bool = False
+    ) -> ClothingItem | None:
+        """fresh re-reads an item already loaded in this session, e.g. its compliment count
+        after the compliments changed."""
+        query = (
             select(ClothingItem)
             .where(and_(ClothingItem.id == item_id, ClothingItem.user_id == user_id))
             .options(selectinload(ClothingItem.additional_images))
         )
+        if fresh:
+            query = query.execution_options(populate_existing=True)
+        result = await self.db.execute(query)
         return result.scalar_one_or_none()
 
     async def get_ready_item_count(self, user_id: UUID) -> int:
@@ -317,6 +324,9 @@ class ItemService:
 
     async def update(self, item: ClothingItem, item_data: ItemUpdate) -> ClothingItem:
         update_data = item_data.model_dump(exclude_unset=True)
+        # Not a column: the compliments are rows of their own, set by the caller
+        # (compliments.set_compliment_count).
+        update_data.pop("complimented_count", None)
 
         # A null (or empty) tags object means "no change". Clearing one tag is a null
         # *inside* the object; writing None for the whole thing would wipe every tag, the

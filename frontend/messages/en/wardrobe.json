@@ -320,7 +320,11 @@
       "wearHistory": "Wear History",
       "wears": "wears",
       "wornCount": "{count, plural, one {Worn # time} other {Worn # times}}"
-    }
+    },
+    "compliments": "Compliments",
+    "complimentsLess": "Fewer compliments",
+    "complimentsMore": "More compliments",
+    "complimentsHint": "Counted on the dashboard. Set it here if you got compliments before or miscounted."
   },
   "lightbox": {
     "openInWardrobe": "Open in Wardrobe"

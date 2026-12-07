@@ -8,6 +8,11 @@ Every tap is a new compliment, so a piece's counter rises each time; the item pa
 For the learning a compliment weighs twice a thumbs up (COMPLIMENT_WEIGHT): a whole-outfit
 compliment is a strong like of its pieces and of how they go together (item pairs); a single
 piece teaches only that piece's colour and style.
+
+The counter can also be set by hand in the item's edit mode (set_compliment_count): raising it
+adds single-piece compliments marked manual, lowering it takes compliments away (hand-set ones
+first, then the newest). Hand-set ones count for the item, the Complimented filter, the gold
+card and the learning like any other, but not for a day's dashboard counter or its undo.
 """
 
 from types import SimpleNamespace
@@ -43,7 +48,9 @@ async def compliments_on_day(db: AsyncSession, user_id: UUID, day) -> int:
     """How many compliments (taps) the day got."""
     count = await db.scalar(
         select(func.count(func.distinct(ItemCompliment.batch_id))).where(
-            ItemCompliment.user_id == user_id, ItemCompliment.day == day
+            ItemCompliment.user_id == user_id,
+            ItemCompliment.day == day,
+            ItemCompliment.manual.is_(False),
         )
     )
     return count or 0
@@ -84,7 +91,11 @@ async def undo_last_compliment(db: AsyncSession, user: User, day) -> int:
     _check_today(user, day)
     batch_id = await db.scalar(
         select(ItemCompliment.batch_id)
-        .where(ItemCompliment.user_id == user.id, ItemCompliment.day == day)
+        .where(
+            ItemCompliment.user_id == user.id,
+            ItemCompliment.day == day,
+            ItemCompliment.manual.is_(False),
+        )
         .order_by(ItemCompliment.created_at.desc())
         .limit(1)
     )
@@ -96,6 +107,43 @@ async def undo_last_compliment(db: AsyncSession, user: User, day) -> int:
         )
         await db.flush()
     return await compliments_on_day(db, user.id, day)
+
+
+MAX_COMPLIMENTS = 9999
+
+
+async def set_compliment_count(db: AsyncSession, user: User, item_id: UUID, count: int) -> None:
+    """Set how often a piece was complimented, typed in the item's edit mode (Michael,
+    2026-12-07). The caller has checked that the piece is the user's."""
+    rows = (
+        await db.execute(
+            select(ItemCompliment.id, ItemCompliment.manual)
+            .where(ItemCompliment.user_id == user.id, ItemCompliment.item_id == item_id)
+            .order_by(ItemCompliment.created_at.desc(), ItemCompliment.id)
+        )
+    ).all()
+    current = len(rows)
+    if count > current:
+        today = get_user_today(user)
+        for _ in range(count - current):
+            # Each its own batch: a separate single-piece compliment for the learning.
+            db.add(
+                ItemCompliment(
+                    user_id=user.id,
+                    item_id=item_id,
+                    day=today,
+                    batch_id=uuid4(),
+                    whole_outfit=False,
+                    manual=True,
+                )
+            )
+    elif count < current:
+        # Hand-set ones go first, then the newest from the dashboard. Taking one piece out of a
+        # whole-outfit compliment leaves the other pieces' counts as they are.
+        ordered = [r.id for r in rows if r.manual] + [r.id for r in rows if not r.manual]
+        doomed = ordered[: current - count]
+        await db.execute(delete(ItemCompliment).where(ItemCompliment.id.in_(doomed)))
+    await db.flush()
 
 
 async def complimented_counts(db: AsyncSession, user_id: UUID) -> dict[UUID, int]:

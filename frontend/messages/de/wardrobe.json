@@ -320,7 +320,11 @@
       "wearHistory": "Trageverlauf",
       "wears": "Tragezyklen",
       "wornCount": "{count, plural, one {# Mal getragen} other {# Mal getragen}}"
-    }
+    },
+    "compliments": "Komplimente",
+    "complimentsLess": "Ein Kompliment weniger",
+    "complimentsMore": "Ein Kompliment mehr",
+    "complimentsHint": "Wird auf dem Dashboard gezählt. Hier kannst du frühere Komplimente nachtragen oder den Zähler korrigieren."
   },
   "lightbox": {
     "openInWardrobe": "Im Kleiderschrank öffnen"

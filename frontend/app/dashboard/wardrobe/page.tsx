@@ -41,6 +41,7 @@ import { useClothingTypes, useClothingColors, useSubtypeLabel, useTypeLabel } fr
 import { toast } from 'sonner';
 import { formatWornAgo, getWornAgoColorClass } from '@/lib/utils';
 import { GRID_PAGE_SIZE } from '@/lib/pagination';
+import { complimentTier } from '@/lib/compliment-tier';
 import { useTranslations } from 'next-intl';
 
 const SORT_OPTIONS = [
@@ -104,18 +105,21 @@ function ItemCard({
     e.stopPropagation();
   };
 
-  // A complimented piece is a "legendary card": a gold foil frame around its photo.
-  const complimented = (item.complimented_count ?? 0) > 0;
+  // A complimented piece gets a foil frame around its photo, climbing with its compliments:
+  // bronze, silver, gold, legendary (lib/compliment-tier.ts).
+  const tier = complimentTier(item.complimented_count);
+  const complimented = tier !== null;
 
   return (
     <Card
       className={`group overflow-hidden cursor-pointer transition-all ${
         selected ? 'ring-2 ring-primary shadow-md' : 'hover:shadow-md'
-      } ${complimented ? 'gold-card' : ''}`}
+      } ${complimented ? `foil-card tier-${tier}` : ''}`}
       onClick={onClick}
       data-testid={complimented ? 'item-card-complimented' : undefined}
+      data-tier={tier ?? undefined}
     >
-      <div className={complimented ? 'gold-foil p-1.5' : undefined}>
+      <div className={complimented ? `foil tier-${tier} p-1.5` : undefined}>
       <div
         className={`relative aspect-square bg-muted ${complimented ? 'overflow-hidden rounded-sm' : ''}`}
       >
@@ -156,7 +160,7 @@ function ItemCard({
         {complimented && (
           <div className="absolute bottom-2 right-2 z-10">
             <span
-              className="gold-badge rounded-full px-1.5 py-0.5 text-[11px] font-bold leading-none"
+              className={`foil-badge tier-${tier} rounded-full px-1.5 py-0.5 text-[11px] font-bold leading-none`}
               title={tPlans('reaction.count', { count: item.complimented_count ?? 0 })}
             >
               <span aria-hidden="true">❤️‍🔥</span> {item.complimented_count}

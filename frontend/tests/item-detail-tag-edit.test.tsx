@@ -428,3 +428,47 @@ describe('editing the short description', () => {
     expect(body).not.toHaveProperty('ai_description')
   })
 })
+
+describe('setting the compliment counter in edit mode', () => {
+  beforeEach(() => {
+    vi.mocked(api.get).mockReset()
+    vi.mocked(api.get).mockResolvedValue([])
+    vi.mocked(api.patch).mockReset()
+    vi.mocked(api.patch).mockResolvedValue(item)
+  })
+
+  it('starts at the current count and sends the typed one', async () => {
+    renderDialog({ complimented_count: 2 })
+    startEditing()
+    const input = screen.getByTestId('item-compliments-input') as HTMLInputElement
+    expect(input.value).toBe('2')
+    fireEvent.change(input, { target: { value: '5' } })
+
+    const { body } = await save()
+
+    expect(body).toEqual({ complimented_count: 5 })
+  })
+
+  it('steps with plus and minus and never goes below zero', async () => {
+    renderDialog({ complimented_count: 1 })
+    startEditing()
+    fireEvent.click(screen.getByRole('button', { name: labels.complimentsLess }))
+    expect(screen.getByRole('button', { name: labels.complimentsLess })).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: labels.complimentsMore }))
+    fireEvent.click(screen.getByRole('button', { name: labels.complimentsMore }))
+
+    const { body } = await save()
+
+    expect(body).toEqual({ complimented_count: 2 })
+  })
+
+  it('sends no count when it was left alone', async () => {
+    renderDialog({ complimented_count: 3 })
+    startEditing()
+    fireEvent.change(screen.getByPlaceholderText(labels.placeholders.itemName), {
+      target: { value: 'Renamed' },
+    })
+    const first = await save()
+    expect(first.body).not.toHaveProperty('complimented_count')
+  })
+})

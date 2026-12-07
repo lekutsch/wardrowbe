@@ -231,7 +231,12 @@ export function useUpdateItem() {
       });
     },
     onSettled: (_data, _error, variables) => {
-      invalidateItemCaches(queryClient, variables.id);
+      // The item page reads its compliment count from the wear stats.
+      if (variables.data.complimented_count !== undefined) {
+        invalidateItemWearCaches(queryClient, variables.id);
+      } else {
+        invalidateItemCaches(queryClient, variables.id);
+      }
     },
   });
 }
