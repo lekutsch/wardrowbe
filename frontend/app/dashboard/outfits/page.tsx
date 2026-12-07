@@ -15,7 +15,8 @@ import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { OutfitCard } from '@/components/outfits/outfit-card';
 import { OutfitCalendar } from '@/components/outfit-calendar';
-import { CalendarDayPlan } from '@/components/plans/day-plan-panel';
+import { DayPlanPanel } from '@/components/plans/day-plan-panel';
+import { DayWeather } from '@/components/plans/day-weather';
 import { usePlans } from '@/lib/hooks/use-plans';
 import { BulkActionToolbar, BulkSelection } from '@/components/bulk-action-toolbar';
 import {
@@ -26,7 +27,7 @@ import {
   type Outfit,
   type OutfitFilters,
 } from '@/lib/hooks/use-outfits';
-import { cn, formatDateKey, formatShortDate, parseDateString } from '@/lib/utils';
+import { cn, formatDate, formatDateKey, parseDateString } from '@/lib/utils';
 import { useOccasionsMatching } from '@/lib/hooks/use-translated-constants';
 import { useUserToday } from '@/lib/hooks/use-user';
 import { useAiUiEnabled } from '@/lib/hooks/use-features';
@@ -271,18 +272,36 @@ function OutfitsPageContent() {
     );
   };
 
+  // The day panel shows one day of the month on screen: today there, else the month's first day.
+  const dayForMonth = (ref: MonthRef) =>
+    todayKey.startsWith(formatMonthParam(ref)) ? todayKey : `${formatMonthParam(ref)}-01`;
+
+  const showDay = (day: string, ref: MonthRef) => {
+    setSelectedDate(day);
+    const params = new URLSearchParams(searchParams.toString());
+    params.set('view', 'calendar');
+    params.set('month', formatMonthParam(ref));
+    params.set('day', day);
+    router.replace(`/dashboard/outfits?${params}`, { scroll: false });
+  };
+
   const handleMonthChange = (year: number, month: number) => {
     const nextRef = { year, month };
     setPickedMonth(nextRef);
-    setSelectedDate(null);
-    updateQuery({ month: nextRef });
+    showDay(dayForMonth(nextRef), nextRef);
   };
 
   const handleShiftMonth = (delta: number) => {
     const nextRef = shiftMonth(monthRef, delta);
     setPickedMonth(nextRef);
-    setSelectedDate(null);
-    updateQuery({ month: nextRef });
+    showDay(dayForMonth(nextRef), nextRef);
+  };
+
+  const handleSelectDay = (date: Date) => {
+    const day = formatDateKey(date);
+    const ref = { year: date.getFullYear(), month: date.getMonth() + 1 };
+    if (ref.year !== monthRef.year || ref.month !== monthRef.month) setPickedMonth(ref);
+    showDay(day, ref);
   };
 
   const calendarOutfits: Outfit[] = calendarQuery.data?.outfits ?? [];
@@ -296,9 +315,9 @@ function OutfitsPageContent() {
     () => buildCalendarEntries(calendarQuery.data?.outfits ?? [], monthPlans ?? [], monthRef),
     [calendarQuery.data, monthPlans, monthRef],
   );
-  const selectedDayEntries = selectedDate
-    ? monthEntries.filter((entry) => entry.day === selectedDate)
-    : [];
+  // Calendar (Michael, 2026-12-07; it was its own tab before): one day is always open, today
+  // unless the person picked another, with its weather and everything the day can do.
+  const shownDay = selectedDate ?? dayForMonth(monthRef);
 
   const outfits = useMemo(
     () => listQuery.data?.pages.flatMap((page) => page.outfits) ?? [],
@@ -580,8 +599,8 @@ function OutfitsPageContent() {
                   year={monthRef.year}
                   month={monthRef.month}
                   outfits={calendarOutfits}
-                  selectedDate={selectedDate ? parseDateString(selectedDate) : null}
-                  onSelectDate={(d: Date) => setSelectedDate(formatDateKey(d))}
+                  selectedDate={parseDateString(shownDay)}
+                  onSelectDate={handleSelectDay}
                   onMonthChange={handleMonthChange}
                   plannedDays={plannedDays}
                 />
@@ -590,9 +609,22 @@ function OutfitsPageContent() {
           </Card>
 
           <div className="space-y-4">
-            {selectedDate && (
-              <CalendarDayPlan day={selectedDate} back="/dashboard/outfits?view=calendar" />
-            )}
+            <Card data-testid="calendar-day">
+              <CardContent className="space-y-4 p-4">
+                <div className="space-y-1 border-b pb-3">
+                  <h2 className="text-lg font-semibold">
+                    {formatDate(parseDateString(shownDay), locale, {
+                      weekday: 'long',
+                      day: 'numeric',
+                      month: 'long',
+                      year: 'numeric',
+                    })}
+                  </h2>
+                  <DayWeather day={shownDay} today={todayKey} />
+                </div>
+                <DayPlanPanel key={shownDay} day={shownDay} back="/dashboard/outfits?view=calendar" />
+              </CardContent>
+            </Card>
             {calendarError ? (
               <div className="text-center py-8 text-destructive">{t('loadError')}</div>
             ) : calendarLoading ? (
@@ -601,34 +633,13 @@ function OutfitsPageContent() {
                   <Skeleton key={i} className="aspect-[3/2] rounded-lg" />
                 ))}
               </div>
-            ) : selectedDate && selectedDayEntries.length === 0 ? (
-              selectedDate >= todayKey || plannedDays.has(selectedDate) ? null : (
-              <div className="flex flex-col items-center justify-center py-8 px-4 text-center">
-                <CalendarDays className="h-8 w-8 text-muted-foreground mb-2" />
-                <p className="text-sm text-muted-foreground">
-                  {t('calendar.noOutfitsOnDay')}
-                </p>
-              </div>
-              )
             ) : (
               <>
-                {selectedDate && (
-                  <div className="border-b pb-3">
-                    <h2 className="text-lg font-semibold">
-                      {formatShortDate(selectedDate, locale)}
-                    </h2>
-                    <p className="text-sm text-muted-foreground">
-                      {t('calendar.outfitCount', { count: selectedDayEntries.length })}
-                    </p>
-                  </div>
-                )}
-                {!selectedDate && (
-                  <p className="text-sm text-muted-foreground">
-                    {t('calendar.monthlyCount', { count: monthEntries.length })}
-                  </p>
-                )}
+                <p className="text-sm text-muted-foreground">
+                  {t('calendar.monthlyCount', { count: monthEntries.length })}
+                </p>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {(selectedDate ? selectedDayEntries : monthEntries).map((entry) => (
+                  {monthEntries.map((entry) => (
                     <OutfitCard
                       key={`${entry.day}-${entry.mark}-${entry.outfit.id}`}
                       outfit={entry.outfit}

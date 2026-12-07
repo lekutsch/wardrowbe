@@ -60,7 +60,7 @@ export default function StudioEditorPage() {
   const forDay = !isEditMode && askedDay && /^\d{4}-\d{2}-\d{2}$/.test(askedDay) ? askedDay : null;
   const backTo = searchParams.get('back');
   const swapDay = forDay && searchParams.get('swap') === '1' ? forDay : null;
-  const dayHref = (day: string) => dayReturnHref(backTo, day) ?? `/dashboard/calendar?day=${day}`;
+  const dayHref = (day: string) => dayReturnHref(backTo, day) ?? `/dashboard/outfits?view=calendar&day=${day}`;
 
   const [state, dispatch] = useReducer(studioReducer, INITIAL_STUDIO_STATE);
   const [draftPrompted, setDraftPrompted] = useState(false);

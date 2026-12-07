@@ -2,7 +2,6 @@ import {
   BarChart3,
   Bell,
   Brain,
-  CalendarDays,
   HeartHandshake,
   History,
   Home,
@@ -38,7 +37,7 @@ export const SCHEDULED_SUGGESTIONS_ENABLED = false;
 const SCHEDULE_ROUTES = ['/dashboard/notifications'];
 
 /**
- * The history page is switched off (Michael, 2026-12-07): the calendar tab shows the same days
+ * The history page is switched off (Michael, 2026-12-07): Outfits > Calendar shows the same days
  * (worn and planned), fills, swaps and empties them, and rates worn outfits. The page stays in
  * the code; true brings it back.
  */
@@ -72,13 +71,13 @@ export interface NavEntry {
 
 /** The side menu (desktop sidebar and the phone's slide-in menu), in order. */
 const MAIN: NavEntry[] = [
-  // Same order as the bottom bar first (Michael, 2026-12-07), then the rest as before.
+  // Same order as the bottom bar first (Michael, 2026-12-07), then the rest as before. The
+  // calendar is Outfits > Calendar, no tab of its own (Michael, 2026-12-07).
   { label: 'dashboard', href: '/dashboard', icon: Home },
-  { label: 'calendar', href: '/dashboard/calendar', icon: CalendarDays },
+  { label: 'wardrobe', href: '/dashboard/wardrobe', icon: Shirt },
   { label: 'suggestOutfit', href: '/dashboard/suggest', icon: Sparkles },
   { label: 'tryOn', href: '/dashboard/try-on', icon: ScanFace },
   { label: 'outfits', href: '/dashboard/outfits', icon: LayoutGrid },
-  { label: 'wardrobe', href: '/dashboard/wardrobe', icon: Shirt },
   { label: 'scan', href: '/dashboard/scan', icon: ScanSearch },
   { label: 'pairings', href: '/dashboard/pairings', icon: Layers },
   { label: 'history', href: '/dashboard/history', icon: History },
@@ -97,11 +96,10 @@ const SECONDARY: NavEntry[] = [
  * is in the top bar, right of the language globe (and in the menu). */
 const BOTTOM: NavEntry[] = [
   { label: 'dashboard', href: '/dashboard', icon: Home },
-  { label: 'calendar', href: '/dashboard/calendar', icon: CalendarDays },
+  { label: 'wardrobe', href: '/dashboard/wardrobe', icon: Shirt },
   { label: 'suggest', href: '/dashboard/suggest', icon: Sparkles },
   { label: 'tryOn', href: '/dashboard/try-on', icon: ScanFace },
   { label: 'outfits', href: '/dashboard/outfits', icon: LayoutGrid },
-  { label: 'wardrobe', href: '/dashboard/wardrobe', icon: Shirt },
 ];
 
 function visible(entries: NavEntry[], aiUiEnabled: boolean | undefined): NavEntry[] {
