@@ -58,7 +58,7 @@ beforeEach(() => {
 
 describe('DetailsPanel AI assist', () => {
   it('names the canvas piece that already fills the spot', async () => {
-    assistWith([studioItem('1', 'shirt', 'Shirt')], [studioItem('2', 't-shirt', 'Tee')])
+    assistWith([studioItem('1', 'shirt', 'Shirt')], [studioItem('2', 'top', 'Tee')])
     await waitFor(() =>
       expect(toast.info).toHaveBeenCalledWith(
         'outfits.details.skippedItem {"name":"Tee","other":"Shirt"}'

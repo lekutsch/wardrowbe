@@ -18,7 +18,7 @@ async def _items(db_session, user_id):
             status=ItemStatus.ready,
             primary_color="blue",
         )
-        for item_type in ("t-shirt", "jeans", "sneakers")
+        for item_type in ("top", "jeans", "sneakers")
     ]
     db_session.add_all(items)
     await db_session.commit()

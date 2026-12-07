@@ -39,7 +39,7 @@ def test_removes_duplicate_bottom(second_bottom):
 def test_removes_duplicate_base_top():
     tshirt_id, polo_id, pants_id = _ids(3)
     item_type_map = {
-        tshirt_id: "t-shirt",
+        tshirt_id: "top",
         polo_id: "polo",
         pants_id: "jeans",
     }
@@ -52,7 +52,7 @@ def test_removes_duplicate_base_top():
 def test_allows_layering_base_top_plus_mid_layer():
     tshirt_id, cardigan_id, pants_id = _ids(3)
     item_type_map = {
-        tshirt_id: "t-shirt",
+        tshirt_id: "top",
         cardigan_id: "cardigan",
         pants_id: "jeans",
     }
@@ -71,7 +71,7 @@ def test_allows_layering_base_top_plus_mid_layer():
         ("hoodie", "coat"),
         ("hoodie", "vest"),
         ("hoodie", "cardigan"),
-        ("t-shirt", "hoodie"),
+        ("top", "hoodie"),
     ],
 )
 def test_allows_layering_a_piece_under_another(under, over):
@@ -165,7 +165,7 @@ def test_tights_coexist_with_dress():
 
 def test_overalls_leave_room_for_a_top():
     overalls, tshirt, heels = _ids(3)
-    item_type_map = {overalls: "overalls", tshirt: "t-shirt", heels: "heels"}
+    item_type_map = {overalls: "overalls", tshirt: "top", heels: "heels"}
     result = deduplicate_by_body_slot([overalls, tshirt, heels], item_type_map)
     assert result == [overalls, tshirt, heels]
 
@@ -289,7 +289,7 @@ def test_canonical_order_full_outfit():
         shoes_id: "sneakers",
         jacket_id: "jacket",
         pants_id: "jeans",
-        shirt_id: "t-shirt",
+        shirt_id: "top",
     }
     result = canonical_item_order(
         [socks_id, shoes_id, jacket_id, pants_id, shirt_id], item_type_map
@@ -307,7 +307,7 @@ def test_canonical_order_empty_list():
 def test_mandatory_item_overrides_earlier_duplicate():
     ai_shirt_id, mandatory_shirt_id, pants_id = _ids(3)
     item_type_map = {
-        ai_shirt_id: "t-shirt",
+        ai_shirt_id: "top",
         mandatory_shirt_id: "polo",
         pants_id: "jeans",
     }
@@ -421,7 +421,7 @@ def test_remove_legwear_keeps_requested_tights_and_everything_else():
     skirt, top, tights, requested_tights, shoes = _ids(5)
     item_type_map = {
         skirt: "skirt",
-        top: "t-shirt",
+        top: "top",
         tights: "tights",
         requested_tights: "tights",
         shoes: "shoes",
@@ -454,7 +454,7 @@ def _typed(*types):
         (("jeans", "sneakers"), ("dress",), ["upper"]),
         (("bag",), ("shirt", "jeans", "shoes"), ["upper", "lower", "feet"]),
         (("tights", "skirt", "blouse"), ("hat",), []),
-        (("overalls", "heels"), ("t-shirt", "jeans", "sneakers"), ["upper"]),
+        (("overalls", "heels"), ("top", "jeans", "sneakers"), ["upper"]),
     ],
     ids=[
         "no-top",
@@ -482,7 +482,7 @@ def test_missing_regions_only_counts_what_the_wardrobe_can_fill(outfit, wardrobe
 
 def test_fill_adds_the_best_ranked_top_before_a_layer():
     (jeans, sneakers), outfit_types = _typed("jeans", "sneakers")
-    ranked, ranked_types = _typed("jacket", "t-shirt", "shirt")
+    ranked, ranked_types = _typed("jacket", "top", "shirt")
     filled = fill_missing_regions([jeans, sneakers], ranked, outfit_types | ranked_types)
     assert filled == [jeans, sneakers, ranked[1]]
 
@@ -526,7 +526,7 @@ def test_has_wearable_piece(outfit, wardrobe, expected):
 @pytest.mark.parametrize(
     ("requested", "wardrobe", "expected"),
     [
-        (("skirt",), ("t-shirt", "sneakers"), True),
+        (("skirt",), ("top", "sneakers"), True),
         (("skirt",), ("dress", "sneakers"), False),
         (("coat",), ("hoodie", "jeans", "boots"), True),
         (("suit",), ("dress", "shoes"), False),
@@ -568,13 +568,13 @@ def test_fill_never_uses_a_dress_or_suit_as_the_missing_top():
 
 def test_fill_leaves_a_complete_outfit_alone():
     outfit, types = _typed("shirt", "jeans", "sneakers")
-    ranked, ranked_types = _typed("t-shirt", "pants", "boots")
+    ranked, ranked_types = _typed("top", "pants", "boots")
     assert fill_missing_regions(outfit, ranked, types | ranked_types) == outfit
 
 
 def test_fill_prefers_a_top_to_a_better_ranked_hoodie():
     (jeans, sneakers), outfit_types = _typed("jeans", "sneakers")
-    ranked, ranked_types = _typed("hoodie", "t-shirt")
+    ranked, ranked_types = _typed("hoodie", "top")
     filled = fill_missing_regions([jeans, sneakers], ranked, outfit_types | ranked_types)
     assert filled == [jeans, sneakers, ranked[1]]
 

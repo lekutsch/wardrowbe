@@ -15,6 +15,7 @@ from pydantic import (
 from app.models.item import ItemStatus, ProcessingKind, TaggingStatus
 from app.schemas.color import ColorList, ColorName
 from app.utils.errors import ErrorParams
+from app.utils.garment_vocabulary import canonical_type
 from app.utils.signed_urls import sign_image_url, sign_optional
 
 
@@ -50,6 +51,12 @@ class ItemBase(BaseModel):
     purchase_price: Decimal | None = Field(None, ge=0)
     favorite: bool = False
 
+    # A retired type name ("t-shirt") from any client is stored as the type it is now.
+    @field_validator("type")
+    @classmethod
+    def _canonical_type(cls, value: str) -> str:
+        return canonical_type(value)
+
 
 class ItemCreate(ItemBase):
     tags: ItemTags | None = None
@@ -72,6 +79,11 @@ class ItemUpdate(BaseModel):
     # The short summary the AI writes. A person's version is kept through later analyses; an
     # empty one hands it back to the AI.
     ai_description: str | None = Field(None, max_length=1000)
+
+    @field_validator("type")
+    @classmethod
+    def _canonical_type(cls, value: str | None) -> str | None:
+        return None if value is None else canonical_type(value)
 
     @field_validator("ai_description")
     @classmethod
@@ -250,6 +262,11 @@ class ItemFilterFields(BaseModel):
     favorite: bool | None = None
     is_archived: bool = False
     search: str | None = None
+
+    @field_validator("type")
+    @classmethod
+    def _canonical_type(cls, value: str | None) -> str | None:
+        return None if value is None else canonical_type(value)
 
 
 class ItemFilter(ItemFilterFields):

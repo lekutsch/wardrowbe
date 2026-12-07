@@ -178,7 +178,7 @@ class TestNoWashExclusion:
     ):
         from app.services.recommendation_service import RecommendationService
 
-        shirt = await _item(db_session, test_user, "t-shirt")
+        shirt = await _item(db_session, test_user, "top")
         shirt.needs_wash = True
         await db_session.commit()
         candidates = await RecommendationService(db_session).get_candidate_items(

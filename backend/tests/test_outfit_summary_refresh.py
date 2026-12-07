@@ -35,7 +35,7 @@ def _answer(content: str) -> AsyncMock:
 async def items(db_session, test_user):
     made = {}
     for item_type, color in [
-        ("t-shirt", "white"),
+        ("polo", "white"),
         ("jeans", "blue"),
         ("sneakers", "white"),
         ("shirt", "light blue"),
@@ -93,7 +93,7 @@ class TestPatchMarksTextStale:
         self, client, auth_headers, db_session, test_user, items
     ):
         outfit = await _outfit(
-            db_session, test_user, [items["t-shirt"], items["jeans"], items["sneakers"]]
+            db_session, test_user, [items["polo"], items["jeans"], items["sneakers"]]
         )
         response = await _patch(
             client, auth_headers, outfit, [items["shirt"], items["jeans"], items["sneakers"]]
@@ -109,13 +109,13 @@ class TestPatchMarksTextStale:
         self, client, auth_headers, db_session, test_user, items
     ):
         outfit = await _outfit(
-            db_session, test_user, [items["t-shirt"], items["jeans"], items["sneakers"]]
+            db_session, test_user, [items["polo"], items["jeans"], items["sneakers"]]
         )
         response = await _patch(
             client,
             auth_headers,
             outfit,
-            [items["sneakers"], items["t-shirt"], items["jeans"]],
+            [items["sneakers"], items["polo"], items["jeans"]],
             name="Weekend",
         )
         assert response.status_code == 200
@@ -125,7 +125,7 @@ class TestPatchMarksTextStale:
         self, client, auth_headers, db_session, test_user, items
     ):
         outfit = await _outfit(
-            db_session, test_user, [items["t-shirt"], items["jeans"]], ai_text=False
+            db_session, test_user, [items["polo"], items["jeans"]], ai_text=False
         )
         response = await _patch(client, auth_headers, outfit, [items["shirt"], items["jeans"]])
         assert response.status_code == 200
@@ -136,7 +136,7 @@ class TestPatchMarksTextStale:
 class TestRefreshSummary:
     async def _stale(self, client, auth_headers, db_session, test_user, items) -> Outfit:
         outfit = await _outfit(
-            db_session, test_user, [items["t-shirt"], items["jeans"], items["sneakers"]]
+            db_session, test_user, [items["polo"], items["jeans"], items["sneakers"]]
         )
         await _patch(
             client, auth_headers, outfit, [items["shirt"], items["jeans"], items["sneakers"]]
@@ -161,7 +161,7 @@ class TestRefreshSummary:
 
         prompt = ai.call_args.args[0]
         assert "shirt" in prompt and "light blue" in prompt
-        assert "t-shirt" not in prompt  # the swapped-out piece is not described
+        assert "polo" not in prompt  # the swapped-out piece is not described
         assert "18°C" in prompt
 
         # Stays fresh when read again.
@@ -172,7 +172,7 @@ class TestRefreshSummary:
     async def test_fresh_text_is_not_sent_to_the_ai_again(
         self, client, auth_headers, db_session, test_user, items
     ):
-        outfit = await _outfit(db_session, test_user, [items["t-shirt"], items["jeans"]])
+        outfit = await _outfit(db_session, test_user, [items["polo"], items["jeans"]])
         ai = _answer(json.dumps(NEW_TEXT))
         with patch(GENERATE, ai):
             response = await client.post(

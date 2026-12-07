@@ -44,7 +44,7 @@ async def studio_user(db_session):
 @pytest_asyncio.fixture
 async def wardrobe_items(db_session, studio_user):
     items = []
-    for item_type in ["t-shirt", "jeans", "sneakers", "jacket", "dress"]:
+    for item_type in ["top", "jeans", "sneakers", "jacket", "dress"]:
         item = ClothingItem(
             id=uuid4(),
             user_id=studio_user.id,
@@ -566,5 +566,5 @@ async def test_items_ordered_canonically(db_session, studio_user, wardrobe_items
     await db_session.commit()
 
     types_in_order = [oi.item.type for oi in sorted(outfit.items, key=lambda x: x.position)]
-    assert types_in_order.index("t-shirt") < types_in_order.index("jeans")
+    assert types_in_order.index("top") < types_in_order.index("jeans")
     assert types_in_order.index("jeans") < types_in_order.index("sneakers")

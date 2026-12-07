@@ -111,7 +111,7 @@ describe('renderCatalogue', () => {
         '_4 Stücke, exportiert am 28. November 2026_',
         '',
         '## Oberteile (1)',
-        '- **[1] Oxford (Hemd) - von Uniqlo**',
+        '- **[1] Oxford (Shirt) - von Uniqlo**',
         '  - Beschreibung: Crisp oxford.',
         '  - Details: Farbe: Marineblau (mit Weiß und Rot) | Material: Baumwolle | Muster: Gestreift | Formalität: Leger | Stil: Freizeit und Minimalistisch | Saison: Sommer und Frühling | Passform: Slim',
         '  - Notizen: Line one ## Not a heading',
@@ -132,7 +132,7 @@ describe('renderCatalogue', () => {
   it('writes one line per item for plain text', () => {
     expect(renderCatalogue(wardrobe([shirt, jeans, boots]), 'text', de)).toBe(
       [
-        '1. Oxford (Hemd) - von Uniqlo [Marineblau | Baumwolle]: Crisp oxford.',
+        '1. Oxford (Shirt) - von Uniqlo [Marineblau | Baumwolle]: Crisp oxford.',
         `2. ${deQuoted('Old faithful')} - Jeans [Marineblau | Denim]`,
         '3. Trail runner (Moon boots)',
         '',

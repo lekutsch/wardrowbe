@@ -33,6 +33,9 @@ OCCASION_FORMALITY: dict[str, tuple[str, ...]] = {
 }
 COLORS: tuple[str, ...] = tuple(entry["value"] for entry in _DATA["colors"])
 COLOR_ALIASES: dict[str, str] = dict(_DATA["color_aliases"])
+# Names a type used to have, or that a model or client may still send, mapped to the type they now
+# are. "t-shirt" was its own type until 2026-12 and is a shirt now (subtype "t-shirt").
+TYPE_ALIASES: dict[str, str] = dict(_DATA["type_aliases"])
 
 
 # Zero-width space, word joiner and BOM are dropped so that a name made only of them reads as blank
@@ -75,6 +78,29 @@ def canonical_primary_color(name: str) -> str | None:
 
 def canonical_colors(names: list[str]) -> list[str]:
     return list(dict.fromkeys(c for c in map(canonical_color, names) if c))
+
+
+def normalize_type(name: object) -> str | None:
+    """The vocabulary type a name means ("T-Shirt" and "tee" are "shirt"), or None if it is none."""
+    if not isinstance(name, str):
+        return None
+    key = _color_key(name)
+    for candidate in (key, key.replace(" ", "-")):
+        if candidate in ITEM_ROLE:
+            return candidate
+        if candidate in TYPE_ALIASES:
+            return TYPE_ALIASES[candidate]
+    return None
+
+
+# A retired type name becomes its current one; anything else passes through unchanged, so clients
+# that send types outside the vocabulary (and "unknown") keep working as before.
+def canonical_type(name: str) -> str:
+    key = _color_key(name)
+    for candidate in (key, key.replace(" ", "-")):
+        if candidate in TYPE_ALIASES:
+            return TYPE_ALIASES[candidate]
+    return name
 
 
 def types_for_role(role: str) -> list[str]:

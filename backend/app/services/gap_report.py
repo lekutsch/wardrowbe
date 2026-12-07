@@ -25,7 +25,6 @@ FALLBACK_FORMALITY = ("casual", "smart-casual")
 SLOTS = ("top", "bottom", "one_piece", "shoes")
 # Types most wardrobes rely on: listed when the user owns none or only one.
 COMMON_TYPES = (
-    "t-shirt",
     "shirt",
     "sweater",
     "jeans",

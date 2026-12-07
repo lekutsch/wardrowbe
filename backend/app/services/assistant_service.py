@@ -39,7 +39,7 @@ from app.services.image_service import ImageService
 from app.services.outfit_service import disliked_clause
 from app.services.recommendation_service import RecommendationService
 from app.utils.errors import Coded
-from app.utils.garment_vocabulary import ITEM_ROLE, TYPES
+from app.utils.garment_vocabulary import ITEM_ROLE, TYPES, normalize_type
 from app.utils.prompts import load_prompt
 from app.utils.signed_urls import sign_image_url
 from app.utils.timezone import get_user_today
@@ -375,7 +375,7 @@ def _clean_new_pieces(raw) -> list[dict]:
     for entry in raw if isinstance(raw, list) else []:
         if not isinstance(entry, dict):
             continue
-        piece_type = str(entry.get("type") or "").strip().lower()
+        piece_type = normalize_type(entry.get("type")) or ""
         description = " ".join(str(entry.get("description") or "").split())
         if piece_type not in TYPES or not description:
             continue

@@ -18,7 +18,7 @@ from app.workers.tagging import _ai_may_set
 # --------------------------------------------------------------------------
 
 EARLIER_GUESS = {
-    "type": "t-shirt",
+    "type": "top",
     "subtype": "crew",
     "primary_color": "white",
     "colors": ["white"],
@@ -180,7 +180,7 @@ class TestReplaceInTheWorker:
 
         await _analyse(db_session, item, item_image, replace=False)
 
-        assert (item.type, item.subtype) == ("t-shirt", "crew")
+        assert (item.type, item.subtype) == ("top", "crew")
         assert item.pattern == "solid"
         assert item.primary_color == "white"
         assert item.tags["pattern"] == "solid"
@@ -285,7 +285,7 @@ class TestReplaceInTheWorker:
 
         await _analyse(db_session, item, item_image, replace=True)
 
-        assert item.type == "t-shirt"
+        assert item.type == "top"
         assert item.primary_color == "white"
         assert item.material == "cotton"
         assert item.pattern == "solid"

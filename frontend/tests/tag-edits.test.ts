@@ -216,7 +216,7 @@ describe('subtypeAfterTypeChange', () => {
   })
 
   it('drops a subtype that belongs to a different type', () => {
-    expect(subtypeAfterTypeChange('t-shirt', 'button-down')).toBe('')
+    expect(subtypeAfterTypeChange('top', 'button-down')).toBe('')
     expect(subtypeAfterTypeChange('dress', 'button-down')).toBe('')
   })
 
@@ -248,7 +248,7 @@ describe('subtypeAfterTypeChange', () => {
   })
 
   it('matches however the subtype is written', () => {
-    expect(subtypeAfterTypeChange('t-shirt', ' Button Down ')).toBe('')
+    expect(subtypeAfterTypeChange('top', ' Button Down ')).toBe('')
   })
 
   it('leaves an empty subtype alone', () => {

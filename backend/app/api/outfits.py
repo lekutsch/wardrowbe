@@ -74,6 +74,7 @@ from app.services.suggestion_cache import clear_suggestions, remember_dismissed
 from app.services.weather_service import WeatherData
 from app.utils.auth import get_current_user
 from app.utils.errors import CodedHTTPException, http_error
+from app.utils.garment_vocabulary import canonical_type
 from app.utils.outfit_summary import is_summary_stale
 from app.utils.rate_limit import rate_limit_by_user
 from app.utils.scales import RATING_MAX, RATING_MIN
@@ -765,7 +766,7 @@ async def list_outfits(
         worn=worn,
         worn_or_planned=worn_or_planned,
         disliked=disliked,
-        item_type=item_type or source_type,
+        item_type=canonical_type(item_type or source_type) if (item_type or source_type) else None,
         family_member_view=family_member_id is not None,
         search=search,
         occasions=[key.strip() for key in occasions.split(",") if key.strip()]

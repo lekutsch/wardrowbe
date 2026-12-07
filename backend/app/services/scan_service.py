@@ -46,7 +46,7 @@ from app.services.ai_service import AIService, ClothingTags
 from app.services.image_service import ImageService
 from app.services.tryon_service import _encode_jpeg
 from app.utils.errors import Coded
-from app.utils.garment_vocabulary import FORMALITY, ITEM_ROLE, canonical_color
+from app.utils.garment_vocabulary import FORMALITY, ITEM_ROLE, canonical_color, canonical_type
 from app.utils.preference_defaults import DEFAULT_OCCASION
 
 logger = logging.getLogger(__name__)
@@ -427,7 +427,7 @@ def _formality_index(value: str | None) -> int | None:
 
 def similarity(tags: dict, item: ClothingItem) -> float:
     """0 to 1: how alike the scanned piece and a wardrobe piece are. Different roles never match."""
-    scan_type = tags.get("type")
+    scan_type = canonical_type(tags.get("type") or "")
     role = ITEM_ROLE.get(scan_type or "")
     if not role or ITEM_ROLE.get(item.type) != role:
         return 0.0
@@ -531,6 +531,9 @@ def compare(
     style_profile: dict | None = None,
 ) -> dict:
     """The full comparison shown on a completed scan."""
+    # A scan tagged before "t-shirt" became "shirt" compares as the shirt it now is.
+    if isinstance(scan.get("type"), str):
+        scan = {**scan, "type": canonical_type(scan["type"])}
     if len(items) < MIN_READY_ITEMS:
         return {
             "verdict": "add_more",
@@ -577,7 +580,7 @@ def compare(
 
     scan_type = scan.get("type")
     owned_of_type = sum(1 for i in items if i.type == scan_type)
-    # Tagging calls a long-sleeved tee "t-shirt" one day and "shirt" the next, so a basic isn't
+    # Neighbouring types blur (a top tagged "top" one day and "blouse" the next), so a basic isn't
     # missing when something the same or very close is owned, whatever its type is called.
     close = any(m["label"] in ("same", "very_close") for m in matches)
     if scan_type in gap.COMMON_TYPES and owned_of_type < 2 and not close:

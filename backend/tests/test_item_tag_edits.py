@@ -337,7 +337,7 @@ class TestUserEditedKeys:
     ):
         item = await _make_item(db_session, test_user, type="shirt", tags={"pattern": "solid"})
 
-        await _patch(client, auth_headers, item.id, {"type": "t-shirt", "subtype": "crew"})
+        await _patch(client, auth_headers, item.id, {"type": "polo", "subtype": "crew"})
 
         assert (await _reload(db_session, item.id)).tags["user_edited_keys"] == ["type", "subtype"]
 
@@ -402,7 +402,7 @@ class TestUserEditedKeys:
         item = await _make_item(
             db_session,
             test_user,
-            type="t-shirt",
+            type="top",
             subtype="button-down",
             tags={"user_edited_keys": ["subtype"]},
         )
