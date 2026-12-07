@@ -651,6 +651,9 @@ class LearningService:
             signal += 0.3
         elif outfit.status == OutfitStatus.rejected:
             signal -= 0.5
+        elif outfit.feedback is not None and outfit.feedback.accepted is False:
+            # "Try another": a dislike like thumbs down, kept as a skipped suggestion.
+            signal -= 0.5
 
         if outfit.feedback:
             if outfit.feedback.rating is not None:

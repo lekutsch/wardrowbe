@@ -42,6 +42,21 @@ class OutfitListFilters:
     search: str | None = None
     occasions: list[str] | None = None
     cloned_from_outfit_id: UUID | None = None
+    # Disliked outfits (see disliked_clause) show only under the "Disliked" chip.
+    disliked: bool = False
+
+
+def disliked_clause():
+    """An outfit the user did not like: turned down (thumbs down) or waved away with "Try
+    another". Never one that was worn. Every list leaves these out unless it asks for them."""
+    worn = Outfit.feedback.has(
+        and_(UserFeedback.worn_at.is_not(None), UserFeedback.actually_worn.is_not(False))
+    )
+    tried_another = and_(
+        Outfit.status == OutfitStatus.skipped,
+        Outfit.feedback.has(UserFeedback.accepted.is_(False)),
+    )
+    return and_(or_(Outfit.status == OutfitStatus.rejected, tried_another), ~worn)
 
 
 E = TypeVar("E", bound=StrEnum)
@@ -105,12 +120,17 @@ class OutfitService:
         )
         return refreshed.scalar_one()
 
-    async def dismiss_suggestion(self, outfit_id: UUID, user_id: UUID) -> list[UUID]:
-        """ "Try another": the user does not want this suggestion, so it is deleted.
+    async def dismiss_suggestion(
+        self, outfit_id: UUID, user_id: UUID, *, dislike: bool = False
+    ) -> list[UUID]:
+        """Let a suggestion go.
 
-        Only an unanswered suggestion for a day goes. Anything the user kept in some way (a
-        lookbook entry, a worn or planned look, a look with wear history) is only marked
-        skipped, as before. Returns the pieces of the deleted suggestion, or [] if it stayed.
+        dislike ("Try another"): the suggestion is kept as disliked (status skipped, feedback
+        accepted=False), so the learning counts it; it shows only under the "Disliked" chip.
+        Without dislike (a new request, or another option was chosen) an unanswered suggestion
+        for a day is deleted. Anything the user kept in some way (a lookbook entry, a worn or
+        planned look, a look with wear history) is only marked skipped and stays where it is.
+        Returns the pieces of the deleted suggestion, or [] if it stayed.
         """
         outfit = await self.db.scalar(
             select(Outfit)
@@ -138,9 +158,14 @@ class OutfitService:
                 .where(ItemHistory.outfit_id == outfit.id)
             )
         )
-        if kept:
+        if kept or dislike:
             outfit.status = OutfitStatus.skipped
             outfit.responded_at = datetime.utcnow()
+            if dislike and not kept:
+                if outfit.feedback is None:
+                    outfit.feedback = UserFeedback(outfit_id=outfit.id, accepted=False)
+                else:
+                    outfit.feedback.accepted = False
             await self.db.commit()
             return []
 
@@ -151,6 +176,8 @@ class OutfitService:
 
     def _build_filter_clauses(self, filters: OutfitListFilters) -> list:
         clauses = [Outfit.user_id == filters.user_id]
+        disliked = disliked_clause()
+        clauses.append(disliked if filters.disliked else ~disliked)
 
         if filters.family_member_view:
             clauses.append(Outfit.scheduled_for.is_not(None))

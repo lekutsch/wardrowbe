@@ -5,10 +5,12 @@ from uuid import uuid4
 
 import pytest
 from sqlalchemy import select
+from sqlalchemy.orm import selectinload
 
 from app.models.item import ClothingItem, ItemStatus
-from app.models.outfit import Outfit, OutfitItem, OutfitSource, OutfitStatus
+from app.models.outfit import Outfit, OutfitItem, OutfitSource, OutfitStatus, UserFeedback
 from app.models.plan import OutfitPlan
+from app.services.learning_service import LearningService
 from app.services.recommendation_service import RecommendationService
 from app.services.studio_service import StudioService
 from app.utils.timezone import get_user_today
@@ -115,6 +117,72 @@ class TestTryAnother:
     ):
         resp = await client.post(f"/api/v1/outfits/{uuid4()}/skip", headers=auth_headers)
         assert resp.status_code == 404
+
+
+class TestDisliked:
+    async def _dislike(self, client, db, user, headers, items=None):
+        items = items or await _items(db, user)
+        outfit = await _suggestion(db, user, items)
+        resp = await client.post(f"/api/v1/outfits/{outfit.id}/skip?dislike=true", headers=headers)
+        assert resp.status_code == 204, resp.text
+        return outfit.id, items
+
+    async def test_try_another_keeps_it_as_disliked(
+        self, client, db_session, test_user, auth_headers
+    ):
+        outfit_id, _ = await self._dislike(client, db_session, test_user, auth_headers)
+
+        db_session.expire_all()
+        kept = await db_session.scalar(
+            select(Outfit).where(Outfit.id == outfit_id).options(selectinload(Outfit.feedback))
+        )
+        assert kept.status == OutfitStatus.skipped
+        assert kept.feedback.accepted is False
+
+    async def test_disliked_shows_only_under_its_chip(
+        self, client, db_session, test_user, auth_headers
+    ):
+        outfit_id, _ = await self._dislike(client, db_session, test_user, auth_headers)
+        rejected_items = await _items(db_session, test_user, n=4)
+        rejected = await _suggestion(
+            db_session, test_user, rejected_items, status=OutfitStatus.rejected
+        )
+        kept = await _suggestion(db_session, test_user, await _items(db_session, test_user))
+
+        for params in ("group=outfit", "group=day", ""):
+            listed = await client.get(f"/api/v1/outfits?{params}", headers=auth_headers)
+            ids = {o["id"] for o in listed.json()["outfits"]}
+            assert str(kept.id) in ids
+            assert str(outfit_id) not in ids and str(rejected.id) not in ids
+
+        disliked = await client.get(
+            "/api/v1/outfits?group=outfit&disliked=true", headers=auth_headers
+        )
+        ids = {o["id"] for o in disliked.json()["outfits"]}
+        assert ids == {str(outfit_id), str(rejected.id)}
+
+        group = await client.get(f"/api/v1/outfits/{outfit_id}/group", headers=auth_headers)
+        assert group.status_code == 200, group.text
+
+    async def test_a_disliked_look_never_joins_a_kept_one(
+        self, client, db_session, test_user, auth_headers
+    ):
+        items = await _items(db_session, test_user)
+        look = await _suggestion(db_session, test_user, items, scheduled_for=None)
+        outfit_id, _ = await self._dislike(client, db_session, test_user, auth_headers, items)
+
+        listed = await client.get("/api/v1/outfits?group=outfit", headers=auth_headers)
+        cards = [o for o in listed.json()["outfits"] if o["id"] == str(look.id)]
+        assert len(cards) == 1
+        assert str(outfit_id) not in {m["id"] for m in cards[0]["group"]["members"]}
+
+    async def test_the_learning_counts_it_like_thumbs_down(self, db_session, test_user):
+        items = await _items(db_session, test_user)
+        outfit = await _suggestion(db_session, test_user, items, status=OutfitStatus.skipped)
+        outfit.feedback = UserFeedback(outfit_id=outfit.id, accepted=False)
+        await db_session.commit()
+
+        assert LearningService(db_session)._get_outfit_signal(outfit) == -0.5
 
 
 class TestAiTextOnCopies:

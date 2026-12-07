@@ -8,9 +8,11 @@ Create Date: 2026-12-06
    highlights and tip, so the outfit page lost them after "Save to lookbook". Copies that have
    no AI text of their own get it from the look they were copied from, if that still has the
    same pieces. Run a few times so a wear of a lookbook copy of a suggestion gets it too.
-2. Suggestions dismissed with "Try another" (status skipped) are deleted now; old ones still
-   showed under Outfits. Only unanswered AI suggestions for a day, never worn or planned and
-   without wear history, are removed.
+2. Old skipped suggestions still showed under Outfits. From now on "Try another" keeps a
+   suggestion as disliked (feedback accepted=False, "Disliked" chip) and every other skip
+   deletes it. Old skipped rows cannot tell a dislike from an option left behind, so they are
+   deleted. Only unanswered AI suggestions for a day, never worn or planned and without wear
+   history, are removed.
 """
 
 from collections.abc import Sequence
@@ -44,8 +46,8 @@ def upgrade() -> None:
             """
         )
 
-    # data-safety: reviewed - Michael asked (2026-12-06) that suggestions dismissed with "Try
-    # another" are deleted; only unanswered AI suggestions that were never worn, planned or kept.
+    # data-safety: reviewed - Michael asked (2026-12-06) that old skipped suggestions leave the
+    # Outfits list; only unanswered AI suggestions that were never worn, planned or kept.
     op.execute(
         """
         DELETE FROM outfits o

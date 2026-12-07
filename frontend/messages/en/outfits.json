@@ -97,6 +97,7 @@
   "empty": {
     "ai": "No AI suggestions yet.",
     "all": "No outfits yet. Create your first look!",
+    "disliked": "No disliked outfits yet. Outfits you pass on with \"Try Another\" or thumbs down show up here.",
     "myLooks": "No lookbook templates yet.",
     "pairings": "No pairings yet.",
     "replacements": "No replacement outfits yet.",
@@ -105,6 +106,7 @@
   "filters": {
     "ai": "AI",
     "all": "All",
+    "disliked": "Disliked",
     "lookbook": "Lookbook",
     "pairings": "Pairings",
     "replacements": "Replacements",

@@ -290,6 +290,7 @@ class BulkOutfitFilters(BaseModel):
     has_source_item: bool | None = None
     worn: bool | None = None
     worn_or_planned: bool = False
+    disliked: bool = False
     item_type: str | None = None
     search: str | None = None
     occasions: Annotated[list[str] | None, Field(max_length=MAX_SEARCH_OCCASIONS)] = None
@@ -722,6 +723,10 @@ async def list_outfits(
     worn_or_planned: bool = Query(
         False, description="Worn outfits and looks planned for today or a coming day"
     ),
+    disliked: bool = Query(
+        False,
+        description='Only disliked outfits (thumbs down, "Try another"); otherwise left out',
+    ),
     item_type: str | None = Query(None),
     source_type: str | None = Query(
         None, description="Legacy alias for item_type used by /pairings"
@@ -759,6 +764,7 @@ async def list_outfits(
         has_source_item=has_source_item,
         worn=worn,
         worn_or_planned=worn_or_planned,
+        disliked=disliked,
         item_type=item_type or source_type,
         family_member_view=family_member_id is not None,
         search=search,
@@ -1035,16 +1041,26 @@ async def skip_outfit(
     outfit_id: UUID,
     db: DbSession,
     current_user: Annotated[User, Depends(get_current_user)],
+    dislike: bool = False,
 ) -> None:
-    """ "Try another": the suggestion is not wanted and is deleted (see dismiss_suggestion)."""
+    """Let a suggestion go (see dismiss_suggestion).
+
+    dislike=true is "Try another": the suggestion is kept as disliked and the learning counts
+    it. Without it (a new request, another option chosen) the suggestion is deleted and
+    teaches nothing.
+    """
     occasion = await db.scalar(
         select(Outfit.occasion).where(
             and_(Outfit.id == outfit_id, Outfit.user_id == current_user.id)
         )
     )
-    item_ids = await OutfitService(db).dismiss_suggestion(outfit_id, current_user.id)
+    item_ids = await OutfitService(db).dismiss_suggestion(
+        outfit_id, current_user.id, dislike=dislike
+    )
     if item_ids:
         await remember_dismissed(current_user.id, item_ids)
+    if dislike:
+        await _run_learning_safely(db, outfit_id, current_user.id)
     if occasion:
         await clear_suggestions(current_user.id, occasion)
 
