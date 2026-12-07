@@ -34,7 +34,7 @@ from app.models.outfit import (
 from app.models.plan import OutfitPlan
 from app.models.tryon import TryOn
 from app.services.item_service import ItemService
-from app.services.outfit_service import OutfitListFilters, OutfitService
+from app.services.outfit_service import OutfitListFilters, OutfitService, disliked_clause
 from app.services.plan_service import PlanService
 from app.utils.errors import Coded
 
@@ -156,14 +156,21 @@ class OutfitGroup:
         )
 
 
-async def _item_sets(db: AsyncSession, user_id: UUID, scope: str) -> dict[UUID, tuple]:
-    """Every outfit of the user with the key of its group and its creation time."""
+async def _item_sets(
+    db: AsyncSession, user_id: UUID, scope: str, disliked: bool = False
+) -> dict[UUID, tuple]:
+    """Every outfit of the user with the key of its group and its creation time.
+
+    Disliked outfits are a world of their own: they never join a group with outfits the user
+    kept, and are only grouped when the "Disliked" chip asks for them.
+    """
     if scope not in SCOPES:
         raise ValueError(f"unknown grouping scope {scope}")
+    dislike = disliked_clause()
     rows = await db.execute(
         select(Outfit.id, Outfit.created_at, Outfit.scheduled_for, OutfitItem.item_id)
         .outerjoin(OutfitItem, OutfitItem.outfit_id == Outfit.id)
-        .where(Outfit.user_id == user_id)
+        .where(Outfit.user_id == user_id, dislike if disliked else ~dislike)
     )
     items: dict[UUID, set[UUID]] = defaultdict(set)
     info: dict[UUID, tuple[datetime, date | None]] = {}
@@ -238,7 +245,7 @@ async def list_groups(
     card shows every tag; matched_ids says which rows the filters picked.
     """
     matched = set(await OutfitService(db).get_ids_by_filter(filters))
-    item_sets = await _item_sets(db, filters.user_id, scope)
+    item_sets = await _item_sets(db, filters.user_id, scope, disliked=filters.disliked)
     groups = [
         g for g in _build_groups(item_sets, scope).values() if matched.intersection(g.member_ids)
     ]
@@ -255,6 +262,10 @@ async def get_group(db: AsyncSession, user_id: UUID, outfit_id: UUID) -> OutfitG
     """The outfit-scope group of one row: the outfit as the Outfits list shows it."""
     item_sets = await _item_sets(db, user_id, SCOPE_OUTFIT)
     entry = item_sets.get(outfit_id)
+    if entry is None:
+        # A disliked outfit opened from the "Disliked" chip.
+        item_sets = await _item_sets(db, user_id, SCOPE_OUTFIT, disliked=True)
+        entry = item_sets.get(outfit_id)
     if entry is None:
         return None
     group = _build_groups(item_sets, SCOPE_OUTFIT)[entry[0]]

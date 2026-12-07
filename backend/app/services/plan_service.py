@@ -41,6 +41,7 @@ from app.models.plan import OutfitPlan
 from app.models.user import User
 from app.services.item_service import ItemService
 from app.services.learning_service import record_reaction
+from app.services.outfit_service import disliked_clause
 from app.utils.errors import Coded
 from app.utils.timezone import get_user_today
 
@@ -436,7 +437,8 @@ class PlanService:
         rows = await self.db.execute(
             select(Outfit.id, Outfit.scheduled_for, Outfit.created_at, OutfitItem.item_id)
             .outerjoin(OutfitItem, OutfitItem.outfit_id == Outfit.id)
-            .where(Outfit.user_id == user_id)
+            # A plan never moves onto a look the user disliked.
+            .where(Outfit.user_id == user_id, ~disliked_clause())
         )
         items: dict[UUID, set] = {}
         info: dict[UUID, tuple] = {}

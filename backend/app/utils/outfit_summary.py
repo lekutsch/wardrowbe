@@ -22,3 +22,18 @@ def mark_summary_stale(outfit: Outfit) -> None:
     raw[STALE_KEY] = True
     # A new dict, so SQLAlchemy sees the JSONB column change.
     outfit.ai_raw_response = raw
+
+
+def copy_ai_summary(source: Outfit, target: Outfit) -> None:
+    """Give a copy of a look (lookbook entry, dated wear) the AI text of the look it copies.
+
+    Every view of the look then shows the same headline, highlights and tip, whichever record
+    it opens. A stale mark travels with the text, so the copy is rewritten too.
+    """
+    if not has_ai_summary(source):
+        return
+    target.reasoning = source.reasoning
+    target.style_notes = source.style_notes
+    target.ai_raw_response = (
+        dict(source.ai_raw_response) if isinstance(source.ai_raw_response, dict) else None
+    )

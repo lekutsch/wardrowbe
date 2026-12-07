@@ -1,5 +1,6 @@
 import json
 import logging
+import time
 
 from app.utils.redis_lock import get_redis
 
@@ -81,3 +82,51 @@ async def has_cached(user_id, occasion, include_items: list | None = None) -> bo
     except Exception:
         logger.warning("Failed to check suggestion cache", exc_info=True)
         return False
+
+
+# Suggestions the user waved away ("Try another") are deleted, so nothing about them is left
+# in the database. Their pieces are kept here for a while, so the next suggestions still avoid
+# repeating them, as they did when the rows stayed around.
+DISMISSED_PREFIX = "suggest:dismissed"
+DISMISSED_TTL = 12 * 3600
+DISMISSED_KEEP = 10
+
+
+def _dismissed_key(user_id) -> str:
+    return f"{DISMISSED_PREFIX}:{user_id}"
+
+
+async def remember_dismissed(user_id, item_ids: list, now: float | None = None) -> None:
+    if len(item_ids) < 2:
+        return
+    now = time.time() if now is None else now
+    member = ",".join(sorted(str(i) for i in item_ids))
+    try:
+        redis = await get_redis()
+        key = _dismissed_key(user_id)
+        pipe = redis.pipeline()
+        pipe.zadd(key, {member: now})
+        pipe.zremrangebyscore(key, "-inf", now - DISMISSED_TTL)
+        pipe.zremrangebyrank(key, 0, -(DISMISSED_KEEP + 1))
+        pipe.expire(key, DISMISSED_TTL)
+        await pipe.execute()
+    except Exception:
+        logger.warning("Failed to remember a dismissed suggestion", exc_info=True)
+
+
+async def recent_dismissed(user_id, hours: int, now: float | None = None) -> list[list[str]]:
+    """Item id sets of suggestions dismissed in the last hours, newest first."""
+    if hours <= 0:
+        return []
+    now = time.time() if now is None else now
+    try:
+        redis = await get_redis()
+        members = await redis.zrevrangebyscore(_dismissed_key(user_id), "+inf", now - hours * 3600)
+    except Exception:
+        logger.warning("Failed to read dismissed suggestions", exc_info=True)
+        return []
+    result = []
+    for m in members:
+        text = m.decode() if isinstance(m, bytes) else m
+        result.append([part for part in text.split(",") if part])
+    return result

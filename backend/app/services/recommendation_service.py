@@ -39,7 +39,7 @@ from app.services.item_scorer import (
     stays_above_hot_threshold,
     temperature_band,
 )
-from app.services.suggestion_cache import pop_suggestion, push_suggestions
+from app.services.suggestion_cache import pop_suggestion, push_suggestions, recent_dismissed
 from app.services.weather_service import (
     GeocodingServiceError,
     WeatherData,
@@ -330,6 +330,15 @@ class RecommendationService:
             item_ids = frozenset(outfit_item.item_id for outfit_item in outfit.items)
             if len(item_ids) >= 2:
                 combinations.add(item_ids)
+
+        # Suggestions dismissed with "Try another" are deleted; only their pieces are kept.
+        for ids in await recent_dismissed(user.id, hours):
+            try:
+                dismissed = frozenset(UUID(i) for i in ids)
+            except ValueError:
+                continue
+            if len(dismissed) >= 2:
+                combinations.add(dismissed)
 
         return combinations
 

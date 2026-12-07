@@ -9,7 +9,7 @@ from sqlalchemy import Select, and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.models.item import ClothingItem
+from app.models.item import ClothingItem, ItemHistory
 from app.models.outfit import (
     FamilyOutfitRating,
     Outfit,
@@ -42,6 +42,21 @@ class OutfitListFilters:
     search: str | None = None
     occasions: list[str] | None = None
     cloned_from_outfit_id: UUID | None = None
+    # Disliked outfits (see disliked_clause) show only under the "Disliked" chip.
+    disliked: bool = False
+
+
+def disliked_clause():
+    """An outfit the user did not like: turned down (thumbs down) or waved away with "Try
+    another". Never one that was worn. Every list leaves these out unless it asks for them."""
+    worn = Outfit.feedback.has(
+        and_(UserFeedback.worn_at.is_not(None), UserFeedback.actually_worn.is_not(False))
+    )
+    tried_another = and_(
+        Outfit.status == OutfitStatus.skipped,
+        Outfit.feedback.has(UserFeedback.accepted.is_(False)),
+    )
+    return and_(or_(Outfit.status == OutfitStatus.rejected, tried_another), ~worn)
 
 
 E = TypeVar("E", bound=StrEnum)
@@ -63,6 +78,16 @@ def parse_enum_csv(raw: str, enum_type: type[E]) -> tuple[list[E], list[str]]:
 
 def _escape_like(term: str) -> str:
     return term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+# Suggestions nobody answered yet; "Try another" deletes them.
+_DISMISSABLE_STATUSES = (
+    OutfitStatus.pending,
+    OutfitStatus.sent,
+    OutfitStatus.viewed,
+    OutfitStatus.skipped,
+    OutfitStatus.expired,
+)
 
 
 class OutfitService:
@@ -95,8 +120,64 @@ class OutfitService:
         )
         return refreshed.scalar_one()
 
+    async def dismiss_suggestion(
+        self, outfit_id: UUID, user_id: UUID, *, dislike: bool = False
+    ) -> list[UUID]:
+        """Let a suggestion go.
+
+        dislike ("Try another"): the suggestion is kept as disliked (status skipped, feedback
+        accepted=False), so the learning counts it; it shows only under the "Disliked" chip.
+        Without dislike (a new request, or another option was chosen) an unanswered suggestion
+        for a day is deleted. Anything the user kept in some way (a lookbook entry, a worn or
+        planned look, a look with wear history) is only marked skipped and stays where it is.
+        Returns the pieces of the deleted suggestion, or [] if it stayed.
+        """
+        outfit = await self.db.scalar(
+            select(Outfit)
+            .where(and_(Outfit.id == outfit_id, Outfit.user_id == user_id))
+            .options(selectinload(Outfit.items), selectinload(Outfit.feedback))
+        )
+        if not outfit:
+            raise CodedHTTPException(
+                status.HTTP_404_NOT_FOUND, "OUTFIT_NOT_FOUND", "Outfit not found"
+            )
+
+        kept = (
+            outfit.status not in _DISMISSABLE_STATUSES
+            or outfit.scheduled_for is None
+            or outfit.source not in (OutfitSource.scheduled, OutfitSource.on_demand)
+            or (outfit.feedback is not None and outfit.feedback.worn_at is not None)
+            or await self.db.scalar(
+                select(func.count())
+                .select_from(OutfitPlan)
+                .where(OutfitPlan.outfit_id == outfit.id)
+            )
+            or await self.db.scalar(
+                select(func.count())
+                .select_from(ItemHistory)
+                .where(ItemHistory.outfit_id == outfit.id)
+            )
+        )
+        if kept or dislike:
+            outfit.status = OutfitStatus.skipped
+            outfit.responded_at = datetime.utcnow()
+            if dislike and not kept:
+                if outfit.feedback is None:
+                    outfit.feedback = UserFeedback(outfit_id=outfit.id, accepted=False)
+                else:
+                    outfit.feedback.accepted = False
+            await self.db.commit()
+            return []
+
+        item_ids = [oi.item_id for oi in outfit.items]
+        await self.db.delete(outfit)
+        await self.db.commit()
+        return item_ids
+
     def _build_filter_clauses(self, filters: OutfitListFilters) -> list:
         clauses = [Outfit.user_id == filters.user_id]
+        disliked = disliked_clause()
+        clauses.append(disliked if filters.disliked else ~disliked)
 
         if filters.family_member_view:
             clauses.append(Outfit.scheduled_for.is_not(None))

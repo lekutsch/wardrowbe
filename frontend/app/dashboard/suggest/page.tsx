@@ -576,8 +576,8 @@ function OutfitResultsView({
 
 // suggest-options materialises all three looks up front, so any the user walks away from
 // would otherwise sit in history as pending forever.
-// With dislike ("Try another") the learning counts it as a dislike; starting a new request
-// or keeping another option only lets it go.
+// With dislike ("Try another") they are kept as disliked, for the learning and the "Disliked"
+// chip; otherwise (a new request, another option chosen) they are deleted.
 async function discardAlternatives(outfits: Outfit[], keepId?: string, dislike = false) {
   await Promise.allSettled(
     outfits

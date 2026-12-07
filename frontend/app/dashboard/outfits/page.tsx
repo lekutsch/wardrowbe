@@ -79,7 +79,8 @@ type FilterChip =
   | 'worn'
   | 'pairings'
   | 'replacements'
-  | 'ai';
+  | 'ai'
+  | 'disliked';
 
 type ViewMode = 'list' | 'calendar';
 
@@ -90,6 +91,7 @@ const CHIP_ORDER: FilterChip[] = [
   'pairings',
   'replacements',
   'ai',
+  'disliked',
 ];
 
 const CHIP_KEYS: Record<FilterChip, string> = {
@@ -99,6 +101,7 @@ const CHIP_KEYS: Record<FilterChip, string> = {
   pairings: 'filters.pairings',
   replacements: 'filters.replacements',
   ai: 'filters.ai',
+  disliked: 'filters.disliked',
 };
 
 const EMPTY_KEYS: Record<FilterChip, string> = {
@@ -108,6 +111,7 @@ const EMPTY_KEYS: Record<FilterChip, string> = {
   pairings: 'empty.pairings',
   replacements: 'empty.replacements',
   ai: 'empty.ai',
+  disliked: 'empty.disliked',
 };
 
 function chipToFilters(chip: FilterChip, search: string, occasions: string[]): OutfitFilters {
@@ -131,6 +135,10 @@ function chipToFilters(chip: FilterChip, search: string, occasions: string[]): O
       return filters;
     case 'ai':
       filters.source = 'scheduled,on_demand';
+      return filters;
+    case 'disliked':
+      // Thumbs down and "Try another": shown only here, never under "All".
+      filters.disliked = true;
       return filters;
     case 'all':
     default:

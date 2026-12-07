@@ -67,6 +67,9 @@ export function DetailsPanel({
         include_items: items.map((i) => i.id),
       });
 
+      // Only its pieces are used here; the suggestion itself is not kept as an outfit.
+      Promise.resolve(api.post(`/outfits/${result.id}/skip`)).catch(() => {});
+
       const aiStudioItems = result.items.map(toStudioItem);
       const { merged, skipped } = mergeAiAssist(items, aiStudioItems);
 
