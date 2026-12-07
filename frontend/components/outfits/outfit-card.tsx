@@ -29,6 +29,10 @@ interface OutfitCardProps {
   selectMode?: boolean;
   selected?: boolean;
   onSelect?: (id: string, checked: boolean) => void;
+  /** Calendar list: the day the card stands for, shown instead of the record's own date. */
+  day?: string;
+  /** Calendar list: what the look is on that day, shown instead of where it came from. */
+  dayMark?: 'worn' | 'planned';
 }
 
 // Typed against the en catalog because the app does not register its messages with next-intl,
@@ -97,7 +101,15 @@ function getMetaLabel(outfit: Outfit, t: OutfitCardTranslator, locale: string, t
   }
 }
 
-export function OutfitCard({ outfit, onClick, selectMode, selected, onSelect }: OutfitCardProps) {
+export function OutfitCard({
+  outfit,
+  onClick,
+  selectMode,
+  selected,
+  onSelect,
+  day,
+  dayMark,
+}: OutfitCardProps) {
   const typeLabel = useTypeLabel();
   const t: OutfitCardTranslator = useTranslations('outfits.cards');
   const locale = useLocale();
@@ -173,7 +185,11 @@ export function OutfitCard({ outfit, onClick, selectMode, selected, onSelect }: 
               </div>
             )}
           </div>
-          {outfit.group ? (
+          {dayMark ? (
+            <div className="absolute top-2 right-2">
+              <OutfitTagBadge tag={dayMark} />
+            </div>
+          ) : outfit.group ? (
             <div className="absolute top-2 right-2 flex max-w-[60%] flex-wrap justify-end gap-1">
               {outfit.group.tags.map((tag) => (
                 <OutfitTagBadge key={tag} tag={tag} />
@@ -199,7 +215,7 @@ export function OutfitCard({ outfit, onClick, selectMode, selected, onSelect }: 
             <Badge variant="outline" className="capitalize">
               {occasionLabel(outfit.occasion)}
             </Badge>
-            <span>{getMetaLabel(outfit, t, locale, getUserToday())}</span>
+            <span>{getMetaLabel(day ? { ...outfit, scheduled_for: day } : outfit, t, locale, getUserToday())}</span>
           </div>
         </div>
       </CardContent>

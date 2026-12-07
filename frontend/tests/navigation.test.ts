@@ -22,10 +22,10 @@ describe('menus', () => {
     expect(isHiddenRoute('/invite', true)).toBe(true)
   })
 
-  it('the calendar is in the side menu and the bottom bar', () => {
-    expect(hrefs(mainNavigation(true))).toContain('/dashboard/calendar')
-    expect(hrefs(bottomNavigation(true))).toContain('/dashboard/calendar')
-    expect(isHiddenRoute('/dashboard/calendar', false)).toBe(false)
+  it('the calendar has no tab of its own: it is Outfits > Calendar (Michael, 2026-12-07)', () => {
+    for (const list of [mainNavigation(true), secondaryNavigation(true), bottomNavigation(true)]) {
+      expect(hrefs(list)).not.toContain('/dashboard/calendar')
+    }
   })
 
   it('the bottom bar keeps to six tabs, settings stays in the menu', () => {
@@ -50,14 +50,13 @@ describe('menus', () => {
   it('bottom bar and menu start in the same order (Michael, 2026-12-07)', () => {
     const start = [
       '/dashboard',
-      '/dashboard/calendar',
+      '/dashboard/wardrobe',
       '/dashboard/suggest',
       '/dashboard/try-on',
       '/dashboard/outfits',
-      '/dashboard/wardrobe',
     ]
     expect(hrefs(bottomNavigation(true))).toEqual(start)
-    expect(hrefs(mainNavigation(true)).slice(0, 6)).toEqual(start)
+    expect(hrefs(mainNavigation(true)).slice(0, 5)).toEqual(start)
     expect(hrefs(bottomNavigation(true))).not.toContain('/dashboard/settings')
   })
 

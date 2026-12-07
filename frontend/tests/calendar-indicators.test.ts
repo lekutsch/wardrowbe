@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildWornDays, dayMark } from '@/lib/outfits/calendar-indicators';
+import { buildCalendarEntries, buildWornDays, dayMark } from '@/lib/outfits/calendar-indicators';
 import type { Outfit } from '@/lib/hooks/use-outfits';
 
 function outfit(
@@ -58,5 +58,40 @@ describe('calendar day marks', () => {
     expect(dayMark('2026-12-08', worn, planned)).toBe('planned');
     expect(dayMark('2026-12-09', worn, planned)).toBeNull();
     expect(dayMark('2026-12-08', worn)).toBeNull();
+  });
+});
+
+// The list next to the calendar shows only what was worn or is planned in that month
+// (Michael, 2026-12-07).
+describe('calendar month list', () => {
+  const dec = { year: 2026, month: 12 };
+
+  it('keeps worn outfits and plans of the month, drops suggestions and other months', () => {
+    const look = outfit(null, false, { id: 'look' });
+    const entries = buildCalendarEntries(
+      [
+        outfit('2026-12-06', true),
+        outfit('2026-12-07', false),
+        outfit('2026-11-30', true),
+      ],
+      [
+        { day: '2026-12-10', outfit: look },
+        { day: '2027-01-02', outfit: look },
+      ],
+      dec,
+    );
+    expect(entries.map((e) => [e.day, e.mark])).toEqual([
+      ['2026-12-06', 'worn'],
+      ['2026-12-10', 'planned'],
+    ]);
+  });
+
+  it('a worn day does not list a plan for the same day', () => {
+    const entries = buildCalendarEntries(
+      [outfit('2026-12-06', true)],
+      [{ day: '2026-12-06', outfit: outfit(null, false, { id: 'look' }) }],
+      dec,
+    );
+    expect(entries.map((e) => e.mark)).toEqual(['worn']);
   });
 });
