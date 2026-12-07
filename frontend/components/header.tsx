@@ -1,6 +1,7 @@
 'use client';
 
-import { Menu, Moon, Sun, LogOut } from 'lucide-react';
+import Link from 'next/link';
+import { Menu, Moon, Sun, LogOut, Settings } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { signOut } from 'next-auth/react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -62,7 +63,8 @@ export function Header({ onMenuClick }: HeaderProps) {
 
       <div className="flex flex-1 gap-x-4 self-stretch lg:gap-x-6">
         <div className="flex flex-1" />
-        <div className="flex items-center gap-x-4 lg:gap-x-6">
+        {/* Tighter on phones, so theme, language, settings, avatar and sign-out fit at 320px. */}
+        <div className="flex items-center gap-x-1 sm:gap-x-4 lg:gap-x-6">
           <Button
             variant="ghost"
             size="icon"
@@ -75,9 +77,15 @@ export function Header({ onMenuClick }: HeaderProps) {
 
           <LocaleSwitcher />
 
+          <Button variant="ghost" size="icon" asChild>
+            <Link href="/dashboard/settings" aria-label={t('settings')} title={t('settings')}>
+              <Settings className="h-5 w-5" />
+            </Link>
+          </Button>
+
           <div className="hidden lg:block lg:h-6 lg:w-px lg:bg-border" aria-hidden="true" />
 
-          <div className="flex items-center gap-x-4">
+          <div className="flex items-center gap-x-1 sm:gap-x-4">
             <Avatar className="h-8 w-8">
               <AvatarImage src={user?.avatar_url || ''} alt={user?.display_name || ''} />
               <AvatarFallback>{getInitials(user?.display_name)}</AvatarFallback>

@@ -10,7 +10,7 @@ import uuid
 from datetime import date, datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Date, DateTime, ForeignKey, UniqueConstraint, func
+from sqlalchemy import Boolean, Date, DateTime, ForeignKey, UniqueConstraint, func
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -38,3 +38,25 @@ class OutfitPlan(Base):
     )
 
     outfit: Mapped["Outfit"] = relationship("Outfit")
+
+
+class DayReaction(Base):
+    """How the person liked the outfit of a day: thumbs up, and "Complimented" (someone
+    complimented it). Kept per day, so the dashboard and the calendar show the same answer, and
+    it stays when the day's plan turns into a worn record. It goes when the day is emptied or
+    gets another outfit; changing single pieces keeps it (Michael, 2026-12-07)."""
+
+    __tablename__ = "day_reactions"
+    __table_args__ = (UniqueConstraint("user_id", "day", name="uq_day_reactions_user_day"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    day: Mapped[date] = mapped_column(Date, nullable=False)
+    liked: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    complimented: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )

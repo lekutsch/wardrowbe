@@ -48,7 +48,9 @@
   "dashboard": {
     "today": "今日のコーデ",
     "tomorrow": "明日のコーデ",
-    "setLocation": "天気予報を見るには場所を設定してください"
+    "setLocation": "天気予報を見るには場所を設定してください",
+    "dayAfter": "明後日のコーデ",
+    "todayShort": "今日"
   },
   "suggestFor": {
     "label": "どの日のコーデ?",
@@ -82,5 +84,10 @@
     "body": "このコーデはこの日に着たことにならず、アイテムの着用日も1日減ります。ルックブックのルックと提案は残ります。",
     "confirm": "空にする"
   },
-  "piecesChanged": "アイテムを変更しました"
+  "piecesChanged": "アイテムを変更しました",
+  "reaction": {
+    "like": "いいね",
+    "complimented": "褒められた",
+    "count": "{count}回褒められた"
+  }
 }

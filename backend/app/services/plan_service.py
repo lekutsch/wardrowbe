@@ -39,6 +39,7 @@ from app.models.outfit import (
 )
 from app.models.plan import OutfitPlan
 from app.models.user import User
+from app.services.day_reactions import clear_reaction
 from app.services.item_service import ItemService
 from app.services.learning_service import record_reaction
 from app.services.outfit_service import disliked_clause
@@ -231,12 +232,14 @@ class PlanService:
             if not replace:
                 raise PlanDayTakenError("the day already has a plan")
             await self.db.delete(existing)
+            await clear_reaction(self.db, user.id, day)
             await self.db.flush()
         worn = await self.worn_on_day(user.id, day)
         if worn:
             if not replace:
                 raise PlanDayTakenError("something was already worn that day")
             await self.unwear_day(user.id, worn)
+            await clear_reaction(self.db, user.id, day)
 
     async def unwear_day(self, user_id: UUID, worn: list[Outfit]) -> None:
         """Take back what was worn on a day so another outfit can take its place. The pieces'
@@ -267,6 +270,7 @@ class PlanService:
         worn = await self.worn_on_day(user.id, day)
         if worn:
             await self.unwear_day(user.id, worn)
+        await clear_reaction(self.db, user.id, day)
         return len(worn)
 
     def _accept_suggestion(self, look: Outfit) -> None:
@@ -312,6 +316,9 @@ class PlanService:
             if not moving and plan.day < get_user_today(user):
                 raise PlanDayOutOfRangeError("a past day is answered, not changed")
             look = await self._load_look(user.id, outfit_id)
+        if moving or look is not None:
+            # The answer (thumbs up, complimented) was about this day's outfit.
+            await clear_reaction(self.db, user.id, plan.day)
         if moving:
             await self._take_day(user, day, replace, keep_plan_id=plan.id)
             plan.day = day
@@ -323,6 +330,7 @@ class PlanService:
 
     async def remove(self, user: User, plan_id: UUID) -> None:
         plan = await self.get_plan(user.id, plan_id, lock=True)
+        await clear_reaction(self.db, user.id, plan.day)
         await self.db.delete(plan)
         await self.db.flush()
 
@@ -335,6 +343,7 @@ class PlanService:
         replace: bool,
         outfit_id: UUID | None = None,
         look_id: UUID | None = None,
+        keep_reaction: bool = False,
     ) -> None:
         """Before a wear is recorded on a day: make sure no other outfit holds the day.
 
@@ -353,6 +362,9 @@ class PlanService:
         worn = [o for o in await self.worn_on_day(user.id, day) if o.id != outfit_id]
         if (plan_conflict or worn) and not replace:
             raise PlanDayTakenError("the day already has another outfit")
+        if (plan_conflict or worn) and not keep_reaction:
+            # Another outfit takes the day; changing its pieces (keep_reaction) keeps the answer.
+            await clear_reaction(self.db, user.id, day)
         if worn:
             await self.unwear_day(user.id, worn)
 

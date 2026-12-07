@@ -82,6 +82,7 @@ async def record_day_wears(
     *,
     replace: bool = False,
     look_id: UUID | None = None,
+    keep_reaction: bool = False,
 ) -> int:
     """Record that these pieces were worn on a day, the one way every flow does it.
 
@@ -93,7 +94,13 @@ async def record_day_wears(
 
     ensure_not_future(user, day)
     await PlanService(db).claim_day_for_wear(
-        user, day, item_ids, replace=replace, outfit_id=outfit_id, look_id=look_id
+        user,
+        day,
+        item_ids,
+        replace=replace,
+        outfit_id=outfit_id,
+        look_id=look_id,
+        keep_reaction=keep_reaction,
     )
     already = set(
         (
@@ -440,14 +447,22 @@ class StudioService:
         return await self._reload_outfit(wear.id)
 
     async def log_worn(
-        self, user: User, item_ids: list[UUID], day: date, occasion: str, replace: bool = False
+        self,
+        user: User,
+        item_ids: list[UUID],
+        day: date,
+        occasion: str,
+        replace: bool = False,
+        keep_reaction: bool = False,
     ) -> Outfit:
         """Log What I Wore: the pieces worn on a day, in place of what was planned there."""
         from app.services.plan_service import PlanService, ensure_not_future
 
         ensure_not_future(user, day)
         await validate_item_ownership(self.db, user.id, item_ids)
-        await PlanService(self.db).claim_day_for_wear(user, day, item_ids, replace=replace)
+        await PlanService(self.db).claim_day_for_wear(
+            user, day, item_ids, replace=replace, keep_reaction=keep_reaction
+        )
         outfit = await self.create_from_scratch(
             user=user,
             item_ids=item_ids,
@@ -468,6 +483,7 @@ class StudioService:
             occasion,
             outfit.id,
             replace=replace,
+            keep_reaction=keep_reaction,
         )
         await self.db.flush()
         return await self._reload_outfit(outfit.id)

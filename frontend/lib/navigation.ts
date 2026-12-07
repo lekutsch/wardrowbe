@@ -37,6 +37,15 @@ export const SCHEDULED_SUGGESTIONS_ENABLED = false;
 
 const SCHEDULE_ROUTES = ['/dashboard/notifications'];
 
+/**
+ * The history page is switched off (Michael, 2026-12-07): the calendar tab shows the same days
+ * (worn and planned), fills, swaps and empties them, and rates worn outfits. The page stays in
+ * the code; true brings it back.
+ */
+export const HISTORY_ENABLED = false;
+
+const HISTORY_ROUTES = ['/dashboard/history'];
+
 function isUnder(pathname: string, routes: string[]): boolean {
   return routes.some((route) => pathname === route || pathname.startsWith(route + '/'));
 }
@@ -46,10 +55,11 @@ export function isFamilyRoute(pathname: string): boolean {
 }
 
 /** A page the app does not offer right now: AI pages with the AI UI off, family pages,
- * the schedules and notifications page. */
+ * the schedules and notifications page, the history page. */
 export function isHiddenRoute(pathname: string, aiUiEnabled: boolean | undefined): boolean {
   if (!FAMILY_ENABLED && isFamilyRoute(pathname)) return true;
   if (!SCHEDULED_SUGGESTIONS_ENABLED && isUnder(pathname, SCHEDULE_ROUTES)) return true;
+  if (!HISTORY_ENABLED && isUnder(pathname, HISTORY_ROUTES)) return true;
   return !aiUiEnabled && isAiRoute(pathname);
 }
 
@@ -62,13 +72,14 @@ export interface NavEntry {
 
 /** The side menu (desktop sidebar and the phone's slide-in menu), in order. */
 const MAIN: NavEntry[] = [
+  // Same order as the bottom bar first (Michael, 2026-12-07), then the rest as before.
   { label: 'dashboard', href: '/dashboard', icon: Home },
-  { label: 'wardrobe', href: '/dashboard/wardrobe', icon: Shirt },
   { label: 'calendar', href: '/dashboard/calendar', icon: CalendarDays },
   { label: 'suggestOutfit', href: '/dashboard/suggest', icon: Sparkles },
   { label: 'tryOn', href: '/dashboard/try-on', icon: ScanFace },
-  { label: 'scan', href: '/dashboard/scan', icon: ScanSearch },
   { label: 'outfits', href: '/dashboard/outfits', icon: LayoutGrid },
+  { label: 'wardrobe', href: '/dashboard/wardrobe', icon: Shirt },
+  { label: 'scan', href: '/dashboard/scan', icon: ScanSearch },
   { label: 'pairings', href: '/dashboard/pairings', icon: Layers },
   { label: 'history', href: '/dashboard/history', icon: History },
   { label: 'familyFeed', href: '/dashboard/family/feed', icon: HeartHandshake },
@@ -83,14 +94,14 @@ const SECONDARY: NavEntry[] = [
 ];
 
 /** The phone's bottom bar: six at most, so the labels still fit on a 320px screen. Settings
- * is in the menu (top left). */
+ * is in the top bar, right of the language globe (and in the menu). */
 const BOTTOM: NavEntry[] = [
   { label: 'dashboard', href: '/dashboard', icon: Home },
-  { label: 'wardrobe', href: '/dashboard/wardrobe', icon: Shirt },
   { label: 'calendar', href: '/dashboard/calendar', icon: CalendarDays },
   { label: 'suggest', href: '/dashboard/suggest', icon: Sparkles },
   { label: 'tryOn', href: '/dashboard/try-on', icon: ScanFace },
   { label: 'outfits', href: '/dashboard/outfits', icon: LayoutGrid },
+  { label: 'wardrobe', href: '/dashboard/wardrobe', icon: Shirt },
 ];
 
 function visible(entries: NavEntry[], aiUiEnabled: boolean | undefined): NavEntry[] {

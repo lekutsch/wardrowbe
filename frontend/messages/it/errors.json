@@ -190,5 +190,7 @@
   "pageLoad": {
     "description": "Si è verificato un errore durante il caricamento di questo contenuto. Potrebbe essere un problema temporaneo.",
     "title": "Caricamento della pagina fallito"
-  }
+  },
+  "DAY_NOT_RATEABLE": "Solo un giorno già arrivato può ricevere un mi piace o un complimento.",
+  "DAY_HAS_NO_OUTFIT": "Questo giorno non ha ancora un outfit."
 }
