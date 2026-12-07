@@ -191,5 +191,7 @@
     "title": "Échec du chargement de cette page"
   },
   "DAY_NOT_RATEABLE": "Seul un jour déjà arrivé peut recevoir un j'aime ou un compliment.",
-  "DAY_HAS_NO_OUTFIT": "Ce jour n'a pas encore de tenue."
+  "DAY_HAS_NO_OUTFIT": "Ce jour n'a pas encore de tenue.",
+  "COMPLIMENT_ONLY_TODAY": "Seule la tenue d'aujourd'hui peut recevoir un compliment.",
+  "COMPLIMENT_PIECE_NOT_IN_OUTFIT": "Cette pièce ne fait pas partie de la tenue d'aujourd'hui."
 }

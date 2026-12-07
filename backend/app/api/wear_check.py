@@ -30,7 +30,7 @@ class LogWornRequest(BaseModel):
     items: list[UUID] = Field(min_length=1, max_length=30)
     occasion: str = Field("casual", max_length=50)
     replace: bool = False
-    # "Change pieces" of a day: the day keeps its thumbs up / complimented answer.
+    # "Change pieces" of a day: the day keeps its thumbs up.
     keep_reaction: bool = False
 
 

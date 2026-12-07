@@ -49,8 +49,7 @@
     "today": "Tenue du jour",
     "tomorrow": "Tenue de demain",
     "setLocation": "Indiquez votre lieu pour voir la météo",
-    "dayAfter": "Tenue pour après-demain",
-    "todayShort": "Aujourd'hui"
+    "dayAfter": "Tenue pour après-demain"
   },
   "suggestFor": {
     "label": "Pour quel jour ?",
@@ -87,7 +86,22 @@
   "piecesChanged": "Pièces modifiées",
   "reaction": {
     "like": "J'aime",
-    "complimented": "Complimentée",
-    "count": "Complimentée {count}×"
+    "count": "Complimentée {count} fois"
+  },
+  "compliment": {
+    "button": "Compliment",
+    "today": "{count}× aujourd'hui",
+    "title": "Qu'est-ce qui a reçu un compliment ?",
+    "body": "Chaque compliment compte pour les pièces et aide les suggestions. Touchez à nouveau à chaque nouveau compliment.",
+    "wholeOutfit": "Toute la tenue",
+    "wholeOutfitHint": "Chaque pièce reçoit +1",
+    "piece": "Une seule pièce",
+    "pieceHint": "Seule la pièce choisie reçoit +1",
+    "pickTitle": "Quelle pièce a reçu un compliment ?",
+    "back": "Retour",
+    "counted": "Compliment compté",
+    "countedPiece": "Compliment compté pour {name}",
+    "undo": "Annuler",
+    "error": "Le compliment n'a pas pu être enregistré."
   }
 }

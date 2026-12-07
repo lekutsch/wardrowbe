@@ -1,9 +1,12 @@
-"""Thumbs up and "Complimented" for a day's outfit (Michael, 2026-12-07).
+"""Thumbs up for a day's outfit, and compliments per piece (Michael, 2026-12-07).
 
-Answered on the dashboard's day card or in the calendar: one answer per day, the same in both
-places, kept when the plan becomes worn after midnight. It goes when the day is emptied or gets
-another outfit; changing single pieces keeps it. A thumbs up is one extra like for the learning,
-"Complimented" two. "Complimented" is counted per piece and per outfit.
+Thumbs up is answered on the dashboard's day card or in the calendar: one answer per day, the
+same in both places, kept when the plan becomes worn after midnight. It goes when the day is
+emptied or gets another outfit; changing single pieces keeps it. It is one extra like.
+
+Compliments: only today's outfit, from the dashboard. The whole outfit (+1 every piece) or one
+piece (+1 only it); every tap counts again, the last one can be taken back. Counted per piece,
+two likes each in the learning; only a whole-outfit compliment touches item pairs.
 """
 
 from datetime import timedelta
@@ -19,12 +22,24 @@ clock = test_plans.clock
 YESTERDAY = TODAY - timedelta(days=1)
 
 
-async def _react(client, headers, day, liked=False, complimented=False):
+async def _react(client, headers, day, liked=False):
     return await client.put(
-        f"{API}/plans/day/{day.isoformat()}/reaction",
-        headers=headers,
-        json={"liked": liked, "complimented": complimented},
+        f"{API}/plans/day/{day.isoformat()}/reaction", headers=headers, json={"liked": liked}
     )
+
+
+async def _compliment(client, headers, day, item_id=None):
+    return await client.post(
+        f"{API}/plans/day/{day.isoformat()}/compliments",
+        headers=headers,
+        json={"item_id": str(item_id)} if item_id else {},
+    )
+
+
+async def _complimented(client, headers, item_id) -> int:
+    r = await client.get(f"{API}/items/{item_id}/wear-stats", headers=headers)
+    assert r.status_code == 200, r.text
+    return r.json()["complimented_count"]
 
 
 async def _reaction(client, headers, day) -> dict:
@@ -51,19 +66,16 @@ class TestOneAnswerPerDay:
     ):
         look, _items = await _look(db_session, test_user)
         assert (await _plan(client, auth_headers, look.id, TODAY)).status_code == 201
-        r = await _react(client, auth_headers, TODAY, liked=True, complimented=True)
+        r = await _react(client, auth_headers, TODAY, liked=True)
         assert r.status_code == 200, r.text
-        assert await _reaction(client, auth_headers, TODAY) == {
-            "liked": True,
-            "complimented": True,
-        }
+        assert await _reaction(client, auth_headers, TODAY) == {"liked": True}
 
         clock(TODAY + timedelta(days=1))
         day = (
             await client.get(f"{API}/plans/day/{TODAY.isoformat()}", headers=auth_headers)
         ).json()
         assert day["plan"] is None and len(day["worn"]) == 1
-        assert day["reaction"] == {"liked": True, "complimented": True}
+        assert day["reaction"] == {"liked": True}
 
     async def test_a_day_ahead_or_an_empty_day_cannot_be_answered(
         self, client, db_session, test_user, auth_headers, clock
@@ -83,11 +95,8 @@ class TestOneAnswerPerDay:
         await _plan(client, auth_headers, look.id, TODAY)
         await _react(client, auth_headers, TODAY, liked=True)
         r = await _react(client, auth_headers, TODAY)
-        assert r.json() == {"liked": False, "complimented": False}
-        assert await _reaction(client, auth_headers, TODAY) == {
-            "liked": False,
-            "complimented": False,
-        }
+        assert r.json() == {"liked": False}
+        assert await _reaction(client, auth_headers, TODAY) == {"liked": False}
 
 
 class TestTheAnswerFollowsTheOutfit:
@@ -97,12 +106,12 @@ class TestTheAnswerFollowsTheOutfit:
         look, _ = await _look(db_session, test_user)
         other, _ = await _look(db_session, test_user, name="Other")
         plan = (await _plan(client, auth_headers, look.id, TODAY)).json()
-        await _react(client, auth_headers, TODAY, complimented=True)
+        await _react(client, auth_headers, TODAY, liked=True)
         r = await client.patch(
             f"{API}/plans/{plan['id']}", headers=auth_headers, json={"outfit_id": str(other.id)}
         )
         assert r.status_code == 200, r.text
-        assert (await _reaction(client, auth_headers, TODAY))["complimented"] is False
+        assert (await _reaction(client, auth_headers, TODAY))["liked"] is False
 
     async def test_removing_the_plan_drops_it(
         self, client, db_session, test_user, auth_headers, clock
@@ -136,7 +145,7 @@ class TestTheAnswerFollowsTheOutfit:
         skirt = await _item(db_session, test_user, "skirt")
         await add_worn_day(db_session, test_user, [shirt, jeans], YESTERDAY)
         await db_session.commit()
-        await _react(client, auth_headers, YESTERDAY, complimented=True)
+        await _react(client, auth_headers, YESTERDAY, liked=True)
 
         r = await client.post(
             f"{API}/wear-check/log",
@@ -149,47 +158,117 @@ class TestTheAnswerFollowsTheOutfit:
             },
         )
         assert r.status_code == 201, r.text
-        assert (await _reaction(client, auth_headers, YESTERDAY))["complimented"] is True
+        assert (await _reaction(client, auth_headers, YESTERDAY))["liked"] is True
 
         r = await _log(client, auth_headers, YESTERDAY, [jeans.id], replace=True)
         assert r.status_code == 201, r.text
-        assert (await _reaction(client, auth_headers, YESTERDAY))["complimented"] is False
+        assert (await _reaction(client, auth_headers, YESTERDAY))["liked"] is False
 
 
 class TestLearningAndCounts:
-    async def test_thumbs_up_is_one_extra_like_complimented_two(
+    async def test_thumbs_up_is_one_extra_like_a_whole_outfit_compliment_two(
         self, client, db_session, test_user, auth_headers, clock
     ):
-        shirt = await _item(db_session, test_user, "shirt")
-        jeans = await _item(db_session, test_user, "jeans")
-        await add_worn_day(db_session, test_user, [shirt, jeans], YESTERDAY)
-        await db_session.commit()
-        user_id, ids = test_user.id, [shirt.id, jeans.id]
+        look, items = await _look(db_session, test_user)
+        assert (await _plan(client, auth_headers, look.id, TODAY)).status_code == 201
+        user_id, ids = test_user.id, [items[0].id, items[1].id]
 
-        await _react(client, auth_headers, YESTERDAY, liked=True)
-        liked = (await _pair(db_session, user_id, ids)).times_accepted
-        await _react(client, auth_headers, YESTERDAY, liked=True, complimented=True)
-        both = (await _pair(db_session, user_id, ids)).times_accepted
-        await _react(client, auth_headers, YESTERDAY)
         pair = await _pair(db_session, user_id, ids)
         plain = pair.times_accepted if pair else 0
+        await _react(client, auth_headers, TODAY, liked=True)
+        liked = (await _pair(db_session, user_id, ids)).times_accepted
+        assert (await _compliment(client, auth_headers, TODAY)).status_code == 200
+        both = (await _pair(db_session, user_id, ids)).times_accepted
 
         assert liked == plain + 1
         assert both == plain + 3
 
-    async def test_complimented_is_counted_per_piece_and_per_outfit(
+    async def test_a_single_piece_compliment_leaves_the_pairs_alone(
         self, client, db_session, test_user, auth_headers, clock
     ):
         look, items = await _look(db_session, test_user)
-        for day in (YESTERDAY, YESTERDAY - timedelta(days=1)):
-            await add_worn_day(db_session, test_user, items, day)
-        await db_session.commit()
-        for day in (YESTERDAY, YESTERDAY - timedelta(days=1)):
-            assert (await _react(client, auth_headers, day, complimented=True)).status_code == 200
+        assert (await _plan(client, auth_headers, look.id, TODAY)).status_code == 201
+        user_id, ids = test_user.id, [items[0].id, items[1].id]
+        await _react(client, auth_headers, TODAY, liked=True)
+        before = (await _pair(db_session, user_id, ids)).times_accepted
+        assert (await _compliment(client, auth_headers, TODAY, items[0].id)).status_code == 200
+        assert (await _pair(db_session, user_id, ids)).times_accepted == before
 
-        stats = (
-            await client.get(f"{API}/items/{items[0].id}/wear-stats", headers=auth_headers)
-        ).json()
-        assert stats["complimented_count"] == 2
-        outfit = (await client.get(f"{API}/outfits/{look.id}", headers=auth_headers)).json()
-        assert outfit["complimented_count"] == 2
+
+class TestCompliments:
+    async def test_whole_outfit_counts_every_piece_and_rises_each_time(
+        self, client, db_session, test_user, auth_headers, clock
+    ):
+        look, items = await _look(db_session, test_user)
+        await _plan(client, auth_headers, look.id, TODAY)
+        r = await _compliment(client, auth_headers, TODAY)
+        assert r.status_code == 200, r.text
+        assert r.json() == {"compliments": 1}
+        assert (await _compliment(client, auth_headers, TODAY)).json() == {"compliments": 2}
+        for item in items:
+            assert await _complimented(client, auth_headers, item.id) == 2
+        day = await client.get(f"{API}/plans/day/{TODAY.isoformat()}", headers=auth_headers)
+        assert day.json()["compliments"] == 2
+
+    async def test_individual_piece_counts_only_that_piece(
+        self, client, db_session, test_user, auth_headers, clock
+    ):
+        look, items = await _look(db_session, test_user)
+        await _plan(client, auth_headers, look.id, TODAY)
+        r = await _compliment(client, auth_headers, TODAY, items[0].id)
+        assert r.status_code == 200, r.text
+        assert await _complimented(client, auth_headers, items[0].id) == 1
+        assert await _complimented(client, auth_headers, items[1].id) == 0
+
+    async def test_a_piece_outside_the_outfit_is_refused(
+        self, client, db_session, test_user, auth_headers, clock
+    ):
+        look, _items = await _look(db_session, test_user)
+        stray = await _item(db_session, test_user, "skirt")
+        await _plan(client, auth_headers, look.id, TODAY)
+        r = await _compliment(client, auth_headers, TODAY, stray.id)
+        assert r.status_code == 400
+        assert r.json()["error_code"] == "COMPLIMENT_PIECE_NOT_IN_OUTFIT"
+
+    async def test_only_today_and_only_with_an_outfit(
+        self, client, db_session, test_user, auth_headers, clock
+    ):
+        look, items = await _look(db_session, test_user)
+        await add_worn_day(db_session, test_user, items, YESTERDAY)
+        await db_session.commit()
+        await _plan(client, auth_headers, look.id, TODAY + timedelta(days=1))
+        for day in (YESTERDAY, TODAY + timedelta(days=1)):
+            r = await _compliment(client, auth_headers, day)
+            assert r.status_code == 400 and r.json()["error_code"] == "COMPLIMENT_ONLY_TODAY"
+        r = await _compliment(client, auth_headers, TODAY)
+        assert r.status_code == 400 and r.json()["error_code"] == "DAY_HAS_NO_OUTFIT"
+
+    async def test_undo_takes_back_only_the_last_tap(
+        self, client, db_session, test_user, auth_headers, clock
+    ):
+        look, items = await _look(db_session, test_user)
+        await _plan(client, auth_headers, look.id, TODAY)
+        await _compliment(client, auth_headers, TODAY)
+        await _compliment(client, auth_headers, TODAY, items[0].id)
+        r = await client.delete(
+            f"{API}/plans/day/{TODAY.isoformat()}/compliments/last", headers=auth_headers
+        )
+        assert r.status_code == 200, r.text
+        assert r.json() == {"compliments": 1}
+        assert await _complimented(client, auth_headers, items[0].id) == 1
+        assert await _complimented(client, auth_headers, items[1].id) == 1
+
+    async def test_compliments_stay_with_the_pieces_when_the_day_changes(
+        self, client, db_session, test_user, auth_headers, clock
+    ):
+        look, items = await _look(db_session, test_user)
+        other, _ = await _look(db_session, test_user, name="Other")
+        plan = (await _plan(client, auth_headers, look.id, TODAY)).json()
+        await _compliment(client, auth_headers, TODAY)
+        r = await client.patch(
+            f"{API}/plans/{plan['id']}", headers=auth_headers, json={"outfit_id": str(other.id)}
+        )
+        assert r.status_code == 200, r.text
+        assert await _complimented(client, auth_headers, items[0].id) == 1
+        clock(TODAY + timedelta(days=1))
+        assert await _complimented(client, auth_headers, items[0].id) == 1

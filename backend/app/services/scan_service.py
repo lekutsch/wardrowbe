@@ -725,6 +725,32 @@ async def analyze(image_path: Path, locale: str, endpoints) -> ClothingTags:
     return await AIService(endpoints=endpoints).analyze_image(image_path, locale=locale)
 
 
+async def _colour_taste(db, user_id: uuid.UUID, prefs) -> tuple[list[str], list[str]]:
+    """Favourite and avoided colours: what the person set in Settings plus what the app learned
+    from their feedback (likes, plans and wears, thumbs, compliments; the same learned profile
+    the outfit suggestions use). A colour set as favourite is never treated as avoided."""
+    from app.services.recommendation_service import RecommendationService
+
+    stated_fav = list((prefs.color_favorites if prefs else None) or [])
+    stated_avoid = list((prefs.color_avoid if prefs else None) or [])
+    learned = await RecommendationService(db)._get_learned_preferences(user_id)
+    liked = {canonical_color(c) for c in stated_fav}
+    favorites = list(dict.fromkeys([*stated_fav, *learned.get("learned_favorite_colors", [])]))
+    avoid = list(
+        dict.fromkeys(
+            [
+                *stated_avoid,
+                *(
+                    c
+                    for c in learned.get("learned_avoid_colors", [])
+                    if canonical_color(c) not in liked
+                ),
+            ]
+        )
+    )
+    return favorites, avoid
+
+
 async def run(scan_id: uuid.UUID, session_maker) -> None:
     started = time.monotonic()
     async with session_maker() as db:
@@ -754,12 +780,13 @@ async def run(scan_id: uuid.UUID, session_maker) -> None:
                 prefs.occasion_preferences if prefs else None,
                 (prefs.default_occasion if prefs else None) or DEFAULT_OCCASION,
             )
+            favorites, avoid = await _colour_taste(db, scan.user_id, prefs)
             result = compare(
                 tag_dict,
                 items,
                 plan,
-                (prefs.color_favorites if prefs else None) or [],
-                (prefs.color_avoid if prefs else None) or [],
+                favorites,
+                avoid,
                 prefs.style_profile if prefs else None,
             )
             current = await db.scalar(

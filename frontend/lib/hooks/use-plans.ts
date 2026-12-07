@@ -25,13 +25,14 @@ export interface DayOutfits {
   day: string;
   plan: Plan | null;
   worn: Outfit[];
-  /** Thumbs up and "Complimented" for the day's outfit (backend day_reactions.py). */
+  /** Thumbs up for the day's outfit (backend day_reactions.py). */
   reaction?: DayReaction;
+  /** How many compliments the day got (backend compliments.py; only today's can be added). */
+  compliments?: number;
 }
 
 export interface DayReaction {
   liked: boolean;
-  complimented: boolean;
 }
 
 /** How far ahead a day can be planned. Suggestions reach every plannable day: the live
@@ -139,7 +140,7 @@ export function useWearPiecesOnDay() {
       items: string[];
       replace?: boolean;
       occasion?: string;
-      /** Changing the pieces of a day keeps its thumbs up / complimented. */
+      /** Changing the pieces of a day keeps its thumbs up. */
       keepReaction?: boolean;
     }) =>
       api.post<Outfit>('/wear-check/log', {
@@ -164,8 +165,8 @@ export function useUnwearDay() {
   });
 }
 
-/** Thumbs up / "Complimented" for a day that has come. One answer per day, so the dashboard
- * card and the calendar show the same; the outfit page and the pieces count compliments. */
+/** Thumbs up for a day that has come. One answer per day, so the dashboard card and the
+ * calendar show the same. */
 export function useSetDayReaction() {
   const queryClient = useQueryClient();
   useSetTokenIfAvailable();
@@ -189,5 +190,47 @@ export function useSetDayReaction() {
       queryClient.invalidateQueries({ queryKey: queryKeys.wearStats.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.analytics.all });
     },
+  });
+}
+
+function useAfterCompliment() {
+  const queryClient = useQueryClient();
+  return (day: string, compliments?: number) => {
+    const key = queryKeys.plans.day(day);
+    const before = queryClient.getQueryData<DayOutfits>(key);
+    if (before && compliments !== undefined) {
+      queryClient.setQueryData<DayOutfits>(key, { ...before, compliments });
+    }
+    queryClient.invalidateQueries({ queryKey: key });
+    queryClient.invalidateQueries({ queryKey: queryKeys.wearStats.all });
+    queryClient.invalidateQueries({ queryKey: queryKeys.analytics.all });
+  };
+}
+
+/** Someone complimented today's outfit (dashboard only): every piece gets +1, or only itemId.
+ * Every tap counts again; each piece keeps its own counter. */
+export function useComplimentDay() {
+  const after = useAfterCompliment();
+  useSetTokenIfAvailable();
+  return useMutation({
+    meta: { toastsOwnErrors: true },
+    mutationFn: ({ day, itemId }: { day: string; itemId?: string }) =>
+      api.post<{ compliments: number }>(
+        `/plans/day/${day}/compliments`,
+        itemId ? { item_id: itemId } : {}
+      ),
+    onSuccess: (data, { day }) => after(day, data?.compliments),
+  });
+}
+
+/** Take back today's last compliment (a mistap). */
+export function useUndoCompliment() {
+  const after = useAfterCompliment();
+  useSetTokenIfAvailable();
+  return useMutation({
+    meta: { toastsOwnErrors: true },
+    mutationFn: (day: string) =>
+      api.delete<{ compliments: number }>(`/plans/day/${day}/compliments/last`),
+    onSuccess: (data, day) => after(day, data?.compliments),
   });
 }

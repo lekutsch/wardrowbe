@@ -10,13 +10,14 @@ import uuid
 from datetime import date, datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Boolean, Date, DateTime, ForeignKey, UniqueConstraint, func
+from sqlalchemy import Boolean, Date, DateTime, ForeignKey, String, UniqueConstraint, func
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
 
 if TYPE_CHECKING:
+    from app.models.item import ClothingItem
     from app.models.outfit import Outfit
 
 
@@ -60,3 +61,33 @@ class DayReaction(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
+
+
+class ItemCompliment(Base):
+    """Someone complimented a piece (Michael, 2026-12-07). Only today's outfit can be
+    complimented, from the dashboard: either the whole outfit (one row per piece, sharing a
+    batch_id) or one chosen piece (one row). Every tap adds a batch, so a piece's counter is the
+    number of its rows and rises with each compliment. Rows stay when the day's outfit changes
+    later: the compliment was about the piece."""
+
+    __tablename__ = "item_compliments"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    item_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("clothing_items.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    day: Mapped[date] = mapped_column(Date, nullable=False)
+    # One tap: the whole outfit's rows share it, so "undo" takes the tap back as a whole.
+    batch_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False, index=True)
+    whole_outfit: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    # The day's occasion, so the learning can file the like under it.
+    occasion: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    item: Mapped["ClothingItem"] = relationship("ClothingItem")

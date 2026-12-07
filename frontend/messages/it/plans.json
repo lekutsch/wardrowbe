@@ -49,8 +49,7 @@
     "today": "Outfit del giorno",
     "tomorrow": "Outfit per domani",
     "setLocation": "Imposta la tua posizione per vedere il meteo",
-    "dayAfter": "Outfit per dopodomani",
-    "todayShort": "Oggi"
+    "dayAfter": "Outfit per dopodomani"
   },
   "suggestFor": {
     "label": "Per quale giorno?",
@@ -87,7 +86,22 @@
   "piecesChanged": "Capi modificati",
   "reaction": {
     "like": "Mi piace",
-    "complimented": "Ricevuto complimenti",
-    "count": "{count}× complimenti"
+    "count": "{count} volte complimenti"
+  },
+  "compliment": {
+    "button": "Complimento",
+    "today": "{count}× oggi",
+    "title": "Cosa ha ricevuto il complimento?",
+    "body": "Ogni complimento conta per i capi e aiuta i suggerimenti. Tocca di nuovo per ogni nuovo complimento.",
+    "wholeOutfit": "Tutto l'outfit",
+    "wholeOutfitHint": "Ogni capo riceve +1",
+    "piece": "Un singolo capo",
+    "pieceHint": "Solo il capo scelto riceve +1",
+    "pickTitle": "Quale capo ha ricevuto il complimento?",
+    "back": "Indietro",
+    "counted": "Complimento contato",
+    "countedPiece": "Complimento contato per {name}",
+    "undo": "Annulla",
+    "error": "Non è stato possibile salvare il complimento."
   }
 }

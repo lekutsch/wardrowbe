@@ -341,8 +341,6 @@ export interface Outfit {
   items: OutfitItem[];
   feedback: FeedbackSummary | null;
   family_ratings: FamilyRating[] | null;
-  /** Only from the outfit page's request: days with these pieces that got "Complimented". */
-  complimented_count?: number | null;
   family_rating_average: number | null;
   family_rating_count: number | null;
   is_starter_suggestion: boolean;

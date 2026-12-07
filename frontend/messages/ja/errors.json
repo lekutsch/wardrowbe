@@ -191,5 +191,7 @@
     "title": "ページの読み込みに失敗しました"
   },
   "DAY_NOT_RATEABLE": "いいねや褒められたは、当日以降の日にだけ付けられます。",
-  "DAY_HAS_NO_OUTFIT": "この日にはまだコーデがありません。"
+  "DAY_HAS_NO_OUTFIT": "この日にはまだコーデがありません。",
+  "COMPLIMENT_ONLY_TODAY": "褒められたのを記録できるのは今日のコーデだけです。",
+  "COMPLIMENT_PIECE_NOT_IN_OUTFIT": "このアイテムは今日のコーデに含まれていません。"
 }

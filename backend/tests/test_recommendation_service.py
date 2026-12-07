@@ -560,6 +560,17 @@ class TestFormatItemsEnriched:
         text, _ = service._format_items_for_prompt(scored, pairs, today)
         assert "pairs well with:" in text
 
+    def test_compliment_annotation(self):
+        service = RecommendationService.__new__(RecommendationService)
+        item1 = _make_item()
+        item2 = _make_item()
+        scored = [ScoredItem(item=item1), ScoredItem(item=item2)]
+
+        text, _ = service._format_items_for_prompt(scored, {}, date(2026, 3, 8), {item1.id: 3})
+        first, second = text.splitlines()
+        assert "complimented 3x" in first
+        assert "complimented" not in second
+
 
 class TestFormatPrefsOccasion:
     def test_occasion_insights(self):
