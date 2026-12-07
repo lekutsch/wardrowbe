@@ -33,7 +33,7 @@ from app.schemas.outfit import (
 from app.services.ai_service import AIDisabledError
 from app.services.external_outfit_service import ExternalOutfitService
 from app.services.item_service import ItemService
-from app.services.learning_service import LearningService, dismissal_from, record_reaction
+from app.services.learning_service import LearningService, record_reaction
 from app.services.outfit_groups import (
     SCOPE_DAY,
     LastTagError,
@@ -1043,22 +1043,9 @@ async def skip_outfit(
     outfit_id: UUID,
     db: DbSession,
     current_user: Annotated[User, Depends(get_current_user)],
-    dislike: bool = False,
 ) -> OutfitResponse:
-    """Let a suggestion go. dislike=true is "Try another": a dislike the learning keeps as a
-    SuggestionDismissal, apart from the suggestion. Without it (starting a new request) the
-    suggestion is only let go and teaches nothing."""
     service = OutfitService(db)
     outfit = await service.set_status(outfit_id, current_user.id, OutfitStatus.skipped)
-    if dislike and outfit.source in (OutfitSource.on_demand, OutfitSource.scheduled):
-        dismissal = dismissal_from(outfit)
-        if dismissal is not None:
-            db.add(dismissal)
-            await db.commit()
-            try:
-                await LearningService(db).learn_from_dismissal(dismissal)
-            except Exception:
-                logger.exception("learning from a dismissed suggestion failed")
     await clear_suggestions(current_user.id, outfit.occasion)
     return outfit_to_response(
         outfit, await fetch_wore_instead_items_map(db, [outfit], user_id=current_user.id)

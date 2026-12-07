@@ -16,7 +16,7 @@ from sqlalchemy import (
     UniqueConstraint,
     func,
 )
-from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -322,23 +322,3 @@ class StyleInsight(Base):
 
     # Relationship
     user: Mapped["User"] = relationship("User")
-
-
-class SuggestionDismissal(Base):
-    """An AI suggestion waved away with "Try another".
-
-    The suggestion itself is deleted (it never shows under Outfits), but "Try another" is a
-    dislike, so what it held is kept here for the learning: which pieces, for which occasion and
-    weather. The learning counts each row like a turned-down outfit.
-    """
-
-    __tablename__ = "suggestion_dismissals"
-
-    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    user_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
-    )
-    occasion: Mapped[str] = mapped_column(String(50), nullable=False)
-    item_ids: Mapped[list[uuid.UUID]] = mapped_column(ARRAY(UUID(as_uuid=True)), nullable=False)
-    weather_data: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

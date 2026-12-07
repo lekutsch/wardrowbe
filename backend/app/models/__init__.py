@@ -5,7 +5,6 @@ from app.models.learning import (
     ItemPairScore,
     OutfitPerformance,
     StyleInsight,
-    SuggestionDismissal,
     UserLearningProfile,
 )
 from app.models.notification import Notification, NotificationSettings
@@ -19,7 +18,6 @@ from app.models.tryon import TryOn, TryOnProfile
 from app.models.user import User
 
 __all__ = [
-    "SuggestionDismissal",
     "Family",
     "FamilyInvite",
     "User",

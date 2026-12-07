@@ -1,8 +1,7 @@
 """Likes and dislikes the learning counts (Michael, 2026-12-07).
 
-Inside a suggestion: thumbs down and "Try another" are dislikes; "Love it" is a like. Saving to
-the Lookbook, planning and wearing are likes too. "Try another" deletes nothing the learning
-needs: its pieces are kept as a SuggestionDismissal. Starting a new request teaches nothing.
+Inside a suggestion: thumbs down is a dislike; "Love it" is a like. Saving to the Lookbook,
+planning and wearing are likes too. ("Try another" as a dislike is built with PR 39.)
 No scheduled suggestions: the hourly job that made them does not run.
 """
 
@@ -10,10 +9,9 @@ from datetime import timedelta
 
 from sqlalchemy import delete, select
 
-from app.models.learning import ItemPairScore, SuggestionDismissal, UserLearningProfile
-from app.models.outfit import Outfit, UserFeedback
+from app.models.learning import ItemPairScore
+from app.models.outfit import UserFeedback
 from app.models.plan import OutfitPlan
-from app.services.learning_service import LearningService
 from app.workers.worker import WorkerSettings
 from tests import test_plans
 from tests.test_plans import API, TODAY, _plan, _suggestion
@@ -57,65 +55,6 @@ class TestDislikes:
         assert (await _feedback(db_session, outfit.id)).accepted is False
         pair = await _pair(db_session, test_user, items)
         assert pair is not None and pair.times_rejected == 1 and pair.times_accepted == 0
-
-    async def test_try_another_is_a_dislike_kept_apart_from_the_suggestion(
-        self, client, db_session, test_user, auth_headers, clock
-    ):
-        outfit, items = await _fresh_suggestion(db_session, test_user)
-        r = await client.post(
-            f"{API}/outfits/{outfit.id}/skip", params={"dislike": "true"}, headers=auth_headers
-        )
-        assert r.status_code in (200, 204), r.text
-        rows = (
-            (
-                await db_session.execute(
-                    select(SuggestionDismissal).where(SuggestionDismissal.user_id == test_user.id)
-                )
-            )
-            .scalars()
-            .all()
-        )
-        assert len(rows) == 1
-        assert set(rows[0].item_ids) == {i.id for i in items}
-        assert rows[0].occasion == "casual"
-        pair = await _pair(db_session, test_user, items)
-        assert pair is not None and pair.times_rejected == 1
-
-        # Still counted when the suggestion itself is gone (it is deleted on "Try another").
-        await db_session.execute(delete(Outfit).where(Outfit.id == outfit.id))
-        await db_session.commit()
-        await LearningService(db_session).recompute_learning_profile(test_user.id)
-        pair = await _pair(db_session, test_user, items)
-        assert pair is not None and pair.times_rejected == 1
-
-    async def test_a_new_request_teaches_nothing(
-        self, client, db_session, test_user, auth_headers, clock
-    ):
-        outfit, items = await _fresh_suggestion(db_session, test_user)
-        r = await client.post(f"{API}/outfits/{outfit.id}/skip", headers=auth_headers)
-        assert r.status_code in (200, 204), r.text
-        assert (
-            await db_session.execute(
-                select(SuggestionDismissal).where(SuggestionDismissal.user_id == test_user.id)
-            )
-        ).first() is None
-        assert await _pair(db_session, test_user, items) is None
-
-    async def test_the_profile_counts_dismissals(
-        self, client, db_session, test_user, auth_headers, clock
-    ):
-        for _ in range(3):
-            outfit, _items = await _fresh_suggestion(db_session, test_user)
-            await client.post(
-                f"{API}/outfits/{outfit.id}/skip", params={"dislike": "true"}, headers=auth_headers
-            )
-        await LearningService(db_session).recompute_learning_profile(test_user.id)
-        db_session.expire_all()
-        profile = await db_session.scalar(
-            select(UserLearningProfile).where(UserLearningProfile.user_id == test_user.id)
-        )
-        assert profile.feedback_count == 3
-        assert float(profile.overall_acceptance_rate) == 0.0
 
 
 class TestLikes:
