@@ -143,6 +143,8 @@
   "SCAN_DAILY_LIMIT": "You've reached today's limit of {limit} scans. Try again tomorrow.",
   "SCAN_DISABLED": "Photo analysis isn't turned on on this server.",
   "SCAN_LINK_FAILED": "Couldn't get a product photo from that link. Take or upload a photo instead.",
+  "SCAN_LINK_BLOCKED": "{host} doesn't let apps read its product pages (bot protection). Take a screenshot of the product photo and scan it as a photo instead.",
+  "SCAN_LINK_NO_PHOTO": "That page shows no product photo the app can read. Take a screenshot of the product photo and scan it as a photo instead.",
   "SCAN_NOT_FOUND": "This scan doesn't exist anymore.",
   "SCAN_NOT_READY": "This scan hasn't finished yet.",
   "SCAN_ONE_SOURCE": "Add a photo or a link, not both.",

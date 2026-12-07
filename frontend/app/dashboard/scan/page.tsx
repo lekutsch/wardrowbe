@@ -8,6 +8,9 @@ import {
   AlertCircle,
   Copy,
   Link2,
+  Minus,
+  Plus,
+  ShieldAlert,
   Loader2,
   ShoppingBag,
   Sparkles,
@@ -22,10 +25,12 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { ApiError } from '@/lib/api';
 import { useDescribeError } from '@/lib/errors';
 import {
   type Scan,
   type ScanPiece,
+  type ScanReason,
   type ScanVerdict,
   isScanRunning,
   useBoughtScan,
@@ -37,6 +42,7 @@ import {
   useColorLabel,
   useFormalityLabel,
   useOccasionLabel,
+  useStyleLabel,
   useTypeLabel,
 } from '@/lib/hooks/use-translated-constants';
 import { cn } from '@/lib/utils';
@@ -48,6 +54,8 @@ const VERDICT_STYLE: Record<ScanVerdict, string> = {
     'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-200',
   second_look:
     'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200',
+  skip:
+    'border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-900 dark:bg-rose-950 dark:text-rose-200',
   already_own:
     'border-sky-200 bg-sky-50 text-sky-800 dark:border-sky-900 dark:bg-sky-950 dark:text-sky-200',
   add_more:
@@ -57,6 +65,7 @@ const VERDICT_STYLE: Record<ScanVerdict, string> = {
 const VERDICT_ICON = {
   good_fit: Check,
   second_look: AlertCircle,
+  skip: Minus,
   already_own: Copy,
   add_more: ShoppingBag,
 } as const;
@@ -68,6 +77,45 @@ function Thumb({ piece, label }: { piece: ScanPiece; label: string }) {
         // eslint-disable-next-line @next/next/no-img-element -- signed private URL
         <img src={piece.image_url} alt={label} className="h-full w-full object-cover" />
       )}
+    </div>
+  );
+}
+
+// Shop errors that a screenshot gets around: the page then offers the photo tab.
+const LINK_BLOCKED_CODES = new Set(['SCAN_LINK_BLOCKED', 'SCAN_LINK_NO_PHOTO']);
+
+function Reasons({ reasons }: { reasons: ScanReason[] }) {
+  const t = useTranslations('scan.reasons');
+  const colorLabel = useColorLabel();
+  const styleLabel = useStyleLabel();
+  const text = (r: ScanReason) =>
+    t(r.kind, {
+      color: r.color ? colorLabel(r.color) : '',
+      style: r.style ? styleLabel(r.style) : '',
+      count: r.count ?? 0,
+    });
+  const pros = reasons.filter((r) => r.tone === 'pro');
+  const cons = reasons.filter((r) => r.tone === 'con');
+  return (
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2" data-testid="scan-reasons">
+      {[
+        { list: pros, title: t('pro'), Icon: Plus, tone: 'text-emerald-700 dark:text-emerald-300' },
+        { list: cons, title: t('con'), Icon: Minus, tone: 'text-rose-700 dark:text-rose-300' },
+      ]
+        .filter((group) => group.list.length > 0)
+        .map(({ list, title, Icon, tone }) => (
+          <section key={title} className="space-y-1.5">
+            <h3 className="text-sm font-medium">{title}</h3>
+            <ul className="space-y-1 text-sm text-muted-foreground">
+              {list.map((r, i) => (
+                <li key={`${r.kind}-${i}`} className="flex items-start gap-1.5">
+                  <Icon className={cn('mt-0.5 h-3.5 w-3.5 shrink-0', tone)} aria-hidden="true" />
+                  <span>{text(r)}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
     </div>
   );
 }
@@ -125,6 +173,8 @@ function ScanResult({ scan }: { scan: Scan }) {
           {t('detected', { what: facts.join(' · ') })}
         </p>
       )}
+
+      {scan.reasons && scan.reasons.length > 0 && <Reasons reasons={scan.reasons} />}
 
       {scan.matches.length > 0 && (
         <section className="space-y-2">
@@ -192,7 +242,9 @@ function ScanResult({ scan }: { scan: Scan }) {
         </section>
       )}
 
-      <p className="text-xs text-muted-foreground">{t('yourCall')}</p>
+      <p className="text-xs text-muted-foreground">
+        {t('reasons.noColorType')} {t('yourCall')}
+      </p>
 
       {scan.item_id ? (
         <Button variant="outline" asChild>
@@ -266,6 +318,7 @@ export default function ScanPage() {
   const [photo, setPhoto] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [url, setUrl] = useState('');
+  const [blocked, setBlocked] = useState(false);
   const input = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -286,7 +339,12 @@ export default function ScanPage() {
       await start.mutateAsync(mode === 'photo' ? { photo } : { url: url.trim() });
       setPhoto(null);
       setUrl('');
+      setBlocked(false);
     } catch (err) {
+      if (mode === 'link' && err instanceof ApiError && LINK_BLOCKED_CODES.has(err.code ?? '')) {
+        setBlocked(true);
+        return;
+      }
       toast.error(describeError(err, t('error')));
     }
   };
@@ -352,10 +410,39 @@ export default function ScanPage() {
                 inputMode="url"
                 placeholder="https://"
                 value={url}
-                onChange={(e) => setUrl(e.target.value)}
+                onChange={(e) => {
+                  setUrl(e.target.value);
+                  setBlocked(false);
+                }}
                 aria-label={t('linkLabel')}
               />
-              <p className="text-xs text-muted-foreground">{t('linkTip')}</p>
+              {blocked ? (
+                <div
+                  className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-100"
+                  role="alert"
+                  data-testid="scan-link-blocked"
+                >
+                  <p className="flex items-start gap-2 font-medium">
+                    <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                    {t('blocked.title')}
+                  </p>
+                  <p className="opacity-90">{t('blocked.body')}</p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setBlocked(false);
+                      setMode('photo');
+                    }}
+                  >
+                    <Camera className="mr-1.5 h-4 w-4" aria-hidden="true" />
+                    {t('blocked.usePhoto')}
+                  </Button>
+                </div>
+              ) : (
+                <p className="text-xs text-muted-foreground">{t('linkTip')}</p>
+              )}
             </div>
           )}
           <Button className="w-full" disabled={!ready || start.isPending} onClick={submit}>

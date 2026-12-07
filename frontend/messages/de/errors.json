@@ -143,6 +143,8 @@
   "SCAN_DAILY_LIMIT": "Du hast das Tageslimit von {limit} Scans erreicht. Versuch es morgen wieder.",
   "SCAN_DISABLED": "Die Fotoanalyse ist auf diesem Server nicht eingeschaltet.",
   "SCAN_LINK_FAILED": "Über diesen Link wurde kein Produktfoto gefunden. Mach oder lade stattdessen ein Foto hoch.",
+  "SCAN_LINK_BLOCKED": "{host} lässt Apps seine Produktseiten nicht lesen (Bot-Schutz). Mach einen Screenshot vom Produktfoto und scanne ihn stattdessen als Foto.",
+  "SCAN_LINK_NO_PHOTO": "Auf dieser Seite ist kein Produktfoto, das die App lesen kann. Mach einen Screenshot vom Produktfoto und scanne ihn stattdessen als Foto.",
   "SCAN_NOT_FOUND": "Diesen Scan gibt es nicht mehr.",
   "SCAN_NOT_READY": "Dieser Scan ist noch nicht fertig.",
   "SCAN_ONE_SOURCE": "Füg ein Foto oder einen Link hinzu, nicht beides.",

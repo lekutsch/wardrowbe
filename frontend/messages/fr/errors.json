@@ -143,6 +143,8 @@
   "SCAN_DAILY_LIMIT": "Vous avez atteint la limite de {limit} analyses aujourd'hui. Réessayez demain.",
   "SCAN_DISABLED": "L'analyse de photos n'est pas activée sur ce serveur.",
   "SCAN_LINK_FAILED": "Impossible de récupérer une photo du produit depuis ce lien. Prenez ou importez plutôt une photo.",
+  "SCAN_LINK_BLOCKED": "{host} ne laisse pas les applis lire ses pages produit (protection anti-robots). Faites une capture d'écran de la photo du produit et scannez-la comme photo.",
+  "SCAN_LINK_NO_PHOTO": "Cette page n'a pas de photo produit lisible par l'appli. Faites une capture d'écran de la photo du produit et scannez-la comme photo.",
   "SCAN_NOT_FOUND": "Cette analyse n'existe plus.",
   "SCAN_NOT_READY": "Cette analyse n'est pas encore terminée.",
   "SCAN_ONE_SOURCE": "Ajoutez une photo ou un lien, pas les deux.",

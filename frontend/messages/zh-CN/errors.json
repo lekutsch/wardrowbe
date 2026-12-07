@@ -143,6 +143,8 @@
   "SCAN_DAILY_LIMIT": "你已达到今天 {limit} 次扫描的上限,请明天再试。",
   "SCAN_DISABLED": "此服务器未开启照片分析。",
   "SCAN_LINK_FAILED": "无法从该链接获取商品照片,请改为拍照或上传照片。",
+  "SCAN_LINK_BLOCKED": "{host} 不允许应用读取其商品页面(反机器人保护)。请截取商品照片,改为以照片方式扫描。",
+  "SCAN_LINK_NO_PHOTO": "该页面没有应用可读取的商品照片。请截取商品照片,改为以照片方式扫描。",
   "SCAN_NOT_FOUND": "此扫描已不存在。",
   "SCAN_NOT_READY": "此扫描尚未完成。",
   "SCAN_ONE_SOURCE": "请添加照片或链接,不要同时添加。",
