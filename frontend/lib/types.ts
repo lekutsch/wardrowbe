@@ -389,6 +389,9 @@ export interface OutfitGroupInfo {
   last_worn: string | null;
   // Days this look is planned for (today and later); the card then carries the 'planned' tag.
   planned_days?: string[];
+  // How often the look was complimented as a whole (dashboard, "Entire outfit"); drives the
+  // card's foil tier like a piece's complimented_count.
+  compliment_count?: number;
 }
 
 export interface SuggestRequest {

@@ -44,6 +44,7 @@ import { useUserToday } from '@/lib/hooks/use-user';
 import { useOutfitTitle } from '@/lib/hooks/use-outfit-title';
 import { useOccasionLabel, useTypeLabel } from '@/lib/hooks/use-translated-constants';
 import { useDescribeError } from '@/lib/errors';
+import { complimentTier as complimentTierOf } from '@/lib/compliment-tier';
 import { formatDate, formatRelativeDate } from '@/lib/utils';
 
 export default function OutfitDetailPage() {
@@ -280,6 +281,15 @@ export default function OutfitDetailPage() {
                   disabled={removeTagMutation.isPending}
                 />
               ))}
+              {complimentTierOf(group.compliment_count) && (
+                <span
+                  className={`foil-badge tier-${complimentTierOf(group.compliment_count)} inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold`}
+                  data-testid="outfit-detail-compliments"
+                >
+                  <span aria-hidden="true">❤️‍🔥</span>
+                  {t('cards.complimentCount', { count: group.compliment_count ?? 0 })}
+                </span>
+              )}
             </div>
           </CardContent>
         </Card>

@@ -96,6 +96,29 @@ class ItemCompliment(Base):
     item: Mapped["ClothingItem"] = relationship("ClothingItem")
 
 
+class OutfitCompliment(Base):
+    """Someone complimented the whole outfit (Michael, 2026-12-09). Besides +1 for every piece
+    (item_compliments, same batch_id), the outfit itself counts: the row points at the look's
+    lookbook entry, which the compliment puts into the lookbook as "Kompliment N" when it was not
+    there yet. The outfit's counter is the number of rows of its group (Outfits list)."""
+
+    __tablename__ = "outfit_compliments"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    outfit_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("outfits.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    day: Mapped[date] = mapped_column(Date, nullable=False)
+    # The tap: shared with the pieces' item_compliments rows, so "undo" takes both back.
+    batch_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False, index=True)
+    # This compliment put the look into the lookbook; undoing it takes the entry out again.
+    created_lookbook: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 def _attach_complimented_count() -> None:
     """ClothingItem.complimented_count: how often the piece was complimented, read with the
     item itself, so every item response (wardrobe grid, detail, after an edit) carries it.

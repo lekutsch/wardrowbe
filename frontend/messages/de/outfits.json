@@ -42,7 +42,8 @@
     "replacement": "Ersatz",
     "studio": "Studio",
     "woreInsteadFallback": "{occasion} (stattdessen getragen)",
-    "worn": "Getragen"
+    "worn": "Getragen",
+    "complimentCount": "{count}-mal als ganzes Outfit komplimentiert"
   },
   "cloneToLookbook": {
     "defaultName": "{occasion} · {date}",
@@ -97,6 +98,7 @@
   "empty": {
     "ai": "Noch keine KI-Vorschläge.",
     "all": "Noch keine Outfits. Erstelle deinen ersten Look!",
+    "complimented": "Noch keine komplimentierten Outfits. Tippe auf dem Dashboard auf „Kompliment“ und wähle „Ganzes Outfit“.",
     "disliked": "Noch keine nicht gemochten Outfits. Was du mit „Anderes versuchen“ oder Daumen runter ablehnst, landet hier.",
     "myLooks": "Noch keine Lookbook-Vorlagen.",
     "pairings": "Noch keine Kombinationen.",
@@ -106,6 +108,7 @@
   "filters": {
     "ai": "KI",
     "all": "Alle",
+    "complimented": "Komplimente",
     "disliked": "Nicht gemocht",
     "lookbook": "Lookbook",
     "pairings": "Kombinationen",

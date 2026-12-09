@@ -13,8 +13,15 @@ The counter can also be set by hand in the item's edit mode (set_compliment_coun
 adds single-piece compliments marked manual, lowering it takes compliments away (hand-set ones
 first, then the newest). Hand-set ones count for the item, the Complimented filter, the gold
 card and the learning like any other, but not for a day's dashboard counter or its undo.
+
+A whole-outfit compliment also counts for the outfit itself (Michael, 2026-12-09): it lands on
+the look's lookbook entry (outfit_compliments), so the Outfits card shows the counter and the
+foil. A look not yet in the lookbook is put there, titled "Kompliment N" with the next free
+number. Complimenting it again only raises its counter; an entry that is already in the lookbook
+keeps its name. Undoing the tap that created the entry takes the entry out again.
 """
 
+import re
 from types import SimpleNamespace
 from uuid import UUID, uuid4
 
@@ -22,8 +29,8 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.models.outfit import OutfitStatus
-from app.models.plan import ItemCompliment
+from app.models.outfit import Outfit, OutfitItem, OutfitStatus
+from app.models.plan import ItemCompliment, OutfitCompliment, OutfitPlan
 from app.models.user import User
 from app.services.day_reactions import _LIKE, LIKE_WEIGHT, NothingOnDayError, _day_outfit
 from app.utils.timezone import get_user_today
@@ -82,6 +89,8 @@ async def add_compliment(db: AsyncSession, user: User, day, item_id: UUID | None
                 occasion=outfits[0].occasion,
             )
         )
+    if item_id is None:
+        await _compliment_outfit(db, user, outfits[0], day, batch_id)
     await db.flush()
     return await compliments_on_day(db, user.id, day)
 
@@ -105,8 +114,118 @@ async def undo_last_compliment(db: AsyncSession, user: User, day) -> int:
                 ItemCompliment.user_id == user.id, ItemCompliment.batch_id == batch_id
             )
         )
+        await _undo_outfit_compliment(db, user.id, batch_id)
         await db.flush()
     return await compliments_on_day(db, user.id, day)
+
+
+# The lookbook title of a complimented look, by the user's language; numbered from 1 up.
+_TITLES = {"de": "Kompliment"}
+_DEFAULT_TITLE = "Compliment"
+_TITLE_NUMBER = re.compile(r"^\s*(?:Kompliment|Compliment)\s+(\d{1,6})\s*$", re.IGNORECASE)
+
+
+async def _next_title(db: AsyncSession, user: User) -> str:
+    """ "Kompliment N" with N one higher than any such title the user has (names they kept)."""
+    names = await db.scalars(
+        select(Outfit.name).where(Outfit.user_id == user.id, Outfit.name.is_not(None))
+    )
+    numbers = [int(m.group(1)) for name in names.all() if (m := _TITLE_NUMBER.match(name or ""))]
+    word = _TITLES.get((user.locale or "").split("-")[0].lower(), _DEFAULT_TITLE)
+    return f"{word} {max(numbers, default=0) + 1}"
+
+
+async def _lookbook_entry(db: AsyncSession, user_id: UUID, pieces: set[UUID]) -> Outfit | None:
+    """The user's lookbook entry with exactly these pieces (the newest), as the Outfits list
+    groups them. Disliked entries are left out: the list hides them."""
+    from app.services.outfit_service import disliked_clause
+
+    rows = await db.execute(
+        select(Outfit.id, Outfit.created_at, OutfitItem.item_id)
+        .join(OutfitItem, OutfitItem.outfit_id == Outfit.id)
+        .where(Outfit.user_id == user_id, Outfit.scheduled_for.is_(None), ~disliked_clause())
+    )
+    sets: dict[UUID, set[UUID]] = {}
+    created: dict[UUID, object] = {}
+    for outfit_id, created_at, piece in rows.all():
+        sets.setdefault(outfit_id, set()).add(piece)
+        created[outfit_id] = created_at
+    matches = [oid for oid, items in sets.items() if items == pieces]
+    if not matches:
+        return None
+    newest = max(matches, key=lambda oid: (created[oid], str(oid)))
+    return await db.get(Outfit, newest)
+
+
+async def _compliment_outfit(db: AsyncSession, user: User, outfit: Outfit, day, batch_id) -> None:
+    """Count a whole-outfit compliment for the outfit: on its lookbook entry, which is made
+    ("Kompliment N") when the look is not in the lookbook yet."""
+    from app.services.studio_service import StudioService
+
+    pieces = {oi.item_id for oi in outfit.items}
+    if not pieces:
+        return
+    entry = await _lookbook_entry(db, user.id, pieces)
+    created = False
+    if entry is None:
+        entry = await StudioService(db).clone_to_lookbook(
+            user, outfit.id, await _next_title(db, user)
+        )
+        created = True
+    elif not (entry.name or "").strip():
+        entry.name = await _next_title(db, user)
+    db.add(
+        OutfitCompliment(
+            user_id=user.id,
+            outfit_id=entry.id,
+            day=day,
+            batch_id=batch_id,
+            created_lookbook=created,
+        )
+    )
+
+
+async def _undo_outfit_compliment(db: AsyncSession, user_id: UUID, batch_id: UUID) -> None:
+    """Take an outfit's compliment back; an entry this compliment put into the lookbook goes
+    again, unless it got planned or complimented again since."""
+    rows = (
+        await db.scalars(
+            select(OutfitCompliment).where(
+                OutfitCompliment.user_id == user_id, OutfitCompliment.batch_id == batch_id
+            )
+        )
+    ).all()
+    for row in rows:
+        await db.delete(row)
+    await db.flush()
+    for row in rows:
+        if not row.created_lookbook:
+            continue
+        still_used = await db.scalar(
+            select(func.count())
+            .select_from(OutfitCompliment)
+            .where(OutfitCompliment.outfit_id == row.outfit_id)
+        ) or await db.scalar(
+            select(func.count())
+            .select_from(OutfitPlan)
+            .where(OutfitPlan.outfit_id == row.outfit_id)
+        )
+        if not still_used:
+            await db.execute(
+                delete(Outfit).where(Outfit.id == row.outfit_id, Outfit.user_id == user_id)
+            )
+
+
+async def outfit_compliment_counts(db: AsyncSession, outfit_ids: list[UUID]) -> dict[UUID, int]:
+    """How often each outfit record was complimented as a whole, by outfit id."""
+    if not outfit_ids:
+        return {}
+    rows = await db.execute(
+        select(OutfitCompliment.outfit_id, func.count())
+        .where(OutfitCompliment.outfit_id.in_(outfit_ids))
+        .group_by(OutfitCompliment.outfit_id)
+    )
+    return {row[0]: row[1] for row in rows.all()}
 
 
 MAX_COMPLIMENTS = 9999

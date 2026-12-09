@@ -204,6 +204,8 @@ function useAfterCompliment() {
     queryClient.invalidateQueries({ queryKey: key });
     queryClient.invalidateQueries({ queryKey: queryKeys.wearStats.all });
     queryClient.invalidateQueries({ queryKey: queryKeys.analytics.all });
+    // An entire-outfit compliment raises the outfit's counter and may add a Lookbook entry.
+    queryClient.invalidateQueries({ queryKey: queryKeys.outfits.all });
   };
 }
 

@@ -42,7 +42,8 @@
     "replacement": "Remplacement",
     "studio": "Studio",
     "woreInsteadFallback": "{occasion} (porté à la place)",
-    "worn": "Portées"
+    "worn": "Portées",
+    "complimentCount": "Complimentée {count}× en tant que tenue"
   },
   "cloneToLookbook": {
     "defaultName": "{occasion} · {date}",
@@ -97,6 +98,7 @@
   "empty": {
     "ai": "Pas encore de suggestions IA.",
     "all": "Pas encore de tenues. Créez votre premier look !",
+    "complimented": "Aucune tenue complimentée pour l’instant. Touchez « Compliment » sur le tableau de bord et choisissez « Toute la tenue ».",
     "disliked": "Aucun outfit écarté pour l’instant. Ceux que tu écartes avec « Essayer une autre » ou pouce vers le bas apparaissent ici.",
     "myLooks": "Pas encore de modèles dans le lookbook.",
     "pairings": "Pas encore d'associations.",
@@ -106,6 +108,7 @@
   "filters": {
     "ai": "IA",
     "all": "Toutes",
+    "complimented": "Complimentés",
     "disliked": "Pas aimés",
     "lookbook": "Lookbook",
     "pairings": "Associations",

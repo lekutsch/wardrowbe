@@ -42,7 +42,8 @@
     "replacement": "替換",
     "studio": "工作室",
     "woreInsteadFallback": "{occasion}(改穿)",
-    "worn": "已穿過"
+    "worn": "已穿過",
+    "complimentCount": "整套搭配被稱讚 {count} 次"
   },
   "cloneToLookbook": {
     "defaultName": "{occasion} · {date}",
@@ -97,6 +98,7 @@
   "empty": {
     "ai": "還沒有 AI 建議。",
     "all": "還沒有穿搭。快來建立你的第一套造型！",
+    "complimented": "還沒有被稱讚過的搭配。在儀表板點「被稱讚」並選擇「整套穿搭」。",
     "disliked": "還沒有不喜歡的穿搭。透過「試試其他」或倒讚的穿搭會顯示在這裡。",
     "myLooks": "還沒有造型冊範本。",
     "pairings": "還沒有搭配。",
@@ -106,6 +108,7 @@
   "filters": {
     "ai": "AI",
     "all": "全部",
+    "complimented": "被稱讚過",
     "disliked": "不喜歡",
     "lookbook": "造型冊",
     "pairings": "搭配",

@@ -22,7 +22,8 @@ import type { OutfitItem } from '@/lib/types';
  * "Someone complimented me" for today's outfit, on the dashboard only (Michael, 2026-12-07).
  * Tapping asks: the entire outfit (every piece +1) or an individual piece (pick it, only it
  * gets +1). Every tap is a new compliment, so the pieces' counters keep rising; the last one can
- * be taken back from the toast. Counted per piece only ("x times complimented" on the item).
+ * be taken back from the toast. Counted per piece ("x times complimented" on the item); the
+ * entire outfit also counts for the outfit, which lands in the Lookbook as "Kompliment N".
  */
 export function ComplimentButton({
   day,

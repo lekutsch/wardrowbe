@@ -15,6 +15,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { OutfitTagBadge } from '@/components/outfits/outfit-tag-badge';
+import { complimentTier } from '@/lib/compliment-tier';
 import { cn, formatRelativeDate } from '@/lib/utils';
 import type { Outfit } from '@/lib/hooks/use-outfits';
 import { useOutfitTitle } from '@/lib/hooks/use-outfit-title';
@@ -121,6 +122,11 @@ export function OutfitCard({
   // card never grows a second row holding a lone "+N" tile next to empty space.
   const visibleItems = outfit.items.slice(0, outfit.items.length > 4 ? 3 : 4);
   const overflow = outfit.items.length - visibleItems.length;
+  // A look complimented as a whole gets the same foil as a complimented piece (Michael,
+  // 2026-12-09): bronze, silver, gold, legendary (lib/compliment-tier.ts). Outfits list only;
+  // a day card stands for the day, not the look.
+  const complimentCount = dayMark ? 0 : (outfit.group?.compliment_count ?? 0);
+  const tier = complimentTier(complimentCount);
 
   const handleCheckboxClick = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -135,12 +141,21 @@ export function OutfitCard({
       className={cn(
         'overflow-hidden transition-all hover:shadow-md',
         handleCardClick && 'cursor-pointer',
-        selectMode && selected && 'ring-2 ring-primary shadow-md'
+        selectMode && selected && 'ring-2 ring-primary shadow-md',
+        tier && `foil-card tier-${tier}`
       )}
       onClick={handleCardClick}
+      data-testid={tier ? 'outfit-card-complimented' : undefined}
+      data-tier={tier ?? undefined}
     >
       <CardContent className="p-0">
-        <div className="relative aspect-[2/1] bg-muted">
+        <div className={tier ? `foil tier-${tier} p-1.5` : undefined}>
+        <div
+          className={cn(
+            'relative aspect-[2/1] bg-muted',
+            tier && 'overflow-hidden rounded-sm'
+          )}
+        >
           {selectMode && (
             <div
               className="absolute top-2 left-2 z-10"
@@ -206,6 +221,18 @@ export function OutfitCard({
               <span>{badge.label}</span>
             </div>
           )}
+          {tier && (
+            <div className="absolute bottom-2 right-2 z-10">
+              <span
+                className={`foil-badge tier-${tier} rounded-full px-1.5 py-0.5 text-[11px] font-bold leading-none`}
+                title={t('complimentCount', { count: complimentCount })}
+                data-testid="outfit-compliment-count"
+              >
+                <span aria-hidden="true">❤️‍🔥</span> {complimentCount}
+              </span>
+            </div>
+          )}
+        </div>
         </div>
         <div className="p-3 space-y-1">
           <h3 className="text-sm font-semibold leading-tight truncate">
