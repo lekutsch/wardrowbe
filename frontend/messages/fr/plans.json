@@ -94,7 +94,7 @@
     "title": "Qu'est-ce qui a reçu un compliment ?",
     "body": "Chaque compliment compte pour les pièces et aide les suggestions. Touchez à nouveau à chaque nouveau compliment.",
     "wholeOutfit": "Toute la tenue",
-    "wholeOutfitHint": "Chaque pièce reçoit +1",
+    "wholeOutfitHint": "Chaque pièce et la tenue reçoivent +1 ; la tenue rejoint le Lookbook",
     "piece": "Une seule pièce",
     "pieceHint": "Seule la pièce choisie reçoit +1",
     "pickTitle": "Quelle pièce a reçu un compliment ?",

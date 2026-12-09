@@ -42,7 +42,8 @@
     "replacement": "Replacement",
     "studio": "Studio",
     "woreInsteadFallback": "{occasion} (wore instead)",
-    "worn": "Worn"
+    "worn": "Worn",
+    "complimentCount": "Complimented {count}× as a whole outfit"
   },
   "cloneToLookbook": {
     "defaultName": "{occasion} · {date}",
@@ -97,6 +98,7 @@
   "empty": {
     "ai": "No AI suggestions yet.",
     "all": "No outfits yet. Create your first look!",
+    "complimented": "No complimented outfits yet. Tap “Compliment” on the dashboard and pick “Entire outfit”.",
     "disliked": "No disliked outfits yet. Outfits you pass on with \"Try Another\" or thumbs down show up here.",
     "myLooks": "No lookbook templates yet.",
     "pairings": "No pairings yet.",
@@ -106,6 +108,7 @@
   "filters": {
     "ai": "AI",
     "all": "All",
+    "complimented": "Complimented",
     "disliked": "Disliked",
     "lookbook": "Lookbook",
     "pairings": "Pairings",

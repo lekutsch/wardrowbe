@@ -42,7 +42,8 @@
     "replacement": "差し替え",
     "studio": "スタジオ",
     "woreInsteadFallback": "{occasion}(代わりに着用)",
-    "worn": "着用済み"
+    "worn": "着用済み",
+    "complimentCount": "コーデ全体で{count}回褒められた"
   },
   "cloneToLookbook": {
     "defaultName": "{occasion}・{date}",
@@ -97,6 +98,7 @@
   "empty": {
     "ai": "AIの提案はまだありません。",
     "all": "コーデはまだありません。最初の一着を作りましょう！",
+    "complimented": "褒められたコーデはまだありません。ダッシュボードで「褒められた」をタップし、「コーデ全体」を選んでください。",
     "disliked": "好みでないコーデはまだありません。「別のコーデ」や低評価にしたコーデがここに表示されます。",
     "myLooks": "ルックブックのテンプレートはまだありません。",
     "pairings": "ペアリングはまだありません。",
@@ -106,6 +108,7 @@
   "filters": {
     "ai": "AI",
     "all": "すべて",
+    "complimented": "褒められた",
     "disliked": "好みでない",
     "lookbook": "ルックブック",
     "pairings": "ペアリング",

@@ -33,6 +33,7 @@ from app.models.outfit import (
 )
 from app.models.plan import OutfitPlan
 from app.models.tryon import TryOn
+from app.services.compliments import outfit_compliment_counts
 from app.services.item_service import ItemService
 from app.services.outfit_service import OutfitListFilters, OutfitService, disliked_clause
 from app.services.plan_service import PlanService
@@ -124,6 +125,8 @@ class OutfitGroup:
     matched_ids: set[UUID] = field(default_factory=set)
     # Days this look is planned for (on any of its records), today and later.
     planned_days: list[date] = field(default_factory=list)
+    # How often the look was complimented as a whole (outfit_compliments on its records).
+    compliments: int = 0
 
     @property
     def tags(self) -> list[str]:
@@ -228,8 +231,10 @@ async def _load_members(db: AsyncSession, groups: list[OutfitGroup]) -> None:
     planned: dict[UUID, list[date]] = {}
     for user_id in user_ids:
         planned.update(await PlanService(db).planned_days_by_outfit(user_id, list(by_id)))
+    counts = await outfit_compliment_counts(db, list(by_id))
     for g in groups:
         g.planned_days = sorted({d for i in g.member_ids for d in planned.get(i, [])})
+        g.compliments = sum(counts.get(i, 0) for i in g.member_ids)
 
 
 async def list_groups(

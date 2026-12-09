@@ -60,6 +60,7 @@ type FilterChip =
   | 'all'
   | 'my-looks'
   | 'worn'
+  | 'complimented'
   | 'pairings'
   | 'replacements'
   | 'ai'
@@ -71,6 +72,7 @@ const CHIP_ORDER: FilterChip[] = [
   'all',
   'my-looks',
   'worn',
+  'complimented',
   'pairings',
   'replacements',
   'ai',
@@ -81,6 +83,7 @@ const CHIP_KEYS: Record<FilterChip, string> = {
   all: 'filters.all',
   'my-looks': 'filters.lookbook',
   worn: 'filters.worn',
+  complimented: 'filters.complimented',
   pairings: 'filters.pairings',
   replacements: 'filters.replacements',
   ai: 'filters.ai',
@@ -91,6 +94,7 @@ const EMPTY_KEYS: Record<FilterChip, string> = {
   all: 'empty.all',
   'my-looks': 'empty.myLooks',
   worn: 'empty.worn',
+  complimented: 'empty.complimented',
   pairings: 'empty.pairings',
   replacements: 'empty.replacements',
   ai: 'empty.ai',
@@ -109,6 +113,10 @@ function chipToFilters(chip: FilterChip, search: string, occasions: string[]): O
     case 'worn':
       // Worn and planned looks together; a plan turns into a wear once its day is over.
       filters.worn_or_planned = true;
+      return filters;
+    case 'complimented':
+      // Complimented as a whole outfit (dashboard), with the foil of its tier.
+      filters.complimented = true;
       return filters;
     case 'pairings':
       filters.has_source_item = true;
@@ -139,7 +147,7 @@ function OutfitsPageContent() {
   const urlView: ViewMode = searchParams.get('view') === 'calendar' ? 'calendar' : 'list';
   const aiUiEnabled = useAiUiEnabled();
   const urlFilter: FilterChip =
-    (urlView === 'calendar' && rawFilter === 'my-looks') ||
+    (urlView === 'calendar' && (rawFilter === 'my-looks' || rawFilter === 'complimented')) ||
     (aiUiEnabled === false && rawFilter === 'pairings')
       ? 'all'
       : rawFilter;
@@ -261,7 +269,9 @@ function OutfitsPageContent() {
     const params = new URLSearchParams(searchParams.toString());
     if (next === 'calendar') {
       params.set('view', 'calendar');
-      if (params.get('filter') === 'my-looks') {
+      // Lookbook entries have no day: these chips have nothing to show in the calendar.
+      const f = params.get('filter');
+      if (f === 'my-looks' || f === 'complimented') {
         params.delete('filter');
       }
     } else {

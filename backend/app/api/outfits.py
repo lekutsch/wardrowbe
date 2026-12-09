@@ -232,6 +232,8 @@ class OutfitGroupInfo(BaseModel):
     wear_count: int
     last_worn: date | None = None
     planned_days: list[date] = Field(default_factory=list)
+    # How often the look was complimented as a whole (dashboard, "Entire outfit").
+    compliment_count: int = 0
 
 
 class RemoveTagRequest(BaseModel):
@@ -291,6 +293,7 @@ class BulkOutfitFilters(BaseModel):
     has_source_item: bool | None = None
     worn: bool | None = None
     worn_or_planned: bool = False
+    complimented: bool = False
     disliked: bool = False
     item_type: str | None = None
     search: str | None = None
@@ -551,6 +554,7 @@ def group_to_info(group: OutfitGroup) -> OutfitGroupInfo:
         wear_count=len(wear_dates),
         last_worn=wear_dates[0] if wear_dates else None,
         planned_days=group.planned_days,
+        compliment_count=group.compliments,
     )
 
 
@@ -724,6 +728,9 @@ async def list_outfits(
     worn_or_planned: bool = Query(
         False, description="Worn outfits and looks planned for today or a coming day"
     ),
+    complimented: bool = Query(
+        False, description="Only outfits complimented as a whole (Complimented chip)"
+    ),
     disliked: bool = Query(
         False,
         description='Only disliked outfits (thumbs down, "Try another"); otherwise left out',
@@ -765,6 +772,7 @@ async def list_outfits(
         has_source_item=has_source_item,
         worn=worn,
         worn_or_planned=worn_or_planned,
+        complimented=complimented and family_member_id is None,
         disliked=disliked,
         item_type=canonical_type(item_type or source_type) if (item_type or source_type) else None,
         family_member_view=family_member_id is not None,

@@ -18,7 +18,7 @@ from app.models.outfit import (
     OutfitStatus,
     UserFeedback,
 )
-from app.models.plan import OutfitPlan
+from app.models.plan import OutfitCompliment, OutfitPlan
 from app.models.user import User
 from app.utils.errors import CodedHTTPException
 
@@ -37,6 +37,8 @@ class OutfitListFilters:
     worn: bool | None = None
     # The Outfits list's "Worn / Planned" chip: worn records and looks planned for a day.
     worn_or_planned: bool = False
+    # Only outfits complimented as a whole (outfit_compliments).
+    complimented: bool = False
     item_type: str | None = None
     family_member_view: bool = False
     search: str | None = None
@@ -228,6 +230,11 @@ class OutfitService:
                 )
             )
             clauses.append(worn if filters.worn else ~worn)
+
+        if filters.complimented:
+            clauses.append(
+                select(OutfitCompliment.id).where(OutfitCompliment.outfit_id == Outfit.id).exists()
+            )
 
         if filters.worn_or_planned:
             worn_clause = Outfit.feedback.has(
