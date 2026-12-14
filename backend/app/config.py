@@ -78,6 +78,11 @@ class Settings(BaseSettings):
     oidc_mobile_client_id: str | None = None
     oidc_ca_bundle: str | None = Field(default=None)
 
+    # How long a sign-in token stays valid, in days. The frontend's NextAuth session reads the
+    # same ACCESS_TOKEN_DAYS, so it never outlives the token it carries. Every app open renews
+    # the token through /auth/refresh, so only someone away this long has to sign in again.
+    access_token_days: int = Field(default=30, ge=1, le=365)
+
     # Shared secret the authenticating reverse proxy adds as X-Forward-Auth-Secret,
     # so that Remote-* identity headers are only trusted when the proxy sent them.
     forward_auth_secret: str | None = Field(default=None)

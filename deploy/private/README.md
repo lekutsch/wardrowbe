@@ -99,7 +99,15 @@ On your iPhone: open the address in Safari, tap **Share**, then **Add to Home Sc
 
 Everyone gets their own separate wardrobe. AI costs go to your OpenRouter key, so the credit limit caps them.
 
-**Removing someone:** in **Administration → Users**, disable or delete their user.
+**Staying signed in:** whoever opens the app at least once every 30 days stays signed in; the app renews the sign-in by itself. After 30 days away, the app shows the sign-in page: tap **Sign in**, then Face ID. To change the 30 days, add `ACCESS_TOKEN_DAYS=60` (or another number) to `/opt/wardrowbe/.env` and run the usual update.
+
+**Removing someone:** in **Administration → Users**, disable or delete their user. That stops new sign-ins, but the app keeps a person who is already signed in until you also block them in the app. On the server, run (with their email address):
+
+```
+docker exec wardrobe_postgres psql -U wardrobe -d wardrobe -c "UPDATE users SET is_active = false WHERE email = 'person@example.com';"
+```
+
+From their next tap on, the app shows them the sign-in page with "This account is inactive".
 
 ## Trying changes safely: test copy, updates and rollback
 

@@ -26,6 +26,10 @@ declare module 'next-auth' {
 declare module 'next-auth/jwt' {
   interface JWT {
     accessToken?: string;
+    // Issue and expiry time (ms) of accessToken, so it is renewed after a day and the session
+    // never outlives it.
+    accessTokenIssuedAt?: number;
+    accessTokenExpires?: number;
     sub?: string;
     proxyUser?: string;
     backendUserId?: string;

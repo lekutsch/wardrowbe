@@ -26,11 +26,15 @@ class ApiError extends Error {
   data: unknown;
   code: string | null;
   params: ApiErrorParams;
+  // The bearer token the failed request carried, so a 401 can tell an expired session apart from
+  // a request that went out before the token arrived or with a token that was renewed since.
+  sentToken: string | null;
 
-  constructor(message: string, status: number, data: unknown) {
+  constructor(message: string, status: number, data: unknown, sentToken: string | null = null) {
     super(message);
     this.status = status;
     this.data = data;
+    this.sentToken = sentToken;
     this.name = 'ApiError';
     const body = asRecord(data);
     this.code = typeof body?.error_code === 'string' ? body.error_code : null;
@@ -54,12 +58,18 @@ export function networkErrorNow(): NetworkError {
   return new NetworkError(navigator.onLine ? 'unreachable' : 'offline');
 }
 
-export function apiErrorFromBody(status: number, data: unknown): ApiError {
+export function apiErrorFromBody(
+  status: number,
+  data: unknown,
+  sentToken: string | null = null
+): ApiError {
   const detail = asRecord(data)?.detail;
   const nested = asRecord(detail)?.message;
   const message =
     typeof detail === 'string' ? detail : typeof nested === 'string' ? nested : `HTTP ${status}`;
-  return new ApiError(message, status, data);
+  const error = new ApiError(message, status, data, sentToken);
+  if (isSessionExpired(error)) unauthorizedHandler?.();
+  return error;
 }
 
 let accessToken: string | null = null;
@@ -70,6 +80,30 @@ export function setAccessToken(token: string | null) {
 
 export function getAccessToken(): string | null {
   return accessToken;
+}
+
+/**
+ * True for a 401 to a request that carried the token the app still holds: the backend no longer
+ * accepts this session. A request sent without a token (before the session loaded) or with a
+ * token that has been renewed since says nothing about the current session. A 403 never counts.
+ */
+export function isSessionExpired(error: unknown): boolean {
+  return (
+    error instanceof ApiError &&
+    error.status === 401 &&
+    !!error.sentToken &&
+    error.sentToken === accessToken
+  );
+}
+
+let unauthorizedHandler: (() => void) | null = null;
+
+/**
+ * Called for every API answer that isSessionExpired, from api.* and from the direct fetches that
+ * build their error with apiErrorFromBody, whether or not React Query runs the request.
+ */
+export function setUnauthorizedHandler(handler: (() => void) | null) {
+  unauthorizedHandler = handler;
 }
 
 async function fetchApi<T>(endpoint: string, options: FetchOptions = {}): Promise<T> {
@@ -94,8 +128,9 @@ async function send(endpoint: string, options: FetchOptions): Promise<Response> 
     ...(fetchOptions.headers as Record<string, string>),
   };
 
-  if (accessToken) {
-    headers['Authorization'] = `Bearer ${accessToken}`;
+  const sentToken = accessToken;
+  if (sentToken) {
+    headers['Authorization'] = `Bearer ${sentToken}`;
   }
 
   let response: Response;
@@ -111,7 +146,7 @@ async function send(endpoint: string, options: FetchOptions): Promise<Response> 
 
   if (!response.ok) {
     const data = await response.json().catch(() => ({}));
-    throw apiErrorFromBody(response.status, data);
+    throw apiErrorFromBody(response.status, data, sentToken);
   }
 
   return response;

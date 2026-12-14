@@ -14,6 +14,7 @@ import { UploadQueueIndicator } from '@/components/upload-queue-indicator';
 import { ImageLightbox } from '@/components/image-lightbox';
 import { LightboxProvider } from '@/lib/lightbox-context';
 import { useAuth } from '@/lib/hooks/use-auth';
+import { loginUrlFor } from '@/lib/session-expiry';
 
 export default function DashboardLayout({
   children,
@@ -29,7 +30,7 @@ export default function DashboardLayout({
   useEffect(() => {
     // If auth check completed and user is not authenticated, redirect to login
     if (!isLoading && !isAuthenticated) {
-      router.push('/login');
+      router.push(loginUrlFor(window.location));
     }
   }, [isLoading, isAuthenticated, router]);
 

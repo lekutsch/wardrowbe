@@ -166,7 +166,7 @@ export function useCreateItem() {
 
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
-        throw apiErrorFromBody(response.status, data);
+        throw apiErrorFromBody(response.status, data, token ?? null);
       }
 
       return response.json();
@@ -308,7 +308,7 @@ export function useReplaceItemImage() {
 
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
-        throw apiErrorFromBody(response.status, data);
+        throw apiErrorFromBody(response.status, data, token ?? null);
       }
 
       return response.json() as Promise<Item>;
@@ -454,7 +454,7 @@ export function useAddItemImage() {
 
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
-        throw apiErrorFromBody(response.status, data);
+        throw apiErrorFromBody(response.status, data, token ?? null);
       }
 
       return response.json() as Promise<ItemImage>;
@@ -1010,7 +1010,7 @@ function uploadBulkItemsChunk(
         } catch {
           errorData = {};
         }
-        reject(apiErrorFromBody(xhr.status, errorData));
+        reject(apiErrorFromBody(xhr.status, errorData, token ?? null));
       }
     });
 
