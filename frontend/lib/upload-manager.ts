@@ -1,5 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query';
-import { API_BASE_PATH, getAccessToken } from '@/lib/api';
+import { API_BASE_PATH, apiErrorFromBody, getAccessToken } from '@/lib/api';
 import {
   getPendingUploads,
   markUploading,
@@ -160,6 +160,10 @@ async function uploadChunk(chunk: QueuedUpload[]): Promise<BulkUploadResponse> {
   });
 
   if (!response.ok) {
+    if (response.status === 401) {
+      // Reports the expired session for the sign-in redirect; the queue keeps the files.
+      throw apiErrorFromBody(401, await response.json().catch(() => ({})), token);
+    }
     if (response.status === 413) {
       throw new PayloadTooLargeError();
     }

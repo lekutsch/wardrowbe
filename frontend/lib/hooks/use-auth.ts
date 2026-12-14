@@ -1,17 +1,19 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useSession, signOut } from 'next-auth/react';
+import { useSession } from 'next-auth/react';
 import { api, ApiError } from '@/lib/api';
 import { applySessionToken } from '@/lib/hooks/use-session-token';
+import { redirectToLogin } from '@/lib/session-expiry';
 import type { UserProfile } from './use-user';
 import { queryKeys } from '@/lib/hooks/query-keys';
 import { SLOW_STALE_TIME } from '@/lib/hooks/query-timing';
 
+const ACCOUNT_INACTIVE = 'ACCOUNT_INACTIVE';
+
 export function useAuth() {
   const { data: session, status } = useSession();
-  const signingOut = useRef(false);
 
   applySessionToken(session);
 
@@ -25,28 +27,24 @@ export function useAuth() {
     enabled: status === 'authenticated' && hasToken,
     retry: false,
     staleTime: SLOW_STALE_TIME,
-    refetchOnWindowFocus: false,
+    // Checked again whenever the app comes back to the foreground (a Home Screen app resumes
+    // without reloading), so a session that ended while it was in the background leads to the
+    // sign-in page at once instead of "Failed to load" on the next screen. A 401 here goes
+    // through the query client's sign-in redirect.
+    refetchOnWindowFocus: 'always',
   });
 
   useEffect(() => {
-    if (signingOut.current) return;
-
-    if (userQuery.error instanceof ApiError && userQuery.error.status === 401) {
-      signingOut.current = true;
-      signOut({ redirect: false }).then(() => {
-        signingOut.current = false;
-      });
+    // A session whose backend token is gone: the sign-in failed, the renewal was refused, or
+    // the token expired. syncError carries the reason the sign-in page shows.
+    if (status === 'authenticated' && !hasToken) {
+      redirectToLogin(syncError);
       return;
     }
-
-    if (status === 'authenticated' && !hasToken) {
-      signingOut.current = true;
-      const callbackUrl = syncError
-        ? `/login?syncError=${encodeURIComponent(syncError)}`
-        : '/login';
-      signOut({ callbackUrl }).then(() => {
-        signingOut.current = false;
-      });
+    // A blocked account ends its session so the sign-in page can say why. Other 403s are
+    // ordinary errors on their own screens.
+    if (userQuery.error instanceof ApiError && userQuery.error.code === ACCOUNT_INACTIVE) {
+      redirectToLogin(ACCOUNT_INACTIVE);
     }
   }, [userQuery.error, status, hasToken, syncError]);
 

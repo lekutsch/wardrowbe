@@ -6,6 +6,7 @@ from uuid import UUID
 import jwt
 from fastapi import APIRouter, Depends, Request, status
 from fastapi.responses import RedirectResponse
+from fastapi.security import HTTPAuthorizationCredentials
 from pydantic import ValidationError
 
 from app.config import NO_AUTH_CONFIGURED_MESSAGE, get_settings
@@ -15,6 +16,7 @@ from app.schemas.auth import IDENTITY_TOKEN
 from app.schemas.email import normalise_email
 from app.schemas.text import is_blank
 from app.schemas.user import (
+    AccessTokenResponse,
     AuthConfigOIDC,
     AuthConfigResponse,
     AuthStatusResponse,
@@ -24,7 +26,13 @@ from app.schemas.user import (
     fit_idp_display_name,
 )
 from app.services.user_service import FORWARD_AUTH, UserEmailConflictError, UserService
-from app.utils.auth import get_current_user
+from app.utils.auth import (
+    BEARER_CHALLENGE,
+    bearer_scheme,
+    decode_token,
+    get_current_user,
+    proxy_user_switched,
+)
 from app.utils.errors import CodedHTTPException, http_error
 from app.utils.forward_auth import (
     FORWARD_AUTH_SECRET_HEADER,
@@ -33,7 +41,7 @@ from app.utils.forward_auth import (
     single_header,
 )
 from app.utils.oidc import validate_oidc_id_token
-from app.utils.rate_limit import rate_limit_by_ip
+from app.utils.rate_limit import rate_limit_by_ip, rate_limit_by_user
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 settings = get_settings()
@@ -46,7 +54,7 @@ def create_access_token(
     if expires_delta:
         expire = now + expires_delta
     else:
-        expire = now + timedelta(days=7)
+        expire = now + timedelta(days=get_settings().access_token_days)
     to_encode = {
         "sub": str(user_id),
         "iid": str(identity_id),
@@ -63,6 +71,9 @@ FORWARD_AUTH_ONLY_MOBILE_NOTICE = (
     "set OIDC_ISSUER_URL and OIDC_CLIENT_ID alongside FORWARD_AUTH_SECRET."
 )
 SYNC_RATE_LIMIT = ("auth_sync", 10, 60)
+# Per user, because every browser renewal reaches the API from the frontend container's address.
+# An open app renews at most about once a day, so ten a minute only stops a runaway client.
+REFRESH_RATE_LIMIT = ("auth_refresh", 10, 60)
 
 
 @router.get("/mobile-callback")
@@ -335,3 +346,67 @@ async def get_session(
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> UserResponse:
     return UserResponse.model_validate(current_user)
+
+
+def _refresh_token_invalid() -> CodedHTTPException:
+    return CodedHTTPException(
+        status.HTTP_401_UNAUTHORIZED,
+        "AUTH_TOKEN_INVALID",
+        "Invalid or expired token",
+        headers=BEARER_CHALLENGE,
+    )
+
+
+@router.post("/refresh", response_model=AccessTokenResponse)
+async def refresh_access_token(
+    request: Request,
+    db: DbSession,
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_scheme)],
+) -> AccessTokenResponse:
+    """Swap a token that is still valid for a new one with the full ACCESS_TOKEN_DAYS.
+
+    Bound to the same sign-in identity, so removing that identity or deactivating the account
+    still ends the session. A missing, expired or forged token counts against the same per-IP
+    limit as a forged /auth/sync; a valid one counts against a per-user limit.
+    """
+    if credentials is None:
+        await _refuse_forgery(
+            request,
+            CodedHTTPException(
+                status.HTTP_401_UNAUTHORIZED,
+                "NOT_AUTHENTICATED",
+                "Not authenticated",
+                headers=BEARER_CHALLENGE,
+            ),
+        )
+    try:
+        token_data = decode_token(credentials.credentials)
+    except CodedHTTPException as error:
+        await _refuse_forgery(request, error)
+    # Tokens from before sign-in identities name no identity to renew; they sign in again.
+    if token_data.sub_type != IDENTITY_TOKEN or not token_data.iid:
+        await _refuse_forgery(request, _refresh_token_invalid())
+
+    user_service = UserService(db)
+    user = await user_service.get_by_token(token_data)
+    if user is None:
+        await _refuse_forgery(request, _refresh_token_invalid())
+    if await proxy_user_switched(request, user, user_service):
+        raise CodedHTTPException(
+            status.HTTP_401_UNAUTHORIZED,
+            "PROXY_USER_CHANGED",
+            "The signed-in user changed at the proxy. Sign in again.",
+            headers=BEARER_CHALLENGE,
+        )
+    # 401, not the 403 other routes give, because a deactivated account has no session left to
+    # renew; the code tells the sign-in page why.
+    if not user.is_active:
+        raise CodedHTTPException(
+            status.HTTP_401_UNAUTHORIZED,
+            "ACCOUNT_INACTIVE",
+            "User account is inactive",
+            headers=BEARER_CHALLENGE,
+        )
+
+    await rate_limit_by_user(user.id, *REFRESH_RATE_LIMIT)
+    return AccessTokenResponse(access_token=create_access_token(user.id, UUID(token_data.iid)))

@@ -9,7 +9,7 @@ from fastapi import HTTPException
 from httpx import AsyncClient
 from sqlalchemy import delete, inspect, update
 
-from app.api.auth import SYNC_RATE_LIMIT, create_access_token
+from app.api.auth import REFRESH_RATE_LIMIT, SYNC_RATE_LIMIT, create_access_token
 from app.config import Settings, get_settings
 from app.models import User, UserIdentity
 from app.schemas.auth import IDENTITY_TOKEN
@@ -23,6 +23,7 @@ from tests.identity_helpers import (
 
 USER_ID, IDENTITY_ID = uuid4(), uuid4()
 SYNC_LIMIT = SYNC_RATE_LIMIT[1]
+REFRESH_LIMIT = REFRESH_RATE_LIMIT[1]
 
 
 def _bearer(token: str) -> dict[str, str]:
@@ -55,6 +56,22 @@ class TestJWTToken:
     def test_decode_valid_token(self, mint, expected):
         payload = decode_token(mint())
         assert (payload.sub, payload.iid, payload.sub_type) == expected
+
+    def test_default_lifetime_is_access_token_days(self):
+        days = get_settings().access_token_days
+        payload = jwt.decode(
+            create_access_token(USER_ID, IDENTITY_ID),
+            get_settings().secret_key,
+            algorithms=["HS256"],
+        )
+
+        assert days == 30
+        assert payload["exp"] - payload["iat"] == days * 86400
+
+    def test_access_token_days_comes_from_the_environment(self, monkeypatch):
+        monkeypatch.setenv("ACCESS_TOKEN_DAYS", "45")
+
+        assert Settings().access_token_days == 45
 
     def test_decode_expired_token(self):
         token = create_access_token(USER_ID, IDENTITY_ID, expires_delta=timedelta(hours=-1))
@@ -544,3 +561,103 @@ async def test_session_of_a_user_without_a_pre_upgrade_sign_in(db_session, test_
     session = await get_current_session(test_user)
 
     assert (session.user_id, session.external_id) == (test_user.id, None)
+
+
+class TestAuthRefresh:
+    """POST /auth/refresh renews a valid token with the full ACCESS_TOKEN_DAYS."""
+
+    @pytest.mark.asyncio
+    async def test_refresh_returns_a_full_length_token_for_the_same_identity(
+        self, client: AsyncClient, test_user, test_user_identity
+    ):
+        old = create_access_token(test_user.id, test_user_identity.id, timedelta(hours=1))
+
+        response = await client.post("/api/v1/auth/refresh", headers=_bearer(old))
+
+        assert response.status_code == 200
+        new = response.json()["access_token"]
+        payload = jwt.decode(new, get_settings().secret_key, algorithms=["HS256"])
+        assert (payload["sub"], payload["iid"], payload["sub_type"]) == (
+            str(test_user.id),
+            str(test_user_identity.id),
+            IDENTITY_TOKEN,
+        )
+        assert payload["exp"] - payload["iat"] == get_settings().access_token_days * 86400
+        me = await client.get("/api/v1/users/me", headers=_bearer(new))
+        assert me.status_code == 200
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "headers",
+        [
+            pytest.param(lambda user, identity: {}, id="no-token"),
+            pytest.param(lambda user, identity: _bearer("garbage"), id="garbage"),
+            pytest.param(
+                lambda user, identity: _bearer(
+                    create_access_token(user.id, identity.id, timedelta(hours=-1))
+                ),
+                id="expired",
+            ),
+            pytest.param(
+                lambda user, identity: _bearer(legacy_token(user.external_id)), id="legacy"
+            ),
+            pytest.param(
+                lambda user, identity: _bearer(create_access_token(user.id, uuid4())),
+                id="unknown-identity",
+            ),
+        ],
+    )
+    async def test_refresh_refuses_tokens_that_do_not_sign_in(
+        self, client: AsyncClient, test_user, test_user_identity, headers
+    ):
+        response = await client.post(
+            "/api/v1/auth/refresh", headers=headers(test_user, test_user_identity)
+        )
+
+        assert response.status_code == 401
+        assert response.headers.get("www-authenticate") == "Bearer"
+
+    @pytest.mark.asyncio
+    async def test_refresh_of_a_removed_identity_is_refused(
+        self, client: AsyncClient, db_session, test_user, auth_headers
+    ):
+        await db_session.execute(delete(UserIdentity).where(UserIdentity.user_id == test_user.id))
+        await db_session.commit()
+
+        response = await client.post("/api/v1/auth/refresh", headers=auth_headers)
+
+        assert response.status_code == 401
+
+    @pytest.mark.asyncio
+    async def test_refresh_of_an_inactive_account_is_refused(
+        self, client: AsyncClient, db_session, test_user, auth_headers
+    ):
+        test_user.is_active = False
+        await db_session.commit()
+
+        response = await client.post("/api/v1/auth/refresh", headers=auth_headers)
+
+        assert response.status_code == 401
+        assert response.json()["error_code"] == "ACCOUNT_INACTIVE"
+
+    @pytest.mark.asyncio
+    async def test_refresh_is_rate_limited_per_user(
+        self, client: AsyncClient, test_user, auth_headers
+    ):
+        statuses = [
+            (await client.post("/api/v1/auth/refresh", headers=auth_headers)).status_code
+            for _ in range(REFRESH_LIMIT + 1)
+        ]
+
+        assert statuses == [200] * REFRESH_LIMIT + [429]
+
+    @pytest.mark.asyncio
+    async def test_forged_refreshes_are_limited_by_ip(self, client: AsyncClient, auth_headers):
+        statuses = [
+            (await client.post("/api/v1/auth/refresh", headers=_bearer("forged"))).status_code
+            for _ in range(SYNC_LIMIT + 1)
+        ]
+        valid = await client.post("/api/v1/auth/refresh", headers=auth_headers)
+
+        assert statuses == [401] * SYNC_LIMIT + [429]
+        assert valid.status_code == 200

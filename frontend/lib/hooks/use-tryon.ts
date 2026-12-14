@@ -78,7 +78,7 @@ export async function sendForm<T>(
   }
   if (!response.ok) {
     const data = await response.json().catch(() => ({}));
-    throw apiErrorFromBody(response.status, data);
+    throw apiErrorFromBody(response.status, data, token || null);
   }
   return response.json();
 }

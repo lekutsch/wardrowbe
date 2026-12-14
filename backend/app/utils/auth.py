@@ -66,14 +66,14 @@ async def get_current_user_optional(
     # get_current_user refuses both.
     if user is None or not user.is_active:
         return None
-    if await _proxy_user_switched(request, user, user_service):
+    if await proxy_user_switched(request, user, user_service):
         return None
     return user
 
 
 # The browser reaches /api/v1 straight through nginx or the ingress, past the frontend middleware
 # that ends a session when the proxy user changes, so a request the proxy vouched for is checked here.
-async def _proxy_user_switched(request: Request, user: User, user_service: UserService) -> bool:
+async def proxy_user_switched(request: Request, user: User, user_service: UserService) -> bool:
     presented_secret = single_header(request.headers, FORWARD_AUTH_SECRET_HEADER)
     if not forward_auth_secret_matches(presented_secret, settings.forward_auth_secret):
         return False
@@ -103,7 +103,7 @@ async def get_current_user(
             headers=BEARER_CHALLENGE,
         )
 
-    if await _proxy_user_switched(request, user, user_service):
+    if await proxy_user_switched(request, user, user_service):
         raise CodedHTTPException(
             status.HTTP_401_UNAUTHORIZED,
             "PROXY_USER_CHANGED",

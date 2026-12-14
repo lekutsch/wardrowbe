@@ -87,6 +87,10 @@ class UserSyncRequest(BaseModel):
         return self
 
 
+class AccessTokenResponse(BaseModel):
+    access_token: str = Field(..., description="JWT token for API authentication")
+
+
 class UserSyncResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

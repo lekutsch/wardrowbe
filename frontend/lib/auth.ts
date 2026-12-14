@@ -12,6 +12,15 @@ import {
   SIGN_IN_FAILED,
 } from '@/lib/auth-errors';
 import { decodeProxyHeader, proxySecretMatches } from '@/lib/proxy-headers';
+import { encode as encodeSessionJwt, type JWT } from 'next-auth/jwt';
+import {
+  REFRESH_AFTER_MS,
+  backendTokenTimes,
+  cappedMaxAge,
+  sessionMaxAgeSeconds,
+  withBackendToken,
+  withoutBackendToken,
+} from '@/lib/session-lifetime';
 
 interface OIDCProfile {
   sub: string;
@@ -213,6 +222,66 @@ const ForwardAuthProvider = CredentialsProvider({
   authorize: (_credentials, req) => authorizeForwardAuth(req.headers ?? {}),
 });
 
+const ACCOUNT_INACTIVE = 'ACCOUNT_INACTIVE';
+
+type RefreshResult =
+  | { kind: 'renewed'; accessToken: string }
+  | { kind: 'ended'; syncError?: string }
+  | { kind: 'unchanged' };
+
+/** Swaps a still-valid backend token for one with the full ACCESS_TOKEN_DAYS. */
+export async function refreshBackendToken(accessToken: string): Promise<RefreshResult> {
+  let response: Response;
+  try {
+    response = await fetch(`${backendUrl()}${API_BASE_PATH}/auth/refresh`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${accessToken}` },
+      signal: AbortSignal.timeout(SYNC_TIMEOUT_MS),
+    });
+  } catch (error) {
+    // The current token still works until it expires; the next session read tries again.
+    console.error('Token refresh failed:', error);
+    return { kind: 'unchanged' };
+  }
+  if (response.ok) {
+    const body = (await response.json().catch(() => ({}))) as { access_token?: unknown };
+    return typeof body.access_token === 'string'
+      ? { kind: 'renewed', accessToken: body.access_token }
+      : { kind: 'unchanged' };
+  }
+  if (response.status === 401) {
+    // A deactivated account is refused with 401 too; its code is the reason the sign-in page shows.
+    const body = (await response.json().catch(() => ({}))) as { error_code?: unknown };
+    return body.error_code === ACCOUNT_INACTIVE
+      ? { kind: 'ended', syncError: ACCOUNT_INACTIVE }
+      : { kind: 'ended' };
+  }
+  // 429 or a server fault: keep the token and try again on a later read.
+  console.error('Token refresh answered', response.status);
+  return { kind: 'unchanged' };
+}
+
+/**
+ * Keeps the session's backend token alive: a token older than a day is renewed through
+ * /auth/refresh, so the session slides as long as the app is opened within ACCESS_TOKEN_DAYS.
+ * An expired or refused token is taken out of the session, which sends the client to sign-in.
+ */
+export async function keepBackendTokenFresh(token: JWT, now = Date.now()): Promise<JWT> {
+  if (!token.accessToken) return token;
+  const times =
+    typeof token.accessTokenExpires === 'number' && typeof token.accessTokenIssuedAt === 'number'
+      ? { accessTokenIssuedAt: token.accessTokenIssuedAt, accessTokenExpires: token.accessTokenExpires }
+      : backendTokenTimes(token.accessToken);
+  if (!times) return token;
+  if (now >= times.accessTokenExpires) return withoutBackendToken(token);
+  if (now - times.accessTokenIssuedAt < REFRESH_AFTER_MS) return { ...token, ...times };
+
+  const result = await refreshBackendToken(token.accessToken);
+  if (result.kind === 'renewed') return withBackendToken(token, result.accessToken);
+  if (result.kind === 'ended') return withoutBackendToken(token, result.syncError);
+  return { ...token, ...times };
+}
+
 function getProviders() {
   const providers: Provider[] = [ForwardAuthProvider];
 
@@ -231,6 +300,12 @@ export const authOptions: NextAuthOptions = {
   callbacks: {
     async jwt({ token, user, account, trigger }) {
       const apiUrl = backendUrl();
+
+      // Every session read (page load, the app returning to the foreground, the hourly check)
+      // renews a backend token that is more than a day old.
+      if (!user) {
+        token = await keepBackendTokenFresh(token);
+      }
 
       // Session update triggered - refresh user data from backend
       if (trigger === 'update' && token.accessToken) {
@@ -258,10 +333,9 @@ export const authOptions: NextAuthOptions = {
       // secret and be rejected.
       if (user && account?.provider === 'forward-auth') {
         return {
-          ...token,
+          ...withBackendToken(token, user.accessToken),
           sub: user.id,
           proxyUser: user.id,
-          accessToken: user.accessToken,
           backendUserId: user.backendUserId,
           isNewUser: user.isNewUser,
           onboardingCompleted: user.onboardingCompleted,
@@ -289,8 +363,7 @@ export const authOptions: NextAuthOptions = {
           if (response.ok) {
             const syncData = await response.json();
             return {
-              ...token,
-              accessToken: syncData.access_token,
+              ...withBackendToken(token, syncData.access_token),
               sub: user.id,
               backendUserId: syncData.id,
               isNewUser: syncData.is_new_user,
@@ -345,6 +418,13 @@ export const authOptions: NextAuthOptions = {
   },
   session: {
     strategy: 'jwt',
+    // ACCESS_TOKEN_DAYS, the backend token's lifetime. Each session read pushes this forward,
+    // so the session JWT is also capped at the backend token's expiry below.
+    maxAge: sessionMaxAgeSeconds(),
+  },
+  jwt: {
+    encode: (params) =>
+      encodeSessionJwt({ ...params, maxAge: cappedMaxAge(params.token, params.maxAge ?? sessionMaxAgeSeconds()) }),
   },
   secret: process.env.NEXTAUTH_SECRET,
 };

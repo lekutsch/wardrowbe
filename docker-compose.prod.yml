@@ -10,6 +10,8 @@ x-backend-env: &backend-env
   DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-wardrobe}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-wardrobe}
   REDIS_URL: redis://redis:6379
   SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env}
+  # Days a sign-in stays valid without opening the app. The frontend reads the same value.
+  ACCESS_TOKEN_DAYS: ${ACCESS_TOKEN_DAYS:-30}
   STORAGE_PATH: /data/uploads
   APP_URL: ${APP_URL:-https://localhost:3000}
   LOG_LEVEL: ${LOG_LEVEL:-INFO}
@@ -187,6 +189,8 @@ services:
       PGID: ${PGID:-1001}
       NEXTAUTH_URL: ${NEXTAUTH_URL:-https://localhost:3000}
       NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:?Set NEXTAUTH_SECRET in .env}
+      # Same value as the backend's, so the browser session never outlives the API token.
+      ACCESS_TOKEN_DAYS: ${ACCESS_TOKEN_DAYS:-30}
       # NEXT_PUBLIC_API_URL is the pre-1.6 name, still honored so existing .env files keep working.
       BACKEND_URL: ${BACKEND_URL:-${NEXT_PUBLIC_API_URL:-http://backend:8000}}
       # OIDC
