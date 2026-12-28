@@ -588,7 +588,7 @@ function OutfitsPageContent() {
           )}
         </>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-[360px_1fr] gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-[360px_minmax(0,1fr)] gap-6">
           <Card className="h-fit">
             <CardContent className="p-4">
               {calendarLoading ? (
@@ -638,7 +638,7 @@ function OutfitsPageContent() {
             {calendarError ? (
               <div className="text-center py-8 text-destructive">{t('loadError')}</div>
             ) : calendarLoading ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-4">
                 {Array.from({ length: 4 }).map((_, i) => (
                   <Skeleton key={i} className="aspect-[3/2] rounded-lg" />
                 ))}
@@ -648,7 +648,7 @@ function OutfitsPageContent() {
                 <p className="text-sm text-muted-foreground">
                   {t('calendar.monthlyCount', { count: monthEntries.length })}
                 </p>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-4">
                   {monthEntries.map((entry) => (
                     <OutfitCard
                       key={`${entry.day}-${entry.mark}-${entry.outfit.id}`}

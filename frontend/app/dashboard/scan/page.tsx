@@ -302,7 +302,7 @@ function ScanCard({ scan, onDelete }: { scan: Scan; onDelete: () => void }) {
   const tryOn = useScanTryOn(scan);
   return (
     <Card data-testid="scan-card" id={`scan-${scan.id}`} className="scroll-mt-20">
-      <CardContent className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-[180px_1fr]">
+      <CardContent className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-[180px_minmax(0,1fr)]">
         <div className="space-y-2">
           <div className="mx-auto aspect-square w-40 overflow-hidden rounded-lg bg-muted sm:w-full">
             {scan.image_url && (

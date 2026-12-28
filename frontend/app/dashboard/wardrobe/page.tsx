@@ -713,7 +713,7 @@ export default function WardrobePage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center justify-between sm:justify-start gap-x-3 gap-y-2">
             <h1 className="text-2xl font-bold tracking-tight">{t('title')}</h1>

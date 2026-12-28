@@ -260,7 +260,7 @@ export function OutfitHistoryCard({ outfit, onFeedback, onPreview }: OutfitHisto
 
       {/* Wore instead item preview modal */}
       <Dialog open={!!previewItem} onOpenChange={(open) => !open && setPreviewItem(null)}>
-        <DialogContent className="sm:max-w-md p-0 overflow-hidden [&>button]:hidden">
+        <DialogContent className="sm:max-w-md p-0 [&>button]:hidden">
           <DialogHeader className="p-4 pb-2">
             <DialogTitle>{previewItem?.name || previewItem?.type || t('itemFallback')}</DialogTitle>
           </DialogHeader>

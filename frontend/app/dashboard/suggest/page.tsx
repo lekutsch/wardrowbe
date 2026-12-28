@@ -234,7 +234,7 @@ function WeatherOverrideSection({
               </Button>
             )}
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             {conditions.map((c) => (
               <button
                 key={c.value}
@@ -983,7 +983,7 @@ function SuggestContent() {
 
       {/* Item Picker Dialog */}
       <Dialog open={isItemPickerOpen} onOpenChange={setIsItemPickerOpen}>
-        <DialogContent className="sm:max-w-xl max-h-dialog flex flex-col p-6">
+        <DialogContent className="grid-cols-1 sm:max-w-xl">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Sparkles className="h-5 w-5 text-primary" />
@@ -1013,7 +1013,7 @@ function SuggestContent() {
             ))}
           </div>
 
-          <div className="flex-1 overflow-hidden min-h-0 pt-1">
+          <div className="pt-1">
             <ItemPicker
               key={filterType ?? 'all'}
               selectedIds={selectedItem ? new Set([selectedItem.id]) : new Set()}
@@ -1026,7 +1026,7 @@ function SuggestContent() {
                 }
               }}
               filterType={filterType}
-              heightClass="h-[340px]"
+              heightClass="h-[min(340px,50dvh)]"
             />
           </div>
 
