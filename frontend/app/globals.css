@@ -185,7 +185,7 @@ html {
    compliments (lib/compliment-tier.ts): 1+ bronze, 3+ silver, 5+ gold, 10+ legendary diamond.
    foil is the frame around the photo: layered metal with a light sweep across it.
    foil-card gives the whole card an edge and glow in that metal; foil-badge is the count chip.
-   Each tier only sets the colours below; the legendary one also shimmers through its hues. */
+   Each tier only sets the colours below; the legendary one also sparkles. */
 .tier-bronze {
   --foil: linear-gradient(135deg, #6b3a1a 0%, #e0a370 18%, #a0582a 32%, #f6c99d 48%, #8c4a1f 62%, #d99560 78%, #6b3a1a 100%);
   --foil-edge: #b06a35;
@@ -223,79 +223,72 @@ html {
   overflow: hidden;
   background: var(--foil);
 }
-.tier-legendary.foil {
-  background-size: 100% 100%, 100% 100%, 300% 300%;
-  animation: diamond-shimmer 6s ease-in-out infinite;
+/* The moving parts only animate transform and opacity, which the graphics chip does by itself.
+   Animating background-position under a mask repainted every frame of every foil on each tick:
+   a list of complimented looks dropped Safari's engine from 60 to under 20 frames a second. The
+   sweep runs behind the photo instead of being masked out of it, so it lights only the frame. */
+.foil > * {
+  position: relative;
+  z-index: 1;
 }
-.foil::after {
+.foil::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 60%;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 10%, rgba(255, 255, 255, 0.6) 50%, transparent 90%);
+  transform: translateX(-110%);
+  animation: foil-sweep 4s ease-in-out infinite;
+}
+/* Diamond: a brighter, quicker sweep plus small sparkles twinkling on the frame. */
+.tier-legendary.foil::before {
+  background: linear-gradient(
+    105deg,
+    transparent 5%,
+    rgba(180, 140, 255, 0.7) 30%,
+    rgba(255, 255, 255, 0.95) 50%,
+    rgba(95, 224, 255, 0.7) 70%,
+    transparent 95%
+  );
+  animation-duration: 2.6s;
+}
+.tier-legendary.foil::after {
   content: '';
   position: absolute;
   inset: 0;
   pointer-events: none;
-  z-index: 20;
-  background: linear-gradient(
-    115deg,
-    transparent 35%,
-    rgba(255, 255, 255, 0.55) 48%,
-    transparent 61%
-  );
-  background-size: 250% 100%;
-  animation: foil-sweep 4s ease-in-out infinite;
-  /* The sweep only lights the frame, never the photo. */
-  mask:
-    linear-gradient(#000 0 0) content-box exclude,
-    linear-gradient(#000 0 0);
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  padding: inherit;
-}
-/* Diamond: a brighter, quicker sweep plus small sparkles twinkling on the frame. */
-.tier-legendary.foil::after {
   background:
-    radial-gradient(circle at 12% 8%, #fff 0 1.5px, transparent 2.5px),
-    radial-gradient(circle at 88% 30%, #fff 0 1.5px, transparent 2.5px),
-    radial-gradient(circle at 6% 70%, #fff 0 1px, transparent 2px),
-    radial-gradient(circle at 94% 92%, #fff 0 1.5px, transparent 2.5px),
-    radial-gradient(circle at 50% 3%, #fff 0 1px, transparent 2px),
-    radial-gradient(circle at 40% 97%, #fff 0 1px, transparent 2px),
-    linear-gradient(115deg, transparent 32%, rgba(255, 255, 255, 0.9) 48%, transparent 64%);
-  background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 250% 100%;
-  animation:
-    foil-sweep 2.6s ease-in-out infinite,
-    diamond-twinkle 1.8s ease-in-out infinite alternate;
+    radial-gradient(circle at 12% 3px, #fff 0 1.5px, transparent 2.5px),
+    radial-gradient(circle at calc(100% - 3px) 30%, #fff 0 1.5px, transparent 2.5px),
+    radial-gradient(circle at 3px 70%, #fff 0 1px, transparent 2px),
+    radial-gradient(circle at calc(100% - 3px) 92%, #fff 0 1.5px, transparent 2.5px),
+    radial-gradient(circle at 50% 3px, #fff 0 1px, transparent 2px),
+    radial-gradient(circle at 40% calc(100% - 3px), #fff 0 1px, transparent 2px);
+  animation: diamond-twinkle 1.8s ease-in-out infinite alternate;
 }
 @keyframes foil-sweep {
   0% {
-    background-position: 150% 0;
+    transform: translateX(-110%);
   }
   60%,
   100% {
-    background-position: -50% 0;
-  }
-}
-@keyframes diamond-shimmer {
-  0%,
-  100% {
-    background-position: 0 0, 0 0, 0% 50%;
-  }
-  50% {
-    background-position: 0 0, 0 0, 100% 50%;
+    transform: translateX(280%);
   }
 }
 @keyframes diamond-twinkle {
   from {
-    opacity: 0.65;
+    opacity: 0.4;
   }
   to {
     opacity: 1;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .foil::after,
-  .tier-legendary.foil::after,
-  .tier-legendary.foil {
+  .foil::before,
+  .tier-legendary.foil::after {
     animation: none;
   }
 }

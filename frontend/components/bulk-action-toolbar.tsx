@@ -94,7 +94,10 @@ export function BulkActionToolbar({
   const totalPages = pagination ? Math.ceil(totalItems / pagination.pageSize) : 0;
 
   return (
-    <div className="fixed bottom-mobile-nav lg:bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 sm:gap-3 bg-background border rounded-lg shadow-lg px-2 sm:px-4 py-2 sm:py-3 max-w-[calc(100vw-1rem)]">
+    <>
+    {/* Room below the list, so the bar never hides its last row or "Load more". */}
+    <div className="h-20" aria-hidden="true" data-testid="bulk-toolbar-spacer" />
+    <div className="fixed bottom-mobile-nav lg:bottom-6 left-1/2 -translate-x-1/2 z-50 flex w-max flex-wrap items-center justify-center gap-2 sm:gap-3 bg-background border rounded-lg shadow-lg px-2 sm:px-4 py-2 sm:py-3 max-w-[calc(100vw-1rem)]">
       {/* Select All Checkbox */}
       <div
         className="flex items-center gap-1 sm:gap-2 cursor-pointer shrink-0"
@@ -341,5 +344,6 @@ export function BulkActionToolbar({
         </>
       )}
     </div>
+    </>
   );
 }

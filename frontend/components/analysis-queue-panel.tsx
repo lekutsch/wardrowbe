@@ -15,7 +15,6 @@ import { AnalysisFailureReason } from '@/components/analysis-failure-reason';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import {
   deriveQueueSummary,
   formatAnalyzingElapsed,
@@ -87,7 +86,7 @@ export function AnalysisQueuePanel({
         {isIdle ? (
           <p className="py-6 text-center text-sm text-muted-foreground">{t('idle')}</p>
         ) : (
-          <ScrollArea className="max-h-[60vh] pr-3">
+          <div className="max-h-[60dvh] overflow-y-auto pr-3" data-testid="analysis-queue-list">
             <div className="space-y-5">
               {summary.batchTotal > 0 && (
                 <div className="space-y-2">
@@ -219,7 +218,7 @@ export function AnalysisQueuePanel({
                 </div>
               )}
             </div>
-          </ScrollArea>
+          </div>
         )}
 
         <p className="text-xs text-muted-foreground">

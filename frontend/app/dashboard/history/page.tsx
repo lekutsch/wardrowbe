@@ -201,7 +201,7 @@ function HistoryContent() {
       </div>
 
       {/* Main content - two column layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-[350px_1fr] gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-[350px_minmax(0,1fr)] gap-6">
         {/* Calendar column */}
         <Card className="h-fit order-2 lg:order-1">
           <CardContent className="p-4">
