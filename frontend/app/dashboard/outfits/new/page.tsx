@@ -18,6 +18,14 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { CanvasPanel } from '@/components/studio/canvas-panel';
 import { DetailsPanel } from '@/components/studio/details-panel';
 import { ItemPicker } from '@/components/shared/item-picker';
@@ -68,6 +76,7 @@ export default function StudioEditorPage() {
   const [editLoaded, setEditLoaded] = useState(false);
   const [wornConflictOpen, setWornConflictOpen] = useState(false);
   const [cloneDialogOpen, setCloneDialogOpen] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [planOutfit, setPlanOutfit] = useState<Outfit | null>(null);
 
   const createMutation = useCreateStudioOutfit();
@@ -450,6 +459,7 @@ export default function StudioEditorPage() {
               <CanvasPanel
                 items={state.items}
                 onRemove={(id) => dispatch({ type: 'REMOVE_ITEM', itemId: id })}
+                onAdd={() => setPickerOpen(true)}
               />
             </div>
             <div>
@@ -484,6 +494,23 @@ export default function StudioEditorPage() {
           </div>
         </div>
       </div>
+
+      <Dialog open={pickerOpen} onOpenChange={setPickerOpen}>
+        <DialogContent className="grid-cols-1 sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>{t('canvas.add')}</DialogTitle>
+            <DialogDescription>{t('canvas.addHint')}</DialogDescription>
+          </DialogHeader>
+          <ItemPicker
+            selectedIds={selectedIds}
+            onToggle={handleToggle}
+            emptyMessage={t('new.tabs.emptyWardrobe')}
+          />
+          <DialogFooter>
+            <Button onClick={() => setPickerOpen(false)}>{tc('done')}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <AlertDialog open={wornConflictOpen} onOpenChange={setWornConflictOpen}>
         <AlertDialogContent>

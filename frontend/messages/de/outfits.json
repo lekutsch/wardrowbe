@@ -28,7 +28,9 @@
     }
   },
   "canvas": {
-    "empty": "Tippe unten auf Stücke, um dein Outfit zusammenzustellen",
+    "add": "Stücke hinzufügen",
+    "addHint": "Tippe auf ein Stück, um es auf den Canvas zu legen. Tippe noch einmal, um es zu entfernen.",
+    "empty": "Tippe hier, um Stücke für dein Outfit auszuwählen",
     "removeItem": "{name} entfernen"
   },
   "cards": {

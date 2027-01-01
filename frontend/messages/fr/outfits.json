@@ -28,7 +28,9 @@
     }
   },
   "canvas": {
-    "empty": "Appuyez sur les articles ci-dessous pour commencer à composer votre tenue",
+    "add": "Ajouter des articles",
+    "addHint": "Appuyez sur un article pour l'ajouter au canevas. Appuyez à nouveau pour le retirer.",
+    "empty": "Appuyez ici pour choisir les articles de votre tenue",
     "removeItem": "Supprimer {name}"
   },
   "cards": {
