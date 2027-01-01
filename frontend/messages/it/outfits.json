@@ -28,7 +28,9 @@
     }
   },
   "canvas": {
-    "empty": "Tocca i capi qui sotto per iniziare a comporre il tuo outfit",
+    "add": "Aggiungi capi",
+    "addHint": "Tocca un capo per aggiungerlo al canvas. Toccalo di nuovo per rimuoverlo.",
+    "empty": "Tocca qui per scegliere i capi del tuo outfit",
     "removeItem": "Rimuovi {name}"
   },
   "cards": {

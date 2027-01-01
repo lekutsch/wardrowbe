@@ -79,8 +79,28 @@ describe('DetailsPanel AI assist', () => {
 describe('CanvasPanel', () => {
   it('labels a type without a role through the type catalog', () => {
     const kimono = { ...studioItem('1', 'kimono', 'Kimono'), thumbnail_url: '/kimono.jpg' }
-    render(<CanvasPanel items={[kimono]} onRemove={vi.fn()} />)
+    render(<CanvasPanel items={[kimono]} onRemove={vi.fn()} onAdd={vi.fn()} />)
     expect(screen.getByText('constants.types.kimono')).toBeTruthy()
     expect(screen.queryByText('kimono')).toBeNull()
+  })
+
+  it('opens the wardrobe when the empty canvas is tapped', () => {
+    const onAdd = vi.fn()
+    render(<CanvasPanel items={[]} onRemove={vi.fn()} onAdd={onAdd} />)
+    fireEvent.click(screen.getByRole('button', { name: 'outfits.canvas.empty' }))
+    expect(onAdd).toHaveBeenCalledTimes(1)
+  })
+
+  it('adds more from a filled canvas, and removing a piece does not open the wardrobe', () => {
+    const onAdd = vi.fn()
+    const onRemove = vi.fn()
+    render(
+      <CanvasPanel items={[studioItem('1', 'shirt', 'Shirt')]} onRemove={onRemove} onAdd={onAdd} />
+    )
+    fireEvent.click(screen.getByRole('button', { name: /removeItem/ }))
+    expect(onRemove).toHaveBeenCalledWith('1')
+    expect(onAdd).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'outfits.canvas.add' }))
+    expect(onAdd).toHaveBeenCalledTimes(1)
   })
 })

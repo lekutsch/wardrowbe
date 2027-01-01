@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { X } from 'lucide-react';
+import { Plus, X } from 'lucide-react';
 
 import { useRoleLabel, useTypeLabel } from '@/lib/hooks/use-translated-constants';
 import { ITEM_ROLE } from '@/lib/studio/canonical-order';
@@ -12,9 +12,11 @@ import { useTranslations } from 'next-intl';
 interface CanvasPanelProps {
   items: StudioItem[];
   onRemove: (itemId: string) => void;
+  /** Opens the wardrobe to pick pieces. */
+  onAdd: () => void;
 }
 
-export function CanvasPanel({ items, onRemove }: CanvasPanelProps) {
+export function CanvasPanel({ items, onRemove, onAdd }: CanvasPanelProps) {
   const typeLabel = useTypeLabel();
   const t = useTranslations('outfits.canvas');
   const roleName = useRoleLabel();
@@ -24,22 +26,29 @@ export function CanvasPanel({ items, onRemove }: CanvasPanelProps) {
   };
   if (items.length === 0) {
     return (
-      <div className="min-h-[240px] rounded-lg border-2 border-dashed border-muted-foreground/30 bg-muted/20 flex items-center justify-center p-6">
-        <p className="text-sm text-muted-foreground text-center">
-          {t('empty')}
-        </p>
-      </div>
+      <button
+        type="button"
+        onClick={onAdd}
+        className="w-full min-h-[240px] rounded-lg border-2 border-dashed border-muted-foreground/30 bg-muted/20 flex flex-col items-center justify-center gap-3 p-6 text-sm text-muted-foreground transition-colors hover:border-primary/50 hover:bg-muted/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <Plus className="h-8 w-8" aria-hidden />
+        {t('empty')}
+      </button>
     );
   }
 
   return (
-    <div className="rounded-lg border bg-muted/10 p-4">
+    // A tap anywhere on the canvas opens the wardrobe; the "add" button's click bubbles up here.
+    <div className="cursor-pointer rounded-lg border bg-muted/10 p-4" onClick={onAdd}>
       <div className="flex flex-wrap gap-3">
         {items.map((item) => (
           <div key={item.id} className="relative w-24 shrink-0">
             <button
               type="button"
-              onClick={() => onRemove(item.id)}
+              onClick={(e) => {
+                e.stopPropagation();
+                onRemove(item.id);
+              }}
               className={cn(
                 'absolute -top-2 -right-2 z-10 rounded-full bg-destructive text-destructive-foreground',
                 'p-1 shadow-md hover:bg-destructive/90 focus:outline-none focus:ring-2 focus:ring-destructive/50'
@@ -70,6 +79,13 @@ export function CanvasPanel({ items, onRemove }: CanvasPanelProps) {
             </p>
           </div>
         ))}
+        <button
+          type="button"
+          className="flex h-24 w-24 shrink-0 flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-muted-foreground/30 p-1 text-center text-xs text-muted-foreground hover:border-primary/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <Plus className="h-5 w-5" aria-hidden />
+          {t('add')}
+        </button>
       </div>
     </div>
   );

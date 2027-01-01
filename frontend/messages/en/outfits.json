@@ -28,7 +28,9 @@
     }
   },
   "canvas": {
-    "empty": "Tap items below to start building your outfit",
+    "add": "Add pieces",
+    "addHint": "Tap a piece to add it to the canvas. Tap it again to remove it.",
+    "empty": "Tap here to pick pieces for your outfit",
     "removeItem": "Remove {name}"
   },
   "cards": {
