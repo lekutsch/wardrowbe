@@ -1,17 +1,21 @@
-"""The AI text on an outfit (headline, highlights, styling tip) after its pieces changed.
+"""The AI text on an outfit (headline, highlights, styling tip) that its own AI did not write.
 
-An AI suggestion comes with text written for its pieces. When the user swaps pieces in the
-studio, that text no longer fits: the patch marks it stale (``summary_stale`` in
-``ai_raw_response``) and this service asks the AI to describe the outfit as it is now.
-On failure the old text stays, still marked stale, so the app can say so and retry.
+An AI suggestion comes with text written for its pieces. A look made by hand in the studio has
+none, and when the user edits a look its text no longer fits. Both are marked stale
+(``summary_stale`` in ``ai_raw_response``) and this service asks the AI to describe the outfit
+as it is now, and to name it when the user left the name empty. Saving starts that in the
+background (``start``); on failure the old text stays, still marked stale, so the app can say
+so and retry.
 """
 
+import asyncio
 import logging
 from datetime import UTC, datetime
 from uuid import UUID
 
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+from sqlalchemy.orm import selectinload
 
 from app.models.outfit import Outfit, OutfitItem
 from app.models.user import User
@@ -19,7 +23,12 @@ from app.services.ai_service import AIService, generation_failure_code, require_
 from app.services.recommendation_service import RecommendationService
 from app.services.studio_service import load_full_outfit
 from app.utils.errors import Coded
-from app.utils.outfit_summary import STALE_KEY
+from app.utils.outfit_summary import (
+    NAME_MAX_LENGTH,
+    STALE_KEY,
+    is_summary_stale,
+    name_for_headline,
+)
 from app.utils.personal_context import personal_prompt_block
 from app.utils.prompts import load_prompt
 
@@ -104,7 +113,7 @@ class OutfitSummaryService:
                 data = data["outfits"][0]
             if not isinstance(data, dict):
                 raise ValueError(f"Expected a JSON object, got {type(data).__name__}")
-            headline = str(data.get("headline") or "").strip()
+            headline = str(data.get("headline") or "").strip()[:NAME_MAX_LENGTH]
             tip = str(data.get("styling_tip") or "").strip()
             highlights = [str(h).strip() for h in (data.get("highlights") or []) if str(h).strip()][
                 :3
@@ -121,11 +130,21 @@ class OutfitSummaryService:
             raise failure from e
 
         # The AI takes a while; if the pieces changed again meanwhile, this text is for the
-        # old ones. Leave the outfit stale so the newer edit gets its own text.
+        # old ones. Leave the outfit stale so the newer edit gets its own text. The lock and the
+        # re-read keep a name typed meanwhile.
+        occasion_before = outfit.occasion
+        locked = await self.db.scalar(
+            select(Outfit.id).where(Outfit.id == outfit.id).with_for_update()
+        )
+        if locked is None:
+            raise SummaryItemsChangedError("Outfit was deleted while the summary was written")
+        await self.db.refresh(
+            outfit, ["name", "occasion", "ai_raw_response", "reasoning", "style_notes"]
+        )
         current = await self.db.execute(
             select(OutfitItem.item_id).where(OutfitItem.outfit_id == outfit.id)
         )
-        if set(current.scalars().all()) != items_before:
+        if set(current.scalars().all()) != items_before or outfit.occasion != occasion_before:
             raise SummaryItemsChangedError("Outfit pieces changed while the summary was written")
 
         raw = dict(outfit.ai_raw_response) if isinstance(outfit.ai_raw_response, dict) else {}
@@ -140,7 +159,68 @@ class OutfitSummaryService:
             }
         )
         outfit.ai_raw_response = raw
+        outfit.name = name_for_headline(outfit.name, outfit.reasoning, headline)
         outfit.reasoning = headline or None
         outfit.style_notes = tip or None
         await self.db.flush()
         return await load_full_outfit(self.db, outfit.id)
+
+
+# Running background jobs by outfit. The backend is one process, so this is the whole truth;
+# a job lost to a restart leaves the outfit stale and the outfit page asks again.
+_running: dict[UUID, asyncio.Task] = {}
+
+# Edits made while the AI writes need another round; more than this waits for the outfit page.
+_MAX_ROUNDS = 3
+
+
+def is_writing(outfit_id: UUID) -> bool:
+    return outfit_id in _running
+
+
+async def run(user_id: UUID, outfit_id: UUID, session_maker: async_sessionmaker) -> None:
+    """Write the outfit's text, again when it was edited meanwhile."""
+    for _ in range(_MAX_ROUNDS):
+        async with session_maker() as db:
+            outfit = await db.scalar(
+                select(Outfit)
+                .where(Outfit.id == outfit_id, Outfit.user_id == user_id)
+                .options(selectinload(Outfit.items).selectinload(OutfitItem.item))
+            )
+            if outfit is None or not is_summary_stale(outfit):
+                return
+            user = await db.scalar(
+                select(User).where(User.id == user_id).options(selectinload(User.preferences))
+            )
+            if user is None:
+                return
+            try:
+                await OutfitSummaryService(db).refresh(user, outfit)
+            except SummaryItemsChangedError:
+                continue
+            await db.commit()
+
+
+def start(user_id: UUID, outfit_id: UUID, session_maker: async_sessionmaker) -> None:
+    """Write the text in the background, so saving is quick and the app may be closed."""
+    if outfit_id in _running:
+        return  # It sees the edit when it is done and goes another round.
+
+    async def work() -> None:
+        try:
+            await run(user_id, outfit_id, session_maker)
+        except SummaryRefreshError:
+            pass  # Logged by refresh; the outfit stays stale.
+        except Exception:
+            logger.exception("Writing the outfit summary failed for %s", outfit_id)
+        finally:
+            _running.pop(outfit_id, None)
+
+    _running[outfit_id] = asyncio.create_task(work())
+
+
+async def wait_until_written(outfit_id: UUID) -> None:
+    """Wait for the outfit's background job, if one runs. Leaving early does not stop it."""
+    task = _running.get(outfit_id)
+    if task is not None:
+        await asyncio.wait({task})

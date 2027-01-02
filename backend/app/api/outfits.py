@@ -12,7 +12,7 @@ from sqlalchemy.orm import selectinload
 from app.api.pagination import PaginationParams
 from app.api.plan_errors import PLAN_ERRORS, plan_error
 from app.config import get_settings
-from app.database import DbSession
+from app.database import DbSession, async_session_maker
 from app.models.item import ClothingItem
 from app.models.outfit import (
     FamilyOutfitRating,
@@ -30,6 +30,7 @@ from app.schemas.outfit import (
     OutfitAttributeFields,
     stored_occasion_or_default,
 )
+from app.services import outfit_summary_service
 from app.services.ai_service import AIDisabledError
 from app.services.external_outfit_service import ExternalOutfitService
 from app.services.item_service import ItemService
@@ -75,7 +76,7 @@ from app.services.weather_service import WeatherData
 from app.utils.auth import get_current_user
 from app.utils.errors import CodedHTTPException, http_error
 from app.utils.garment_vocabulary import canonical_type
-from app.utils.outfit_summary import is_summary_stale
+from app.utils.outfit_summary import is_summary_stale, mark_summary_stale
 from app.utils.rate_limit import rate_limit_by_user
 from app.utils.scales import RATING_MAX, RATING_MIN
 from app.utils.signed_urls import sign_optional
@@ -88,6 +89,7 @@ MAX_SEARCH_OCCASIONS = 50
 
 
 router = APIRouter(prefix="/outfits", tags=["Outfits"])
+session_maker = async_session_maker
 
 
 class WeatherOverrideRequest(BaseModel):
@@ -258,9 +260,11 @@ class OutfitResponse(BaseModel):
     palette: list[str] | None = None
     notes: str | None = None
     highlights: list[str] | None = None
-    # The AI text above was written for pieces the user has since changed; a new one is
-    # requested with POST /outfits/{id}/refresh-summary.
+    # The AI text above was written for pieces the user has since changed, or is still missing
+    # on a look they made; a new one is requested with POST /outfits/{id}/refresh-summary.
     summary_stale: bool = False
+    # The AI is writing that text (and the name, if empty) in the background right now.
+    summary_writing: bool = False
     weather: dict | None = None
     items: list[OutfitItemResponse]
     feedback: FeedbackSummary | None = None
@@ -522,6 +526,7 @@ def outfit_to_response(
         notes=outfit.notes,
         highlights=highlights,
         summary_stale=is_summary_stale(outfit),
+        summary_writing=outfit_summary_service.is_writing(outfit.id),
         weather=outfit.weather_data,
         items=items,
         feedback=feedback_summary,
@@ -1445,6 +1450,14 @@ class PatchOutfitRequest(BaseModel):
 
     name: Annotated[str | None, Field(max_length=100)] = None
     items: Annotated[list[UUID] | None, Field(min_length=1, max_length=20)] = None
+    occasion: Occasion | None = None
+
+
+def _write_summary(user: User, outfit: Outfit) -> None:
+    """Have the AI write the outfit's missing or outdated text (and empty name) in the
+    background. Call after the commit: the job reads the outfit in its own session."""
+    if get_settings().effective_ai_text_enabled and is_summary_stale(outfit):
+        outfit_summary_service.start(user.id, outfit.id, session_maker)
 
 
 async def _run_learning_safely(db: AsyncSession, outfit_id: UUID, user_id: UUID) -> None:
@@ -1471,7 +1484,7 @@ async def create_studio_outfit(
             user=current_user,
             item_ids=request.items,
             occasion=request.occasion,
-            name=request.name,
+            name=(request.name or "").strip() or None,
             scheduled_for=request.scheduled_for,
             mark_worn=request.mark_worn,
             source_item_id=request.source_item_id,
@@ -1492,9 +1505,12 @@ async def create_studio_outfit(
             "One or more items do not belong to you",
         ) from None
 
+    if get_settings().effective_ai_text_enabled:
+        mark_summary_stale(outfit)
     await db.commit()
     await _run_learning_safely(db, outfit.id, current_user.id)
     await clear_suggestions(current_user.id, outfit.occasion)
+    _write_summary(current_user, outfit)
 
     full = await service.get_full_outfit(outfit.id)
     return outfit_to_response(full)
@@ -1630,7 +1646,7 @@ async def patch_outfit_endpoint(
         str(current_user.id), "patch_outfit", max_requests=30, window_seconds=60
     )
 
-    if request.name is None and request.items is None:
+    if request.name is None and request.items is None and request.occasion is None:
         raise CodedHTTPException(status.HTTP_400_BAD_REQUEST, "PATCH_EMPTY", "No fields provided")
 
     service = StudioService(db)
@@ -1640,6 +1656,8 @@ async def patch_outfit_endpoint(
             outfit_id=outfit_id,
             name=request.name,
             items=request.items,
+            occasion=request.occasion,
+            write_missing_summary=get_settings().effective_ai_text_enabled,
         )
     except LookupError:
         raise CodedHTTPException(
@@ -1659,6 +1677,7 @@ async def patch_outfit_endpoint(
         ) from None
 
     await db.commit()
+    _write_summary(current_user, updated)
 
     full = await service.get_full_outfit(updated.id)
     return outfit_to_response(full)
@@ -1672,12 +1691,14 @@ async def refresh_outfit_summary(
 ) -> OutfitResponse:
     """Have the AI rewrite the outfit's headline, highlights and tip for its current pieces.
 
-    Called by the app after pieces of an AI outfit were changed (``summary_stale``). Does
-    nothing when the text already fits. On failure the old text stays, still marked stale.
+    Called by the app when the text is missing or outdated (``summary_stale``). Waits for the
+    background job a save started, if it still runs. Does nothing when the text already fits.
+    On failure the old text stays, still marked stale.
     """
     await rate_limit_by_user(
         str(current_user.id), "refresh_summary", max_requests=10, window_seconds=60
     )
+    await outfit_summary_service.wait_until_written(outfit_id)
     outfit = await db.scalar(
         select(Outfit)
         .where(and_(Outfit.id == outfit_id, Outfit.user_id == current_user.id))

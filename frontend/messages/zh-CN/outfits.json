@@ -34,6 +34,7 @@
     "removeItem": "移除 {name}"
   },
   "cards": {
+    "aiWriting": "AI 正在撰写说明…",
     "ai": "AI",
     "external": "外部",
     "lookbook": "造型册",
@@ -85,7 +86,7 @@
     "letAiFinish": "让 AI 完成",
     "name": "名称",
     "namePlaceholder": "周五早午餐",
-    "nameRequired": "（造型册必填）",
+    "nameOptional": "（可选，留空则由 AI 命名）",
     "required": "必填",
     "occasion": "场合",
     "pickOccasion": "保存前请选择一个场合。",
@@ -148,7 +149,6 @@
       "notFound": "未找到穿搭",
       "notFoundDesc": "这套穿搭已不存在。它可能已在其他标签页或设备上被删除。"
     },
-    "nameRequired": "保存前请为造型册条目命名",
     "outfitUpdated": "穿搭已更新",
     "saveChanges": "保存更改",
     "saveError": "保存穿搭失败",
@@ -196,6 +196,9 @@
   "summary": {
     "refreshing": "AI 正在为新单品重写说明…",
     "retry": "重写说明",
-    "stale": "这段说明可能与修改后的单品不再相符。"
+    "stale": "这段说明可能与修改后的单品不再相符。",
+    "missing": "这套穿搭还没有说明。",
+    "write": "撰写说明",
+    "writing": "AI 正在为这套穿搭撰写说明…"
   }
 }

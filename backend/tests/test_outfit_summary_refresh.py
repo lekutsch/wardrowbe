@@ -121,7 +121,7 @@ class TestPatchMarksTextStale:
         assert response.status_code == 200
         assert response.json()["summary_stale"] is False
 
-    async def test_outfit_without_ai_text_is_never_stale(
+    async def test_editing_an_outfit_without_ai_text_asks_for_its_first_one(
         self, client, auth_headers, db_session, test_user, items
     ):
         outfit = await _outfit(
@@ -129,7 +129,7 @@ class TestPatchMarksTextStale:
         )
         response = await _patch(client, auth_headers, outfit, [items["shirt"], items["jeans"]])
         assert response.status_code == 200
-        assert response.json()["summary_stale"] is False
+        assert response.json()["summary_stale"] is True
 
 
 @pytest.mark.asyncio

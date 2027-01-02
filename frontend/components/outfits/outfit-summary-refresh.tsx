@@ -8,8 +8,8 @@ import { Button } from '@/components/ui/button';
 import { useDescribeError } from '@/lib/errors';
 import { useRefreshOutfitSummary } from '@/lib/hooks/use-outfits';
 
-// After pieces of an AI outfit were changed, its headline, highlights and tip are rewritten by
-// the AI. This asks for that once when the page opens, shows that it is running, and on failure
+// The AI writes the headline, highlights and tip of a look the user made, and rewrites them after
+// an edit. This asks for that once when the page opens, shows that it is running, and on failure
 // keeps the old text with a note and a button to try again.
 export function useOutfitSummaryRefresh(outfitId: string | undefined, stale: boolean) {
   const mutation = useRefreshOutfitSummary();
@@ -32,10 +32,13 @@ export function useOutfitSummaryRefresh(outfitId: string | undefined, stale: boo
 export function OutfitSummaryStatus({
   refreshing,
   error,
+  hasText,
   onRetry,
 }: {
   refreshing: boolean;
   error: unknown;
+  /** False for a self-made look that has no AI text yet. */
+  hasText: boolean;
   onRetry: () => void;
 }) {
   const t = useTranslations('outfits.summary');
@@ -49,7 +52,7 @@ export function OutfitSummaryStatus({
         data-testid="summary-refreshing"
       >
         <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
-        {t('refreshing')}
+        {hasText ? t('refreshing') : t('writing')}
       </p>
     );
   }
@@ -61,12 +64,12 @@ export function OutfitSummaryStatus({
     >
       <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
       <span className="flex-1 min-w-0">
-        {t('stale')}
+        {hasText ? t('stale') : t('missing')}
         {error ? ` ${describeError(error, '')}` : ''}
       </span>
       <Button size="sm" variant="outline" className="h-7 text-xs" onClick={onRetry}>
         <RefreshCw className="h-3 w-3 mr-1" aria-hidden="true" />
-        {t('retry')}
+        {hasText ? t('retry') : t('write')}
       </Button>
     </div>
   );

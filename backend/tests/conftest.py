@@ -28,6 +28,7 @@ from app.config import get_settings
 from app.database import get_db
 from app.main import app
 from app.models import User, UserIdentity, UserPreference
+from app.services import outfit_summary_service
 from tests.identity_helpers import add_users_with_identities
 
 # Test database URL from environment — set in docker-compose.dev.yml, never falls back to DATABASE_URL.
@@ -124,6 +125,15 @@ def _restore_app_logger():
     yield
     logger.setLevel(saved_level)
     logger.handlers = saved_handlers
+
+
+# Saving a look has the AI write its text in the background, in its own session on the app's own
+# database. Tests do not start that; the ones about it put the returned function back.
+@pytest.fixture(autouse=True)
+def start_outfit_summary(monkeypatch):
+    start = outfit_summary_service.start
+    monkeypatch.setattr(outfit_summary_service, "start", lambda *args: None)
+    return start
 
 
 @pytest_asyncio.fixture(autouse=True)

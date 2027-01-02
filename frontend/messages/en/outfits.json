@@ -34,6 +34,7 @@
     "removeItem": "Remove {name}"
   },
   "cards": {
+    "aiWriting": "AI is writing the text…",
     "ai": "AI",
     "external": "External",
     "lookbook": "Lookbook",
@@ -85,7 +86,7 @@
     "letAiFinish": "Let AI finish this",
     "name": "Name",
     "namePlaceholder": "Friday brunch",
-    "nameRequired": "(required for lookbook)",
+    "nameOptional": "(optional, leave empty for an AI name)",
     "required": "required",
     "occasion": "Occasion",
     "pickOccasion": "Pick an occasion before saving.",
@@ -148,7 +149,6 @@
       "notFound": "Outfit not found",
       "notFoundDesc": "This outfit no longer exists. It may have been deleted from another tab or device."
     },
-    "nameRequired": "Give your lookbook entry a name before saving",
     "outfitUpdated": "Outfit updated",
     "saveChanges": "Save Changes",
     "saveError": "Failed to save outfit",
@@ -196,6 +196,9 @@
   "summary": {
     "refreshing": "The AI is rewriting the text for the new pieces…",
     "retry": "Rewrite text",
-    "stale": "This text may no longer fit the changed pieces."
+    "stale": "This text may no longer fit the changed pieces.",
+    "missing": "This look has no description yet.",
+    "write": "Write description",
+    "writing": "The AI is writing a description for your look…"
   }
 }

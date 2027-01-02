@@ -34,6 +34,7 @@
     "removeItem": "Rimuovi {name}"
   },
   "cards": {
+    "aiWriting": "L'IA sta scrivendo il testo…",
     "ai": "IA",
     "external": "Esterno",
     "lookbook": "Lookbook",
@@ -85,7 +86,7 @@
     "letAiFinish": "Lascia completare all'IA",
     "name": "Nome",
     "namePlaceholder": "Brunch del venerdì",
-    "nameRequired": "(obbligatorio per il lookbook)",
+    "nameOptional": "(facoltativo, lascia vuoto per un nome creato dall'IA)",
     "required": "obbligatorio",
     "occasion": "Occasione",
     "pickOccasion": "Scegli un'occasione prima di salvare.",
@@ -148,7 +149,6 @@
       "notFound": "Outfit non trovato",
       "notFoundDesc": "Questo outfit non esiste più. Potrebbe essere stato eliminato da un'altra scheda o dispositivo."
     },
-    "nameRequired": "Dai un nome alla tua voce del lookbook prima di salvare",
     "outfitUpdated": "Outfit aggiornato",
     "saveChanges": "Salva modifiche",
     "saveError": "Salvataggio dell'outfit non riuscito",
@@ -196,6 +196,9 @@
   "summary": {
     "refreshing": "L'IA sta riscrivendo il testo per i nuovi capi…",
     "retry": "Riscrivi il testo",
-    "stale": "Questo testo potrebbe non corrispondere più ai capi modificati."
+    "stale": "Questo testo potrebbe non corrispondere più ai capi modificati.",
+    "missing": "Questo look non ha ancora una descrizione.",
+    "write": "Scrivi descrizione",
+    "writing": "L'IA sta scrivendo una descrizione del tuo look…"
   }
 }

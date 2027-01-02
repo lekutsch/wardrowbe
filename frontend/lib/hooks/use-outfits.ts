@@ -155,7 +155,17 @@ export function useInfiniteOutfits(filters: OutfitFilters = {}, pageSize = DEFAU
     initialPageParam: 1,
     getNextPageParam: (lastPage) => (lastPage.has_more ? lastPage.page + 1 : undefined),
     enabled: status !== 'loading',
+    refetchInterval: (query) =>
+      summaryPollInterval(query.state.data?.pages.flatMap((page) => page.outfits)),
   });
+}
+
+// After a look was saved, the AI writes its name and text in the background (about a minute).
+// The list asks again until that is done, so the generated name appears by itself.
+const SUMMARY_POLL_MS = 5000;
+
+export function summaryPollInterval(outfits: Outfit[] | undefined): number | false {
+  return outfits?.some((o) => o.summary_writing) ? SUMMARY_POLL_MS : false;
 }
 
 type CachedOutfitList = OutfitListResponse | InfiniteData<OutfitListResponse, number>;

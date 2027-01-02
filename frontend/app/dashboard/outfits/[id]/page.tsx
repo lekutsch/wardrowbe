@@ -224,7 +224,7 @@ export default function OutfitDetailPage() {
               summary.refreshing ? 'opacity-50' : ''
             }`}
           >
-            {outfit.name && outfit.reasoning && (
+            {outfit.name && outfit.reasoning && outfit.reasoning !== outfit.name && (
               <p className="font-medium text-foreground break-words">{outfit.reasoning}</p>
             )}
             {outfit.highlights && outfit.highlights.length > 0 && (
@@ -258,6 +258,9 @@ export default function OutfitDetailPage() {
           <OutfitSummaryStatus
             refreshing={summary.refreshing}
             error={summary.error}
+            hasText={
+              !!outfit.reasoning || !!outfit.style_notes || (outfit.highlights?.length ?? 0) > 0
+            }
             onRetry={summary.retry}
           />
         )}

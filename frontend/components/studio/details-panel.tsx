@@ -100,9 +100,11 @@ export function DetailsPanel({
       <div className="space-y-2">
         <Label htmlFor="studio-name" className="flex items-center gap-1">
           {t('name')}
-          <span className="text-xs text-muted-foreground font-normal ml-1">
-            {t('nameRequired')}
-          </span>
+          {aiUiEnabled && (
+            <span className="text-xs text-muted-foreground font-normal ml-1">
+              {t('nameOptional')}
+            </span>
+          )}
         </Label>
         <Input
           id="studio-name"

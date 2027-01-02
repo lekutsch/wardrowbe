@@ -6,6 +6,7 @@ import {
   BookmarkCheck,
   Bot,
   Layers,
+  Loader2,
   RefreshCw,
   Shirt,
   Sparkles,
@@ -238,6 +239,16 @@ export function OutfitCard({
           <h3 className="text-sm font-semibold leading-tight truncate">
             {getTitle(outfit)}
           </h3>
+          {outfit.summary_writing && (
+            <p
+              className="flex items-center gap-1 text-xs text-muted-foreground"
+              role="status"
+              data-testid="outfit-card-writing"
+            >
+              <Loader2 className="h-3 w-3 shrink-0 animate-spin" aria-hidden="true" />
+              {t('aiWriting')}
+            </p>
+          )}
           <div className="flex items-center justify-between text-xs text-muted-foreground">
             <Badge variant="outline" className="capitalize">
               {occasionLabel(outfit.occasion)}

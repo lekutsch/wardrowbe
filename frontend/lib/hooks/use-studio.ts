@@ -85,8 +85,10 @@ export function useWearToday(templateId: string) {
 }
 
 export interface PatchOutfitPayload {
+  /** Empty asks for a generated name. */
   name?: string;
   items?: string[];
+  occasion?: string;
 }
 
 export function usePatchOutfit() {
@@ -96,8 +98,7 @@ export function usePatchOutfit() {
     mutationFn: ({ id, payload }: { id: string; payload: PatchOutfitPayload }) =>
       api.patch<Outfit>(`/outfits/${id}`, payload),
     onSuccess: (_, { id }) => {
-      qc.invalidateQueries({ queryKey: queryKeys.outfit(id) });
-      qc.invalidateQueries({ queryKey: queryKeys.outfits.all });
+      invalidateOutfitCaches(qc, id);
     },
   });
 }
