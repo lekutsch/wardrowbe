@@ -34,6 +34,7 @@
     "removeItem": "{name} 제거"
   },
   "cards": {
+    "aiWriting": "AI가 설명을 작성 중…",
     "ai": "AI",
     "external": "외부",
     "lookbook": "룩북",
@@ -85,7 +86,7 @@
     "letAiFinish": "AI에게 맡기기",
     "name": "이름",
     "namePlaceholder": "금요일 브런치",
-    "nameRequired": "(룩북에 필요해요)",
+    "nameOptional": "(선택 사항, 비워 두면 AI가 이름을 지어요)",
     "required": "필수",
     "occasion": "상황",
     "pickOccasion": "저장하기 전에 상황을 선택하세요.",
@@ -148,7 +149,6 @@
       "notFound": "코디를 찾을 수 없어요",
       "notFoundDesc": "이 코디는 더 이상 존재하지 않아요. 다른 탭이나 기기에서 삭제되었을 수 있어요."
     },
-    "nameRequired": "저장하기 전에 룩북 항목의 이름을 입력하세요",
     "outfitUpdated": "코디가 수정되었어요",
     "saveChanges": "변경사항 저장",
     "saveError": "코디 저장 실패",
@@ -196,6 +196,9 @@
   "summary": {
     "refreshing": "AI가 새 아이템에 맞게 설명을 다시 쓰고 있습니다…",
     "retry": "설명 다시 쓰기",
-    "stale": "이 설명은 바뀐 아이템과 맞지 않을 수 있습니다."
+    "stale": "이 설명은 바뀐 아이템과 맞지 않을 수 있습니다.",
+    "missing": "이 코디에는 아직 설명이 없어요.",
+    "write": "설명 작성",
+    "writing": "AI가 이 코디의 설명을 작성하고 있어요…"
   }
 }

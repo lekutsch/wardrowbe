@@ -1,4 +1,4 @@
-You are an expert fashion stylist. The user put together the outfit below, partly from your earlier suggestion, and changed some pieces. Describe THIS outfit exactly as it is now.
+You are an expert fashion stylist. The user put together the outfit below. Describe THIS outfit exactly as it is now.
 
 CONTEXT:
 - Occasion: {occasion}

@@ -20,7 +20,7 @@ from app.services.item_service import ItemService
 from app.services.learning_service import LearningService
 from app.utils.clothing import canonical_item_order
 from app.utils.errors import Coded, CodedValueError
-from app.utils.outfit_summary import copy_ai_summary, mark_summary_stale
+from app.utils.outfit_summary import copy_ai_summary, has_ai_summary, mark_summary_stale
 from app.utils.timezone import get_user_today
 
 
@@ -494,7 +494,14 @@ class StudioService:
         outfit_id: UUID,
         name: str | None,
         items: list[UUID] | None,
+        occasion: str | None = None,
+        write_missing_summary: bool = False,
     ) -> Outfit:
+        """Change a look. An empty name asks for a generated one: the AI headline.
+
+        The AI text is marked stale when pieces or occasion change. A look without any text
+        gets its first one on the next edit when write_missing_summary is set (AI is on).
+        """
         result = await self.db.execute(
             select(Outfit)
             .where(and_(Outfit.id == outfit_id, Outfit.user_id == user.id))
@@ -508,7 +515,15 @@ class StudioService:
             raise LookupError("outfit not found")
 
         if name is not None:
-            outfit.name = name
+            # Cleared: the headline of the current text, or of the one written next.
+            outfit.name = name.strip() or outfit.reasoning or None
+
+        text_outdated = False
+        if occasion is not None and occasion != outfit.occasion:
+            if outfit.feedback is not None and outfit.feedback.worn_at is not None:
+                raise OutfitWornImmutableError("cannot change the occasion of a worn outfit")
+            outfit.occasion = occasion
+            text_outdated = True
 
         if items is not None:
             if outfit.feedback is not None and outfit.feedback.worn_at is not None:
@@ -535,11 +550,16 @@ class StudioService:
 
             refreshed = await self._reload_outfit(outfit.id)
             if set(old_item_ids) != set(new_item_ids):
-                # The AI text was written for the old pieces; it is rewritten after the save.
-                mark_summary_stale(refreshed)
+                text_outdated = True
             if added or removed:
                 await self.learning.process_item_diff(refreshed, removed_pairs=removed)
             outfit = refreshed
+
+        # The AI text was written for the look as it was; it is rewritten after the save.
+        if (text_outdated and has_ai_summary(outfit)) or (
+            write_missing_summary and not has_ai_summary(outfit)
+        ):
+            mark_summary_stale(outfit)
 
         await self.db.flush()
         return await self._reload_outfit(outfit.id)

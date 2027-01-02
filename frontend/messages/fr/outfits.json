@@ -34,6 +34,7 @@
     "removeItem": "Supprimer {name}"
   },
   "cards": {
+    "aiWriting": "L'IA rédige le texte…",
     "ai": "IA",
     "external": "Externe",
     "lookbook": "Lookbook",
@@ -85,7 +86,7 @@
     "letAiFinish": "Laisser l'IA terminer",
     "name": "Nom",
     "namePlaceholder": "Brunch du vendredi",
-    "nameRequired": "(requis pour le lookbook)",
+    "nameOptional": "(facultatif, laissez vide pour un nom créé par l'IA)",
     "required": "obligatoire",
     "occasion": "Occasion",
     "pickOccasion": "Choisissez une occasion avant de sauvegarder.",
@@ -148,7 +149,6 @@
       "notFound": "Tenue introuvable",
       "notFoundDesc": "Cette tenue n'existe plus. Elle a peut-être été supprimée depuis un autre onglet ou appareil."
     },
-    "nameRequired": "Donnez un nom à votre entrée de lookbook avant de sauvegarder",
     "outfitUpdated": "Tenue mise à jour",
     "saveChanges": "Enregistrer les modifications",
     "saveError": "Échec de la sauvegarde de la tenue",
@@ -196,6 +196,9 @@
   "summary": {
     "refreshing": "L'IA réécrit le texte pour les nouvelles pièces…",
     "retry": "Réécrire le texte",
-    "stale": "Ce texte ne correspond peut-être plus aux pièces modifiées."
+    "stale": "Ce texte ne correspond peut-être plus aux pièces modifiées.",
+    "missing": "Cette tenue n'a pas encore de description.",
+    "write": "Rédiger la description",
+    "writing": "L'IA rédige une description de votre tenue…"
   }
 }

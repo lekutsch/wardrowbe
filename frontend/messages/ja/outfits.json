@@ -34,6 +34,7 @@
     "removeItem": "{name}を外す"
   },
   "cards": {
+    "aiWriting": "AIが説明を作成中…",
     "ai": "AI",
     "external": "外部",
     "lookbook": "ルックブック",
@@ -85,7 +86,7 @@
     "letAiFinish": "AIに仕上げてもらう",
     "name": "名前",
     "namePlaceholder": "金曜のブランチ",
-    "nameRequired": "（ルックブックには必須）",
+    "nameOptional": "（任意。空欄ならAIが名前を付けます）",
     "required": "必須",
     "occasion": "シーン",
     "pickOccasion": "保存する前にシーンを選んでください。",
@@ -148,7 +149,6 @@
       "notFound": "コーデが見つかりません",
       "notFoundDesc": "このコーデはすでに存在しません。別のタブやデバイスから削除された可能性があります。"
     },
-    "nameRequired": "保存する前にルックブックの名前を入力してください",
     "outfitUpdated": "コーデを更新しました",
     "saveChanges": "変更を保存",
     "saveError": "コーデの保存に失敗しました",
@@ -196,6 +196,9 @@
   "summary": {
     "refreshing": "AIが新しいアイテムに合わせて説明を書き直しています…",
     "retry": "説明を書き直す",
-    "stale": "この説明は変更後のアイテムに合っていない可能性があります。"
+    "stale": "この説明は変更後のアイテムに合っていない可能性があります。",
+    "missing": "このコーデにはまだ説明がありません。",
+    "write": "説明を作成",
+    "writing": "AIがこのコーデの説明を作成しています…"
   }
 }

@@ -219,7 +219,10 @@ export default function StudioEditorPage() {
         await patchMutation.mutateAsync({
           id: editId,
           payload: {
-            name: state.name.trim() || undefined,
+            // Sent empty too: a cleared name is replaced by a generated one.
+            name: state.name.trim(),
+            // Only when changed: an old look may hold an occasion that is no longer offered.
+            occasion: state.occasion !== editOutfit?.occasion ? state.occasion : undefined,
             items: state.items.map((i) => i.id),
           },
         });
@@ -232,11 +235,6 @@ export default function StudioEditorPage() {
         }
         toast.error(describeError(error, t('new.saveError')));
       }
-      return;
-    }
-
-    if (!state.name.trim()) {
-      toast.error(t('new.nameRequired'));
       return;
     }
 

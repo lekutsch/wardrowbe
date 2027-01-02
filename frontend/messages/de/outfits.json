@@ -34,6 +34,7 @@
     "removeItem": "{name} entfernen"
   },
   "cards": {
+    "aiWriting": "KI schreibt den Text …",
     "ai": "KI",
     "external": "Extern",
     "lookbook": "Lookbook",
@@ -85,7 +86,7 @@
     "letAiFinish": "KI vervollständigen lassen",
     "name": "Name",
     "namePlaceholder": "Brunch am Freitag",
-    "nameRequired": "(für das Lookbook erforderlich)",
+    "nameOptional": "(optional, leer lassen für einen KI-Namen)",
     "required": "erforderlich",
     "occasion": "Anlass",
     "pickOccasion": "Wähle vor dem Speichern einen Anlass.",
@@ -148,7 +149,6 @@
       "notFound": "Outfit nicht gefunden",
       "notFoundDesc": "Dieses Outfit existiert nicht mehr. Möglicherweise wurde es in einem anderen Tab oder auf einem anderen Gerät gelöscht."
     },
-    "nameRequired": "Gib deinem Lookbook-Eintrag vor dem Speichern einen Namen",
     "outfitUpdated": "Outfit aktualisiert",
     "saveChanges": "Änderungen speichern",
     "saveError": "Outfit konnte nicht gespeichert werden",
@@ -196,6 +196,9 @@
   "summary": {
     "refreshing": "Die KI schreibt den Text für die neuen Teile neu …",
     "retry": "Text neu schreiben",
-    "stale": "Dieser Text passt evtl. nicht mehr zu den geänderten Teilen."
+    "stale": "Dieser Text passt evtl. nicht mehr zu den geänderten Teilen.",
+    "missing": "Dieser Look hat noch keine Beschreibung.",
+    "write": "Beschreibung schreiben",
+    "writing": "Die KI schreibt eine Beschreibung für deinen Look …"
   }
 }
